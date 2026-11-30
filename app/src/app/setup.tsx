@@ -417,9 +417,23 @@ export default function Setup() {
   }, [focused, phase, error, session]);
 
   // A recording ended from the remote leaves the player on this screen: the camera comes back for the next hold.
+  // Never after a failure: trying again clears the error and fails the same way, so it repeated without end and the
+  // screen flashed (2026-11-30, camera permission denied on Android).
+  const cameraIdle = live && phase === "idle" && camera === "off";
+  const cameraFailed = error !== undefined;
   useEffect(() => {
-    if (live && phase === "idle" && camera === "off") void prepare(modeId, plan);
-  }, [live, phase, camera, prepare, modeId, plan]);
+    if (cameraIdle && !cameraFailed) void prepare(modeId, plan);
+  }, [cameraIdle, cameraFailed, prepare, modeId, plan]);
+
+  // A camera that failed is tried once more per return to the app: the permission may have been allowed in the system's
+  // settings, or the app that held the camera closed. Nothing is asked here, so no dialog can bring another return.
+  useEffect(() => {
+    if (!cameraIdle || !cameraFailed) return;
+    const sub = AppState.addEventListener("change", (next) => {
+      if (next === "active") void prepare(modeId, plan);
+    });
+    return () => sub.remove();
+  }, [cameraIdle, cameraFailed, prepare, modeId, plan]);
 
   /** A remote press here: the connection test, and a "Funcionou" in the trigger test (with the saved-clip chime). */
   const remotePress = () => {
