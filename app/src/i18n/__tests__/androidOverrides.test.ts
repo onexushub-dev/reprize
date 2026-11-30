@@ -39,6 +39,27 @@ test("the overlay replaces what it names and keeps the rest", () => {
   const merged = overlay(ptBR, androidOverrides["pt-BR"]);
   expect(merged.common.openSettings).toBe("Abrir Configurações");
   expect(merged.common.cancel).toBe(ptBR.common.cancel);
-  expect(merged.setup).toBe(ptBR.setup);
+  expect(merged.games).toBe(ptBR.games); // a group with no Android text
+  expect(merged.setup.off).toBe(ptBR.setup.off);
   expect(ptBR.common.openSettings).toBe("Abrir Ajustes");
 });
+
+/** iOS only: the Apple Watch tiles and its help, and the diagnostics, never shown on Android. */
+const IOS_ONLY = /^setup\.(watch|summaryWatch)|^diag\./;
+/** "Ajustes" that is the app's own settings screen, not the system's. */
+const OWN_SETTINGS = /^setup\.(summary|dockSettings|settings|settingsTipTitle|openSettings)$|^account\.title$/;
+
+test.each(["en", "pt-BR"] as const)(
+  "no Android text names the iPhone or an iOS place (%s)",
+  (locale) => {
+    const apple = /iphone|ipad|\bios\b|app store|control center|central de controle|app fotos|photos app|\bto photos\b|airdrop|siri|local network|rede local/i;
+    const found = leaves(overlay<unknown>(base[locale], androidOverrides[locale]))
+      .filter(([path]) => !IOS_ONLY.test(path))
+      .filter(([path, value]) => {
+        const text = JSON.stringify(value);
+        return apple.test(text) || (locale === "pt-BR" && /\b(em|nos|abra|abrir) ajustes\b/i.test(text) && !OWN_SETTINGS.test(path));
+      })
+      .map(([path, value]) => `${path}: ${JSON.stringify(value)}`);
+    expect(found).toEqual([]);
+  },
+);
