@@ -64,7 +64,7 @@ export default function PartnerTyped() {
               result={result}
               name={partner.current()?.name}
               discountPercent={partner.current()?.discountPercent}
-              onActivate={() => void activatePartnerDiscount(t)}
+              onActivate={() => void activatePartnerDiscount(t, close)}
               onClose={close}
             />
           )}
