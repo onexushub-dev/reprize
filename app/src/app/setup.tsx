@@ -84,6 +84,7 @@ import { continueIntent, setContinueIntent, subscribeContinueIntent } from "../s
 import { useSetupDiag } from "../diag/useSetupDiag"; // TEMP(diag)
 import { UpdateCard } from "../components/UpdateCard";
 import { dismissUpdateNotice, openUpdateInStore, useUpdateNotice } from "../update/updateNotice";
+import { partnerOfferDue, subscribePartnerOffer } from "../partner";
 import { openPaywall } from "../payments/feedback";
 import {
   FREE_MAX_SECONDS,
@@ -560,6 +561,27 @@ export default function Setup() {
   const errorText = error
     ? t(START_ERRORS[error] ?? "setup.cameraFailed")
     : null;
+
+  // A partner code that came with the install (Android) was applied in silence: its discount screen opens once, after
+  // the first-time tour, on a camera that is on and quiet: nothing open, loading or failing, no recording starting, no
+  // sheet over it (2026-11-30). The offer screen marks it as shown, so an app closed in between still owes it.
+  const partnerOffer = useSyncExternalStore(subscribePartnerOffer, partnerOfferDue);
+  const offerPushed = useRef(false);
+  const offerQuiet =
+    focused &&
+    !sheetOpen &&
+    tourSeen &&
+    phase === "idle" &&
+    camera === "on" &&
+    error === undefined &&
+    panel === undefined &&
+    intentSession === undefined &&
+    !preparing;
+  useEffect(() => {
+    if (!partnerOffer || !offerQuiet || offerPushed.current) return;
+    offerPushed.current = true;
+    router.push("/partner-offer");
+  }, [partnerOffer, offerQuiet]);
 
   // On its side the phone shows only two small buttons (the settings open on demand), so the sheet does not cover the camera.
   // On its side, the buttons' contents turn upright (the app itself stays in portrait).

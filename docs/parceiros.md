@@ -19,7 +19,7 @@ Preço normal nas duas lojas: R$ 119,90/ano e R$ 14,90/mês (o Play foi igualado
 
 **As faixas valem só no Brasil.** Os produtos estão disponíveis só no Brasil nas duas lojas.
 
-- **Android:** o código segue do link da Play Store até o app (install referrer).
+- **Android:** o código segue do link da Play Store até o app (install referrer). O app grava o código na primeira abertura e, depois do onboarding e do tour da câmera, abre uma vez a tela do desconto ("Ativar desconto"). Se a Play Store não responder logo após a instalação, o app tenta de novo em seguida e nas próximas aberturas (até 5).
 - **iPhone:** a pessoa instala o app e abre o link de novo ou digita o código em Ajustes → Plano.
 - **Nas duas lojas,** o desconto aparece **só no fluxo do parceiro**: código válido (digitado ou vindo do link) → "Ativar desconto" → paywall da faixa, com a compra dentro do app. Qualquer outra entrada do PRO (Ajustes → Assinar o PRO, função bloqueada, limite de exportação) mostra o preço normal. Para ver o desconto de novo, a pessoa abre o link outra vez ou digita o código em Ajustes → Plano.
 - **O código continua registrado** até a primeira compra: quem assina depois pelo preço normal também conta para o parceiro (regra de 24/11).
@@ -86,6 +86,7 @@ Para acompanhar ao longo do mês, crie uma **Audience** no RevenueCat por parcei
 | Aberturas do link de cada parceiro | Vercel → Web Analytics → páginas `/p/CODE` |
 | Instalações no iPhone por parceiro | App Store Connect → App Analytics → Campanhas (precisa de `PUBLIC_APP_STORE_PROVIDER_TOKEN`) |
 | Códigos aplicados, por origem | PostHog → evento `partner_code_applied`, por `code` e `source` |
+| Leitura do código vindo da Play (Android) | PostHog → evento `partner_referrer_read`, por `outcome` (`code`, `none`, `unavailable`, `failed`) e `reason` |
 | Da oferta à assinatura, por parceiro | PostHog → funil por `partner`: `partner_offer_opened` → `paywall_viewed` → `purchase_completed`, nas duas lojas |
 
 Anote aqui, ao fazer a primeira vez, o caminho exato de cada painel e o que a Apple de fato mostra por código.

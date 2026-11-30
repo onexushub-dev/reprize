@@ -134,12 +134,121 @@ describe('startPartner', () => {
     expect(mockReferrer).not.toHaveBeenCalled();
   });
 
-  it('swallows an install referrer failure and still marks it as read', async () => {
+  it('a Play Store without the referrer API is asked once: it will not gain one', async () => {
     Platform.OS = 'android';
-    mockReferrer.mockRejectedValue(new Error('ERR_APPLICATION_INSTALL_REFERRER_UNAVAILABLE'));
+    mockReferrer.mockRejectedValue(Object.assign(new Error('no api'), { code: 'ERR_APPLICATION_INSTALL_REFERRER_UNAVAILABLE' }));
     await expect(load().startPartner()).resolves.toBeUndefined();
     await load().startPartner();
     expect(mockReferrer).toHaveBeenCalledTimes(1);
+    expect(sent()).toContainEqual(['partner_referrer_read', { outcome: 'unavailable' }]);
+  });
+
+  describe('a Play Store busy right after the install', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+    const busy = () => Object.assign(new Error('busy'), { code: 'ERR_APPLICATION_INSTALL_REFERRER_SERVICE_DISCONNECTED' });
+
+    it('is asked again a moment later in the same launch, and the code still arrives', async () => {
+      Platform.OS = 'android';
+      mockReferrer.mockRejectedValueOnce(busy()).mockResolvedValueOnce('partner=PROFJOAO');
+      const mod = load();
+      const run = mod.startPartner();
+      await jest.runAllTimersAsync();
+      await run;
+      expect(mod.partner.active()).toMatchObject({ code: 'PROFJOAO', source: 'install_referrer' });
+      expect(sent()).toContainEqual(['partner_referrer_read', { outcome: 'code' }]);
+    });
+
+    it('is asked again at the next launch when it keeps failing, and reports why', async () => {
+      Platform.OS = 'android';
+      mockReferrer.mockRejectedValue(busy());
+      const run = load().startPartner();
+      await jest.runAllTimersAsync();
+      await run;
+      expect(sent()).toContainEqual(['partner_referrer_read', { outcome: 'failed', reason: 'ERR_APPLICATION_INSTALL_REFERRER_SERVICE_DISCONNECTED' }]);
+      mockReferrer.mockReset().mockResolvedValue('partner=PROFJOAO');
+      const next = load();
+      await next.startPartner();
+      expect(next.partner.active()?.code).toBe('PROFJOAO');
+    });
+
+    it('gives up after five launches that all failed', async () => {
+      Platform.OS = 'android';
+      mockReferrer.mockRejectedValue(busy());
+      for (let i = 0; i < 6; i++) {
+        const run = load().startPartner();
+        await jest.runAllTimersAsync();
+        await run;
+      }
+      // two tries per launch, five launches
+      expect(mockReferrer).toHaveBeenCalledTimes(10);
+    });
+  });
+
+  it('reports a referrer without a partner code as none', async () => {
+    Platform.OS = 'android';
+    await load().startPartner();
+    expect(sent()).toContainEqual(['partner_referrer_read', { outcome: 'none' }]);
+  });
+});
+
+describe('the discount offer after an install from a partner link', () => {
+  it('is due once the install referrer brings a valid code, and only until it is taken', async () => {
+    Platform.OS = 'android';
+    mockReferrer.mockResolvedValue('partner=PROFJOAO');
+    const mod = load();
+    expect(mod.partnerOfferDue()).toBe(false);
+    await mod.startPartner();
+    expect(mod.partnerOfferDue()).toBe(true);
+    mod.takePartnerOffer();
+    expect(mod.partnerOfferDue()).toBe(false);
+    expect(load().partnerOfferDue()).toBe(false); // across launches too
+  });
+
+  it('survives a restart before it is shown (the player may still be in the onboarding)', async () => {
+    Platform.OS = 'android';
+    mockReferrer.mockResolvedValue('partner=PROFJOAO');
+    await load().startPartner();
+    expect(load().partnerOfferDue()).toBe(true);
+  });
+
+  it('is due when a code from the install waited offline and is confirmed later', async () => {
+    Platform.OS = 'android';
+    mockReferrer.mockResolvedValue('partner=PROFJOAO');
+    mockClient.partners.mockResolvedValue(null);
+    const first = load();
+    await first.startPartner();
+    expect(first.partnerOfferDue()).toBe(false);
+    mockClient.partners.mockResolvedValue(DIR);
+    const again = load();
+    await again.startPartner();
+    expect(again.partnerOfferDue()).toBe(true);
+  });
+
+  it('is not due for a code from a link or typed: that screen already showed it', async () => {
+    const mod = load();
+    await mod.applyPartnerCode('PROFJOAO', 'link');
+    await mod.applyPartnerCode('MARIA10', 'typed');
+    expect(mod.partnerOfferDue()).toBe(false);
+  });
+
+  it('is not due for a customer who has PRO by the time it would show', async () => {
+    Platform.OS = 'android';
+    mockReferrer.mockResolvedValue('partner=PROFJOAO');
+    const mod = load();
+    await mod.startPartner();
+    mockPayments.getSnapshot.mockReturnValue(PRO);
+    expect(mod.partnerOfferDue()).toBe(false);
+  });
+
+  it('tells its listeners when it becomes due', async () => {
+    Platform.OS = 'android';
+    mockReferrer.mockResolvedValue('partner=PROFJOAO');
+    const mod = load();
+    const fn = jest.fn();
+    mod.subscribePartnerOffer(fn);
+    await mod.startPartner();
+    expect(fn).toHaveBeenCalled();
   });
 });
 
