@@ -10,6 +10,7 @@ jest.mock('../../../modules/replay-camera', () => ({
   remoteHostPeers: jest.fn(() => []),
   remoteHostRemove: jest.fn(),
   remoteHostCheck: jest.fn(),
+  remoteHostPermitted: jest.fn(() => true),
   remoteDeviceName: jest.fn(() => 'iPhone 16 Pro Max#AB12'),
   remoteSetDeviceName: jest.fn(),
   addReplayListener: jest.fn(() => ({ remove: jest.fn() })),
@@ -299,4 +300,22 @@ test('closes the pairing when the sheet goes away, and the button leaves', async
 test('the camera phone can be renamed from the pairing sheet', async () => {
   await render(<Pairing />);
   expect(screen.getByLabelText('Nome deste celular').props.value).toBe('iPhone 16 Pro Max#AB12');
+});
+
+// Android asks for "Nearby devices" when the pairing opens; the first try has no code, the answer brings it.
+test('the code appears as soon as the Bluetooth permission is granted', async () => {
+  camera().remoteHostBeginPairing.mockReturnValueOnce(null);
+  await render(<Pairing />);
+  expect(screen.queryByText('042517')).toBeNull();
+  await act(async () => listener('onRemoteStatus').forEach((l: any) => l({ side: 'camera', link: 'searching' })));
+  expect(screen.getByText('042517')).toBeTruthy();
+});
+
+test('a refused Bluetooth permission is not asked again by itself', async () => {
+  camera().remoteHostBeginPairing.mockReturnValue(null);
+  camera().remoteHostPermitted.mockReturnValue(false);
+  await render(<Pairing />);
+  await act(async () => listener('onRemoteStatus').forEach((l: any) => l({ side: 'camera', link: 'denied' })));
+  expect(camera().remoteHostBeginPairing).toHaveBeenCalledTimes(1);
+  camera().remoteHostPermitted.mockReturnValue(true);
 });

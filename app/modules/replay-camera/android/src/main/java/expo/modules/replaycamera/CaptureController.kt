@@ -14,6 +14,7 @@ import android.os.SystemClock
 import android.util.Range
 import android.util.Size
 import android.view.Surface
+import expo.modules.replaycamera.core.OpenOutcome
 
 /** Picks lens and mode, then streams the camera into the given surfaces (encoder + optional preview). */
 class CaptureController(context: Context) {
@@ -77,42 +78,43 @@ class CaptureController(context: Context) {
     onRuntimeError: (String) -> Unit,
   ) {
     val mine = ++generation
-    var ready = false
-    val failed = { message: String ->
-      close()
-      if (ready) onRuntimeError(message) else onOpenError(message)
-    }
-    manager.openCamera(mode.cameraId, object : CameraDevice.StateCallback() {
+    val outcome = OpenOutcome({ mine == generation }, ::close, onReady, onOpenError, onRuntimeError)
+    val callback = object : CameraDevice.StateCallback() {
       override fun onOpened(camera: CameraDevice) {
         if (mine != generation) return camera.close()
         device = camera
-        @Suppress("DEPRECATION")
-        camera.createCaptureSession(surfaces, object : CameraCaptureSession.StateCallback() {
-          override fun onConfigured(s: CameraCaptureSession) {
-            if (mine != generation) return s.close()
-            session = s
-            val request = camera.createCaptureRequest(CameraDevice.TEMPLATE_RECORD).apply {
-              surfaces.forEach(::addTarget)
-              set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, Range(mode.fps, mode.fps))
-            }.build()
-            s.setRepeatingRequest(request, null, handler)
-            streaming = mode to surfaces
-            ready = true
-            onReady()
-          }
+        outcome.guard {
+          @Suppress("DEPRECATION")
+          camera.createCaptureSession(surfaces, object : CameraCaptureSession.StateCallback() {
+            override fun onConfigured(s: CameraCaptureSession) {
+              if (mine != generation) return s.close()
+              session = s
+              outcome.guard {
+                val request = camera.createCaptureRequest(CameraDevice.TEMPLATE_RECORD).apply {
+                  surfaces.forEach(::addTarget)
+                  set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, Range(mode.fps, mode.fps))
+                }.build()
+                s.setRepeatingRequest(request, null, handler)
+                streaming = mode to surfaces
+                outcome.ready()
+              }
+            }
 
-          override fun onConfigureFailed(s: CameraCaptureSession) = failed("capture session configuration failed")
-        }, handler)
+            override fun onConfigureFailed(s: CameraCaptureSession) = outcome.failed("capture session configuration failed")
+          }, handler)
+        }
       }
 
       override fun onDisconnected(camera: CameraDevice) {
-        if (mine == generation) failed("camera disconnected") else camera.close()
+        if (mine == generation) outcome.failed("camera disconnected") else camera.close()
       }
 
       override fun onError(camera: CameraDevice, error: Int) {
-        if (mine == generation) failed("camera error $error") else camera.close()
+        if (mine == generation) outcome.failed("camera error $error") else camera.close()
       }
-    }, handler)
+    }
+    // On the camera thread, as its callbacks: the outcome is only ever touched there.
+    handler.post { if (mine == generation) outcome.guard { manager.openCamera(mode.cameraId, callback, handler) } }
   }
 
   /** Turns the rear torch on/off through the running session (the camera is ours, so CameraManager.setTorchMode can't). */

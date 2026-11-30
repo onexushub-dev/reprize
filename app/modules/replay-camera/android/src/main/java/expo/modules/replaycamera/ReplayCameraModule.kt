@@ -5,6 +5,7 @@ import expo.modules.replaycamera.transfer.Transfers
 import android.Manifest
 import expo.modules.replaycamera.focus.FocusAnalyzer
 import expo.modules.replaycamera.remote.DeviceIdentity
+import expo.modules.replaycamera.remote.HostBluetooth
 import expo.modules.replaycamera.remote.RemoteBle
 import expo.modules.replaycamera.remote.RemoteController
 import expo.modules.replaycamera.remote.RemoteHost
@@ -114,22 +115,18 @@ class ReplayCameraModule : Module() {
   private fun remote() = RemoteController.shared(context)
   private fun host() = RemoteHost.shared(context)
 
-  /** Runs `work` once the Bluetooth permissions are there, asking for them first if needed (the screen hears the
-   * answer through `onRemoteStatus`: `denied`/`unauthorized` when refused). */
-  private fun withHostBluetooth(work: () -> Unit) {
-    if (RemoteBle.hostGranted(context)) return work()
-    val permissions = appContext.permissions ?: return work()
-    permissions.askForPermissions({ _ -> work(); host().permissionsChanged() }, *RemoteBle.hostPermissions())
-  }
+  /** When the camera phone asks for Bluetooth (the screen hears the answer through `onRemoteStatus`). */
+  private val hostBluetooth = HostBluetooth(
+    granted = { RemoteBle.hostGranted(context) },
+    ask = { answered ->
+      val permissions = appContext.permissions
+      if (permissions != null) permissions.askForPermissions({ _ -> answered() }, *RemoteBle.hostPermissions())
+    },
+  )
 
   /** Pairing needs the advertise permission first; without it the screen gets null and the status says why. */
-  private fun withHostPairing(): Map<String, Any?>? {
-    if (!RemoteBle.hostGranted(context)) {
-      withHostBluetooth { }
-      return null
-    }
-    return host().beginPairing()
-  }
+  private fun withHostPairing(): Map<String, Any?>? =
+    if (hostBluetooth.readyToPair { host().permissionsChanged() }) host().beginPairing() else null
 
   private fun withBluetooth(work: () -> Unit) {
     if (RemoteBle.granted(context)) return work()
@@ -196,7 +193,8 @@ class ReplayCameraModule : Module() {
     // ---- This phone as the remote of a camera phone (an iPhone or an Android), over Bluetooth LE. The camera side
     // (remoteHost*) is not on Android yet, so the app offers only "use as remote" here (isRemoteSupported is false).
     // This phone as the camera phone of a remote (RemoteHost).
-    Function("remoteHostStart") { withHostBluetooth { host().start() } }
+    Function("remoteHostStart") { hostBluetooth.start { host().start() } }
+    Function("remoteHostPermitted") { RemoteBle.hostGranted(context) }
     Function("remoteHostStop") { host().stop() }
     Function("remoteHostBeginPairing") { withHostPairing() }
     Function("remoteHostEndPairing") { host().endPairing() }

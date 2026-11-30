@@ -394,6 +394,11 @@ export function remoteHostStop(): void {
   if (ReplayCameraModule.remoteHostStop) ReplayCameraModule.remoteHostStop();
 }
 
+/** Android: the Bluetooth permission a pairing needs is there. Always false where pairing asks for nothing (iPhone). */
+export function remoteHostPermitted(): boolean {
+  return ReplayCameraModule.remoteHostPermitted ? ReplayCameraModule.remoteHostPermitted() : false;
+}
+
 /** Opens a pairing: the QR link, the 6-digit code and when they expire. Null when four remotes are already paired. */
 export function remoteHostBeginPairing(): RemotePairing | null {
   return ReplayCameraModule.remoteHostBeginPairing ? ReplayCameraModule.remoteHostBeginPairing() : null;

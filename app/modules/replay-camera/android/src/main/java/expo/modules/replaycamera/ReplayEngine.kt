@@ -211,6 +211,7 @@ object ReplayEngine {
       cap.open(mode, base + rdr.surface, ready, onOpenError = {
         // Some devices can't add a third stream at this size: retry without it and sample the preview.
         post {
+          if (encoder !== enc) return@post // stopped meanwhile: nothing to open for
           reader?.close()
           reader = null
           cap.open(mode, base, onReady = {
