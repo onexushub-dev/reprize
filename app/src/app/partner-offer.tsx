@@ -44,7 +44,7 @@ export default function PartnerOffer() {
           result="applied"
           name={offer.name}
           discountPercent={offer.discountPercent}
-          onActivate={() => void activatePartnerDiscount(t)}
+          onActivate={() => void activatePartnerDiscount(t, close)}
           onClose={close}
         />
       </View>

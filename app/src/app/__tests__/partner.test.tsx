@@ -125,6 +125,43 @@ describe('/p/[code]', () => {
   });
 });
 
+describe('after the discount paywall', () => {
+  it.each(['purchased', 'restored'])('the link screen goes to the camera once the paywall ends %s', async (outcome) => {
+    (openPaywall as jest.Mock).mockResolvedValueOnce(outcome);
+    mockParams = { code: 'PROFJOAO' };
+    apply.mockResolvedValue('applied');
+    await render(<PartnerCode />);
+    await fireEvent.press(await screen.findByText('Get the discount'));
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/setup');
+  });
+
+  it('the link screen stays when the paywall is cancelled, so the discount can still be taken', async () => {
+    mockParams = { code: 'PROFJOAO' };
+    apply.mockResolvedValue('applied');
+    await render(<PartnerCode />);
+    await fireEvent.press(await screen.findByText('Get the discount'));
+    expect(mockRouter.dismissTo).not.toHaveBeenCalled();
+    expect(screen.getByText('Get the discount')).toBeTruthy();
+  });
+
+  it('the typed-code screen closes after a purchase', async () => {
+    (openPaywall as jest.Mock).mockResolvedValueOnce('purchased');
+    apply.mockResolvedValue('applied');
+    await render(<PartnerTyped />);
+    await fireEvent.changeText(screen.getByPlaceholderText('Enter the code'), 'profjoao');
+    await fireEvent.press(screen.getByText('Apply code'));
+    await fireEvent.press(await screen.findByText('Get the discount'));
+    expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it('the install offer closes after a purchase', async () => {
+    (openPaywall as jest.Mock).mockResolvedValueOnce('purchased');
+    await render(<PartnerOffer />);
+    await fireEvent.press(screen.getByText('Get the discount'));
+    expect(mockRouter.back).toHaveBeenCalled();
+  });
+});
+
 describe('/partner', () => {
   it('applies the typed code with source "typed"', async () => {
     apply.mockResolvedValue('applied');

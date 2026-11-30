@@ -43,7 +43,7 @@ export default function PartnerLink() {
             result={result}
             name={partner.current()?.name}
             discountPercent={partner.current()?.discountPercent}
-            onActivate={() => void activatePartnerDiscount(t)}
+            onActivate={() => void activatePartnerDiscount(t, goHome)}
             onClose={goHome}
           />
         )}
