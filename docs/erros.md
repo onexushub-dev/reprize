@@ -1,6 +1,6 @@
 # Erros e falhas: o que o app registra
 
-Tudo vai para o PostHog, anônimo, e para quando a pessoa desliga as métricas. **Mensagens de erro nunca saem do aparelho** (`src/analytics/scrub.ts`): só tipo, stack e código fechado. O plugin nativo do PostHog fica de fora porque envia mensagens sem passar por esse filtro.
+Tudo vai para o PostHog, anônimo, e respeita o opt-out do código (`setEnabled`), que ainda não tem botão no app. **Mensagens de erro nunca saem do aparelho** (`src/analytics/scrub.ts`): só tipo, stack e código fechado. O plugin nativo do PostHog fica de fora porque envia mensagens sem passar por esse filtro.
 
 | O quê | Onde ver | Plataforma |
 |---|---|---|
@@ -25,5 +25,5 @@ Stack Kotlin de outras bibliotecas sai com nomes do R8: use o `retrace` do SDK c
 ## Lojas
 
 - **App Store (App Privacy):** Diagnostics → Crash Data; não vinculado, sem rastreamento, App Functionality. O manifesto já declara.
-- **Play (Segurança dos dados):** Informações e desempenho do app → Registros de falhas e Diagnóstico; coletados, não compartilhados, opcionais (há opt-out), finalidades Análise e Funcionalidade do app.
+- **Play (Segurança dos dados):** Informações e desempenho do app → Registros de falhas e Diagnóstico; coletados, não compartilhados, obrigatórios (o app ainda não tem botão de opt-out), finalidade Análise.
 - **Política de privacidade (seção 5), frase a acrescentar:** "Quando algo falha, enviamos um registro anônimo da falha (tipo do erro e ponto do código em que ocorreu, modelo do aparelho e versão do app), sem mensagens de erro, textos, nomes de arquivos, vídeos ou fotos." / "When something fails, we send an anonymous failure record (the type of error and where in the code it happened, device model and app version), with no error messages, text, file names, videos or photos."
