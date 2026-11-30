@@ -1968,3 +1968,76 @@ describe('continuing a recording from its menu (2026-11-23)', () => {
     expect(continueIntent()).toBeUndefined();
   });
 });
+
+describe('a camera that cannot open (2026-11-30: Android with the permission denied, the screen flashed without end)', () => {
+  const { reducer, initialState } = jest.requireActual('../../session/reducer');
+  const { useReducer, useState } = jest.requireActual('react');
+  const { AppState } = require('react-native');
+  const originalAdd = AppState.addEventListener;
+  const listeners = new Set<(s: string) => void>();
+  const emit = (next: string) => [...listeners].forEach((fn) => fn(next));
+  let allowed = false;
+  const opens = jest.fn();
+
+  // The real reducer over a camera that refuses until `allowed`. Capped, so a loop fails the test instead of hanging it.
+  function useLiveSession() {
+    const [state, dispatch] = useReducer(reducer, initialState);
+    const [actions] = useState(() => ({
+      start: jest.fn(async () => {}),
+      release: jest.fn(async () => {}),
+      prepare: async () => {
+        if (opens.mock.calls.length >= 20) return false;
+        opens();
+        dispatch({ type: 'cameraStarting' });
+        await Promise.resolve();
+        dispatch(allowed ? { type: 'cameraOn' } : { type: 'cameraFailed', code: 'CAMERA_PERMISSION' });
+        return allowed;
+      },
+      reset: jest.fn(), trigger: jest.fn(), setZoom: jest.fn(), undoLast: jest.fn(), stop: jest.fn(), continueRecording: jest.fn(),
+    }));
+    return { state, ...actions };
+  }
+  const settle = () => act(async () => { for (let i = 0; i < 100; i++) await Promise.resolve(); });
+
+  beforeEach(() => {
+    allowed = false;
+    opens.mockClear();
+    listeners.clear();
+    AppState.addEventListener = (_: string, fn: (s: string) => void) => {
+      listeners.add(fn);
+      return { remove: () => listeners.delete(fn) };
+    };
+    useSession.mockImplementation(useLiveSession);
+  });
+  afterEach(() => {
+    AppState.addEventListener = originalAdd;
+    useSession.mockReset();
+  });
+
+  test('is tried on opening the screen and not again by itself', async () => {
+    await render(<Setup />);
+    await settle();
+    expect(opens.mock.calls.length).toBeLessThanOrEqual(2); // the two effects of the first render
+  });
+
+  test('opens once the app comes back with the permission allowed', async () => {
+    await render(<Setup />);
+    await settle();
+    const before = opens.mock.calls.length;
+    allowed = true;
+    await act(async () => emit('active'));
+    await settle();
+    expect(opens.mock.calls.length).toBe(before + 1);
+    expect(screen.queryByText(/Sem câmera/)).toBeNull();
+  });
+
+  test('coming back still refused tries once more and stops', async () => {
+    await render(<Setup />);
+    await settle();
+    const before = opens.mock.calls.length;
+    await act(async () => emit('active'));
+    await settle();
+    expect(opens.mock.calls.length).toBe(before + 1);
+    expect(screen.getByText(/Sem câmera/)).toBeTruthy();
+  });
+});
