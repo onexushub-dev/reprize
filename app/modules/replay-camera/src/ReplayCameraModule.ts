@@ -96,6 +96,8 @@ declare class ReplayCameraModule extends NativeModule<ReplayCameraModuleEvents> 
   // Second iPhone as a remote (iOS only: these are missing on Android).
   remoteHostStart?(): void;
   remoteHostStop?(): void;
+  /** Android only: the Bluetooth permission a pairing needs is there. */
+  remoteHostPermitted?(): boolean;
   remoteHostBeginPairing?(): RemotePairing | null;
   remoteHostEndPairing?(): void;
   remoteHostPeers?(): RemotePeer[];

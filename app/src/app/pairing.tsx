@@ -9,6 +9,7 @@ import {
   remoteHostCheck,
   remoteHostEndPairing,
   remoteHostPeers,
+  remoteHostPermitted,
   remoteHostRemove,
 } from '../../modules/replay-camera';
 import type { RemotePairing, RemotePeer } from '../../modules/replay-camera/src/ReplayCamera.types';
@@ -93,6 +94,7 @@ export default function Pairing() {
   const [now, setNow] = useState(() => Date.now());
   const peersRef = useRef<RemotePeer[]>(initialPeers);
   const pairingRef = useRef(false);
+  const hasOffer = useRef(false);
   const nets = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   /** Reads the paired remotes; returns the one that was not there before, if any. */
@@ -113,7 +115,9 @@ export default function Pairing() {
     setNow(Date.now());
     pairingRef.current = true;
     setPairing(true);
-    setOffer(remoteHostBeginPairing());
+    const made = remoteHostBeginPairing();
+    hasOffer.current = made !== null;
+    setOffer(made);
   }, [readPeers]);
 
   const cancelPairing = () => {
@@ -156,9 +160,12 @@ export default function Pairing() {
       if (e.side === 'remote') return;
       const added = readPeers();
       if (added && pairingRef.current) setPaired(added.name);
+      // Android asked for Bluetooth as the pairing opened, so there was no code yet: the permission brings it. Only once
+      // granted, as opening asks again.
+      else if (pairingRef.current && !hasOffer.current && remoteHostPermitted()) open();
     });
     return () => sub.remove();
-  }, [readPeers]);
+  }, [readPeers, open]);
 
   // Pairing the same remote again replaces its entry, so it is not "a new peer": the host says so itself.
   useEffect(() => {
