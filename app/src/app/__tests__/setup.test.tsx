@@ -110,6 +110,11 @@ jest.mock("../../payments", () => ({
     version: jest.fn(() => 0),
   },
 }));
+jest.mock("../../partner", () => ({
+  partnerOfferDue: jest.fn(() => false),
+  takePartnerOffer: jest.fn(),
+  subscribePartnerOffer: jest.fn(() => () => {}),
+}));
 jest.mock("../../update/updateNotice", () => ({
   useUpdateNotice: jest.fn(() => false),
   dismissUpdateNotice: jest.fn(),
@@ -178,6 +183,71 @@ beforeEach(() => {
   payments.credits.mockReturnValue(0);
   openPaywall.mockResolvedValue("cancelled");
   jest.requireMock("../../update/updateNotice").useUpdateNotice.mockReturnValue(false);
+  jest.requireMock("../../partner").partnerOfferDue.mockReturnValue(false);
+});
+
+describe("the discount offer after an install from a partner link (Android, 2026-11-30)", () => {
+  const offer = () => jest.requireMock("../../partner");
+
+  test("opens once the camera is quiet; the offer screen, not this one, marks it as shown", async () => {
+    offer().partnerOfferDue.mockReturnValue(true);
+    session({});
+    await render(<Setup />);
+    expect(router.push).toHaveBeenCalledWith("/partner-offer");
+    expect(router.push).toHaveBeenCalledTimes(1);
+    // consumed by /partner-offer once it is on screen: an app closed in between still owes it
+    expect(offer().takePartnerOffer).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["the camera still opening", { camera: "starting" }],
+    ["the camera off", { camera: "off" }],
+    ["a camera that failed to open", { camera: "off", error: "CAMERA_PERMISSION" }],
+    ["a recording starting", { phase: "starting" }],
+  ])("waits with %s", async (_, state) => {
+    offer().partnerOfferDue.mockReturnValue(true);
+    session(state);
+    await render(<Setup />);
+    expect(router.push).not.toHaveBeenCalledWith("/partner-offer");
+  });
+
+  test("waits while a camera panel is open, and opens once it closes", async () => {
+    let notify: () => void = () => {};
+    offer().subscribePartnerOffer.mockImplementation((fn: () => void) => {
+      notify = fn;
+      return () => {};
+    });
+    session({});
+    await render(<Setup />);
+    await openQuality();
+    offer().partnerOfferDue.mockReturnValue(true);
+    await act(async () => notify());
+    expect(router.push).not.toHaveBeenCalledWith("/partner-offer");
+    await openQuality(); // the same button closes its panel
+    expect(router.push).toHaveBeenCalledWith("/partner-offer");
+  });
+
+  test("never opens over a recording", async () => {
+    offer().partnerOfferDue.mockReturnValue(true);
+    session({ phase: "recording" });
+    await render(<Setup />);
+    expect(router.push).not.toHaveBeenCalledWith("/partner-offer");
+    expect(offer().takePartnerOffer).not.toHaveBeenCalled();
+  });
+
+  test("waits for the first-time tour to end", async () => {
+    offer().partnerOfferDue.mockReturnValue(true);
+    repo.setPrefs({ cameraTourSeen: undefined });
+    session({});
+    await render(<Setup />);
+    expect(router.push).not.toHaveBeenCalledWith("/partner-offer");
+  });
+
+  test("does nothing when no offer is owed", async () => {
+    session({});
+    await render(<Setup />);
+    expect(router.push).not.toHaveBeenCalledWith("/partner-offer");
+  });
 });
 
 describe("new version notice", () => {

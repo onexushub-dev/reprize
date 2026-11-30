@@ -58,6 +58,49 @@ function announce(code: string, source: PartnerSource): void {
   if (announced.has(code)) return;
   announced.add(code);
   track('partner_code_applied', { code, source });
+  // A link or the typed field already shows what the code gives; a code from the install arrives in silence.
+  if (source === 'install_referrer') setOfferDue(true);
+}
+
+const OFFER_KEY = 'partner.offerDue';
+const offerListeners = new Set<() => void>();
+
+function setOfferDue(due: boolean): void {
+  try {
+    if (due) kv.set(OFFER_KEY, 'true');
+    else kv.delete(OFFER_KEY);
+  } catch {
+    // at worst the offer shows again, or not at all
+  }
+  offerListeners.forEach((fn) => fn());
+}
+
+/**
+ * The discount screen is owed to a player whose code came with the install (Android): due until it is shown, across
+ * launches, and only while the code still gives a discount to someone without PRO.
+ */
+export function partnerOfferDue(): boolean {
+  let due = false;
+  try {
+    due = kv.getString(OFFER_KEY) !== undefined;
+  } catch {
+    return false;
+  }
+  return due && partner.active() !== null && !payments.getSnapshot().proActive;
+}
+
+/** The discount screen is being shown: it is no longer owed. */
+export function takePartnerOffer(): void {
+  setOfferDue(false);
+}
+
+export function subscribePartnerOffer(fn: () => void): () => void {
+  offerListeners.add(fn);
+  const unsubscribe = partner.subscribe(fn);
+  return () => {
+    offerListeners.delete(fn);
+    unsubscribe();
+  };
 }
 
 /** A code from a link, the install referrer or the typed field. Reports the result; a customer who has PRO never applies one. */
@@ -76,27 +119,72 @@ export async function applyPartnerCode(raw: string, source: PartnerSource): Prom
 }
 
 const REFERRER_KEY = 'partner.referrerChecked';
+const REFERRER_FAILURES_KEY = 'partner.referrerFailures';
+/** Launches whose reads all failed before the referrer is given up. */
+const REFERRER_MAX_FAILED_LAUNCHES = 5;
+/** Right after the install the Play Store is often still busy: one more try after this wait, in the same launch. */
+const REFERRER_RETRY_MS = 3000;
+/** The Play Store has no referrer API: it will not gain one, so asking again is pointless. */
+const REFERRER_UNAVAILABLE = 'ERR_APPLICATION_INSTALL_REFERRER_UNAVAILABLE';
 
-/** Android: the Play install referrer carries the code from the store link; Google advises reading it once, at the first run. */
-async function readInstallReferrer(): Promise<void> {
-  if (Platform.OS !== 'android') return;
+type ReferrerRead = { ok: true; referrer: string | null } | { ok: false; reason: string };
+
+async function askReferrer(): Promise<ReferrerRead> {
   try {
-    if (kv.getString(REFERRER_KEY) !== undefined) return;
-  } catch {
-    return;
+    return { ok: true, referrer: await Application.getInstallReferrerAsync() };
+  } catch (e) {
+    const code = (e as { code?: unknown } | null)?.code;
+    return { ok: false, reason: typeof code === 'string' ? code : 'unknown' };
   }
-  let referrer: string | null = null;
-  try {
-    referrer = await Application.getInstallReferrerAsync();
-  } catch {
-    // no Play Store, or no referrer: nothing to apply
-  }
+}
+
+function markReferrerRead(): void {
   try {
     kv.set(REFERRER_KEY, 'true');
   } catch {
     // read again next time at worst
   }
-  const code = codeFromReferrer(referrer);
+}
+
+/**
+ * Android: the Play install referrer carries the code from the store link. It is read at the first run and kept as read
+ * only once the Play Store answered: a busy Play Store right after the install is asked again a moment later, then at the
+ * next launches, so the code is not lost.
+ */
+async function readInstallReferrer(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  let failures = 0;
+  try {
+    if (kv.getString(REFERRER_KEY) !== undefined) return;
+    failures = Number(kv.getString(REFERRER_FAILURES_KEY) ?? '0') || 0;
+  } catch {
+    return;
+  }
+  let read = await askReferrer();
+  if (!read.ok && read.reason !== REFERRER_UNAVAILABLE) {
+    await new Promise((r) => setTimeout(r, REFERRER_RETRY_MS));
+    read = await askReferrer();
+  }
+  if (!read.ok) {
+    if (read.reason === REFERRER_UNAVAILABLE) {
+      markReferrerRead();
+      track('partner_referrer_read', { outcome: 'unavailable' });
+      return;
+    }
+    track('partner_referrer_read', { outcome: 'failed', reason: read.reason });
+    if (failures + 1 >= REFERRER_MAX_FAILED_LAUNCHES) markReferrerRead();
+    else {
+      try {
+        kv.set(REFERRER_FAILURES_KEY, String(failures + 1));
+      } catch {
+        // counted again next time
+      }
+    }
+    return;
+  }
+  markReferrerRead();
+  const code = codeFromReferrer(read.referrer);
+  track('partner_referrer_read', { outcome: code === null ? 'none' : 'code' });
   if (code !== null) await applyPartnerCode(code, 'install_referrer');
 }
 

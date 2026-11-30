@@ -137,6 +137,8 @@ export type AnalyticsEvents = {
    * the partner directory is ever sent). `source` is where it came from.
    */
   partner_code_applied: { code: string; source: PartnerSource };
+  /** Android: how the first read of the Play install referrer went (`reason`: the error code when the Play Store failed). */
+  partner_referrer_read: { outcome: 'code' | 'none' | 'unavailable' | 'failed'; reason?: string };
   /** Never carries what was typed. */
   partner_code_rejected: { source: PartnerSource; reason: 'invalid' | 'locked' };
   /** The player went for the discount: the paywall of the partner's price tier opened. */
