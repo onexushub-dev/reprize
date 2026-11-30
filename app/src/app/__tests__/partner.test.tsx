@@ -8,7 +8,7 @@ import PartnerCode from '../p/[code]';
 import PartnerTyped from '../partner';
 import PartnerOffer from '../partner-offer';
 
-const mockRouter = { replace: jest.fn(), push: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) };
+const mockRouter = { replace: jest.fn(), push: jest.fn(), back: jest.fn(), dismissTo: jest.fn(), canGoBack: jest.fn(() => true) };
 let mockParams: { code?: string } = {};
 
 jest.mock('expo-router', () => ({
@@ -16,6 +16,7 @@ jest.mock('expo-router', () => ({
     replace: (...a: unknown[]) => mockRouter.replace(...a),
     push: (...a: unknown[]) => mockRouter.push(...a),
     back: (...a: unknown[]) => mockRouter.back(...a),
+    dismissTo: (...a: unknown[]) => mockRouter.dismissTo(...a),
     canGoBack: () => mockRouter.canGoBack(),
   },
   useLocalSearchParams: () => mockParams,
@@ -28,6 +29,7 @@ jest.mock('../../partner', () => ({
     active: jest.fn(() => ({ code: 'PROFJOAO', name: 'Prof. João', offering: 'partner_p20', discountPercent: 20 })),
   },
 }));
+jest.mock('../../data/mmkv', () => ({ repo: { getPrefs: () => ({ onboardingDone: true }) } }));
 jest.mock('../../payments/feedback', () => ({ openPaywall: jest.fn(async () => 'cancelled') }));
 let mockPhase = 'idle';
 jest.mock('../../session/SessionContext', () => ({ useSession: () => ({ state: { phase: mockPhase } }) }));
@@ -94,7 +96,7 @@ describe('/p/[code]', () => {
     apply.mockReturnValue(new Promise(() => {}));
     await render(<PartnerCode />);
     await fireEvent.press(screen.getByText('Close'));
-    expect(mockRouter.replace).toHaveBeenCalledWith('/');
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/setup');
   });
 
   it('a code waiting for a connection is not shown as an error', async () => {
@@ -113,12 +115,12 @@ describe('/p/[code]', () => {
     expect(screen.getByTestId('partner-badge')).toBeTruthy();
   });
 
-  it('closing goes to the start with replace, never back into the link', async () => {
+  it('closing goes to the camera, never back into the link', async () => {
     mockParams = { code: 'PROFJOAO' };
     apply.mockResolvedValue('applied');
     await render(<PartnerCode />);
     await fireEvent.press(await screen.findByText('Not now'));
-    expect(mockRouter.replace).toHaveBeenCalledWith('/');
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/setup');
     expect(mockRouter.back).not.toHaveBeenCalled();
   });
 });

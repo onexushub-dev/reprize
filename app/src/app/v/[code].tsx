@@ -13,6 +13,7 @@ import { repo } from '../../data/mmkv';
 import { Button } from '../../components/Button';
 import { ClockIcon } from '../../components/icons';
 import { useT } from '../../i18n/useT';
+import { goHome } from '../../navigation/goHome';
 import { colors, fonts } from '../../theme/tokens';
 
 type Failure = Extract<ReceiveResult, { ok: false }>['state'];
@@ -117,7 +118,7 @@ function Receive({ code }: { code: string }) {
               }}
             />
           ) : null}
-          <Button label={t('received.home')} variant="secondary" onPress={() => router.replace('/')} />
+          <Button label={t('received.home')} variant="secondary" onPress={goHome} />
         </View>
       )}
     </SafeAreaView>
