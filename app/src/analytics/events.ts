@@ -1,4 +1,4 @@
-import type { Quality, RemotePairFailure, ThermalLevel } from '../../modules/replay-camera/src/ReplayCamera.types';
+import type { AppExit, Quality, RemotePairFailure, ReplayErrorCode, ThermalLevel } from '../../modules/replay-camera/src/ReplayCamera.types';
 import type { ModeId, TriggerSource } from '../data/schema';
 import type { PartnerSource } from '../partner/store';
 import type { Offering, PartnerOffering } from '../payments/types';
@@ -61,6 +61,14 @@ export type AnalyticsEvents = {
   recording_quality_lowered: { level: ThermalLevel };
   clip_saved: { trigger: TriggerSource; mode: ModeId };
   trigger_failed: { trigger: TriggerSource; reason: 'save_failed' };
+
+  // Reliability
+  /** The camera did not open (`open`) or stopped while open (`runtime`). */
+  camera_failed: { stage: 'open' | 'runtime'; code: ReplayErrorCode };
+  /** Why the app closed before this start (Android). `version`: the build that closed, 0 when unknown; `process`: the app's own, or a library's. */
+  app_exit: { reason: AppExit['kind']; version: number; process: 'main' | 'other' };
+  /** The app went to the back and the front over and over (flap.ts); the screen goes along as `$screen_name`. */
+  app_loop: undefined;
 
   // Editing and output
   clip_edit_tool_used: { tool: 'focus' | 'speed' | 'sound' | 'zoom' | 'rotate' };

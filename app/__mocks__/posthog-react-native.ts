@@ -4,6 +4,7 @@ export class PostHog {
   static instances: PostHog[] = [];
   readonly capture = jest.fn();
   readonly screen = jest.fn();
+  readonly captureException = jest.fn();
   readonly optOut = jest.fn();
   readonly optIn = jest.fn();
 

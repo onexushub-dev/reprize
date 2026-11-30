@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import ReplayCameraModule from './ReplayCameraModule';
 import type {
+  AppExit,
   AnalyzeBallOptions,
   AnalyzeFocusOptions,
   BallAnalysis,
@@ -374,6 +375,11 @@ export async function isPlayUpdateAvailable(): Promise<boolean> {
 
 // ---- Phone remote: a second phone that saves for the camera phone, over Bluetooth LE. Without the native functions
 // every call does nothing.
+
+/** Android: why the app closed before this start; each exit is given once. Empty on the iPhone. */
+export function takeAppExits(): AppExit[] {
+  return ReplayCameraModule.takeAppExits ? ReplayCameraModule.takeAppExits() : [];
+}
 
 /** Whether this phone can be the camera phone of a remote (pair one, wait for it). False on Android for now. */
 export function isRemoteSupported(): boolean {

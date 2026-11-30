@@ -1,6 +1,7 @@
 import { File } from 'expo-file-system';
 import { AppState, Platform } from 'react-native';
 
+import { reportError } from '../analytics';
 import * as camera from '../../modules/replay-camera';
 import { onFileRemoved, repo } from '../data/mmkv';
 import { stagesText } from '../diag/clipTimings';
@@ -53,6 +54,7 @@ export const focusQueue = createFocusQueue({
     return camera.analyzeFocus(opts).finally(() => focusProgress.clear(opts.clipPath));
   },
   cancel: camera.cancelFocus,
+  onError: (e) => reportError('focus', e),
   supported: camera.isFocusSupported,
   repo,
   // TEMP(lab-4k): the Diagnóstico speed test's Jogadores interval (100 = today)

@@ -145,6 +145,7 @@ class ReplayCameraModule : Module() {
       "onUploadProgress", "onUploadDone", "onUploadRetry", "onDownloadDone", "onDownloadRetry")
 
     OnCreate {
+      appContext.reactContext?.let { CrashRecorder.install(it) }
       VoiceTrigger.context = appContext.reactContext?.applicationContext
       expo.modules.replaycamera.ball.BallAnalyzer.emit = { clipPath, done, total, state ->
         sendEvent("onBallProgress", mapOf("clipPath" to clipPath, "done" to done, "total" to total, "state" to state))
@@ -247,6 +248,8 @@ class ReplayCameraModule : Module() {
     AsyncFunction("isPlayUpdateAvailable") { promise: Promise ->
       PlayUpdate.check(context) { available -> promise.resolve(available) }
     }
+
+    Function("takeAppExits") { CrashRecorder.take(context) }
 
     Function("remoteDeviceName") { DeviceIdentity.name(context) }
 
