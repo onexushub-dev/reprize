@@ -1,8 +1,10 @@
 import { randomUUID } from 'expo-crypto';
 import Constants from 'expo-constants';
 
+import type { AppExit } from '../../modules/replay-camera/src/ReplayCamera.types';
 import { kv } from '../data/mmkv';
-import { type AnalyticsAdapter, createAnalytics } from './core';
+import { type AnalyticsAdapter, createAnalytics, type Props } from './core';
+import { reportExits } from './exits';
 import { createPostHogAdapter } from './posthogAdapter';
 import { createSessionSummary } from './session';
 
@@ -16,6 +18,9 @@ export const analytics = createAnalytics({
     screen: (name) => {
       if (target.screen) target.screen(name);
     },
+    exception: (error, props) => {
+      if (target.exception) target.exception(error, props);
+    },
     setEnabled: (on) => {
       if (target.setEnabled) target.setEnabled(on);
     },
@@ -25,6 +30,7 @@ export const analytics = createAnalytics({
 });
 
 export const track = analytics.track;
+export const reportError = analytics.reportError;
 
 /** The frequent small things (zooms, guides, exports...) gathered into one event per session. */
 export const sessionSummary = createSessionSummary(analytics);
@@ -36,8 +42,11 @@ function posthogConfig(): { key: string; host: string } | null {
   return extra && extra.key && extra.host ? { key: extra.key, host: extra.host } : null;
 }
 
-/** Starts analytics once, from the root layout: picks the vendor, begins the first session and sends `app_open`. */
-export function initAnalytics(): void {
+/**
+ * Starts analytics once, from the root layout: picks the vendor, begins the first session and sends `app_open` and why the
+ * app closed before (`takeExits`: the native module's, injected so tests need no native code).
+ */
+export function initAnalytics(takeExits: () => AppExit[] = () => []): void {
   if (started) return;
   started = true;
   const config = posthogConfig();
@@ -63,6 +72,10 @@ export function initAnalytics(): void {
         const c = sdk();
         if (c !== null && c.screen) c.screen(name);
       },
+      exception(error, props) {
+        const c = sdk();
+        if (c !== null && c.exception) c.exception(error, props);
+      },
       // Only an SDK that already exists is told: opting out must not be what starts it.
       setEnabled(on) {
         if (client !== null && client.setEnabled) client.setEnabled(on);
@@ -72,4 +85,10 @@ export function initAnalytics(): void {
   analytics.startSession();
   sessionSummary.start();
   analytics.track('app_open', { cold_start: true });
+  reportExits({
+    enabled: analytics.isEnabled,
+    take: takeExits,
+    exit: (event) => analytics.track('app_exit', event),
+    exception: (props) => target.capture('$exception', props as Props),
+  });
 }

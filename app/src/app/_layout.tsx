@@ -7,8 +7,9 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
-import { isRemoteSupported, remoteHostStart, remoteHostStop } from '../../modules/replay-camera';
+import { isRemoteSupported, remoteHostStart, remoteHostStop, takeAppExits } from '../../modules/replay-camera';
 import { analytics, initAnalytics, sessionSummary, track } from '../analytics';
+import { createFlapDetector } from '../analytics/flap';
 import { useScreenViews } from '../analytics/useScreenViews';
 import { startUploadQueue } from '../cloud/appUploadQueue';
 import { startSharePrep } from '../cloud/appSharePrep';
@@ -28,7 +29,10 @@ SplashScreen.preventAutoHideAsync();
 // Exports from the last run (a crash or a kill leaves them) go once per start; within a run they are reused.
 clearExportsFolder();
 // Anonymous usage metrics: starts the first session and sends app_open. Without a key in the build it sends nothing.
-initAnalytics();
+initAnalytics(takeAppExits);
+
+/** A screen that broke: reported, and shown instead of the app closing. */
+export { ScreenError as ErrorBoundary } from '../components/ScreenError';
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -54,6 +58,7 @@ export default function RootLayout() {
   // by initAnalytics).
   useEffect(() => {
     let wasBackground = false;
+    const flap = createFlapDetector(() => track('app_loop'));
     const sub = AppState.addEventListener('change', (next) => {
       if (next === 'background') {
         wasBackground = true;
@@ -63,6 +68,7 @@ export default function RootLayout() {
         analytics.startSession();
         sessionSummary.start();
         track('app_open', { cold_start: false });
+        flap.active(Date.now());
       }
     });
     return () => sub.remove();

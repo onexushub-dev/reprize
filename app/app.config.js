@@ -91,6 +91,9 @@ module.exports = ({ config }) => {
   const profile = process.env.EAS_BUILD_PROFILE;
   const production = profile === 'production';
   const storeSigned = production || profile === 'testflight';
+  // Readable stacks in PostHog: source maps are uploaded only by builds that have the upload key (docs/erros.md), so a
+  // build without it is exactly as before.
+  if (process.env.POSTHOG_CLI_API_KEY) plugins.push('posthog-react-native/expo');
   const extra = Object.assign({}, config.extra, {
     revenueCat: {
       ios: process.env.REPRIZE_RC_IOS_KEY || process.env.REPPLAY_RC_IOS_KEY || process.env.LANCE_RC_IOS_KEY,

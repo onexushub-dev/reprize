@@ -8,6 +8,8 @@ export interface AnalyticsAdapter {
   capture(name: string, props?: Props): void;
   /** A screen view (`$screen`), by route pattern only. */
   screen?(name: string): void;
+  /** A handled error; the vendor adapter sends its type and stack only (scrub.ts). */
+  exception?(error: unknown, props: Props): void;
   /** Mirrors the opt-out into the SDK, so its own lifecycle events stop too. */
   setEnabled?(on: boolean): void;
 }
@@ -19,8 +21,21 @@ export interface Analytics {
   installId(): string;
   /** A screen view, by route pattern (`clip/[id]`), never by the ids in the URL. */
   screen(name: string): void;
+  /** An error the app handled: where, its closed code when it has one, its type and stack. */
+  reportError(area: ErrorArea, error: unknown): void;
   /** Starts a new session: the per-session caps count from zero again. */
   startSession(): void;
+}
+
+export type ErrorArea = 'camera' | 'recording' | 'export' | 'focus' | 'ball' | 'account' | 'sharing' | 'payments' | 'screen';
+
+/** Error reports per run, not per session: a loop of returns to the app starts a session each time. */
+const ERROR_CAP = 20;
+const CODE = /^[A-Z][A-Z0-9_]{2,39}$/;
+
+function errorCodeOf(error: unknown): string | undefined {
+  const code = typeof error === 'object' && error !== null ? (error as { code?: unknown }).code : undefined;
+  return typeof code === 'string' && CODE.test(code) ? code : undefined;
 }
 
 const ID_KEY = 'analytics.installId';
@@ -43,6 +58,7 @@ export function createAnalytics(o: { adapter: AnalyticsAdapter; kv: KV; newId: (
   let enabled: boolean | null = null;
   let counts = new Map<EventName, number>();
   let screens = 0;
+  let errors = 0;
 
   function isEnabled(): boolean {
     if (enabled === null) {
@@ -90,6 +106,16 @@ export function createAnalytics(o: { adapter: AnalyticsAdapter; kv: KV; newId: (
         if (!isEnabled() || screens >= SCREEN_CAP || !adapter.screen) return;
         screens += 1;
         adapter.screen(name);
+      } catch {
+        // analytics must never reach the app
+      }
+    },
+    reportError(area, error) {
+      try {
+        if (!isEnabled() || errors >= ERROR_CAP || !adapter.exception) return;
+        errors += 1;
+        const code = errorCodeOf(error);
+        adapter.exception(error, code === undefined ? { area } : { area, code });
       } catch {
         // analytics must never reach the app
       }

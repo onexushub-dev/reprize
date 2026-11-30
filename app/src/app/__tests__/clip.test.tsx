@@ -78,7 +78,7 @@ jest.mock('../../../modules/replay-camera', () => ({
   }),
 }));
 const mockExportProgress: { emit: (e: unknown) => void } = { emit: () => {} };
-jest.mock('../../analytics', () => ({ track: jest.fn(), sessionSummary: { note: jest.fn() } }));
+jest.mock('../../analytics', () => ({ reportError: jest.fn(), track: jest.fn(), sessionSummary: { note: jest.fn() } }));
 jest.mock('../../focus/appBallQueue', () => ({
   ballQueue: { request: jest.fn(), cancel: jest.fn(), progress: jest.fn(() => undefined), subscribe: jest.fn(() => () => {}) },
   ballAvailable: jest.fn(() => false),

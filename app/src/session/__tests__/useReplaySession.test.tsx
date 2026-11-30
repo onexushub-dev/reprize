@@ -1,11 +1,11 @@
 import { act, renderHook } from '@testing-library/react-native';
 
-import { sessionSummary, track } from '../../analytics';
+import { reportError, sessionSummary, track } from '../../analytics';
 import { createRepo, type KV } from '../../data/repo';
 import type { StartDecision } from '../../payments/types';
 import { runsAboveHotQuality, SETTLE_MS, type SessionDeps, useReplaySession } from '../useReplaySession';
 
-jest.mock('../../analytics', () => ({ track: jest.fn(), sessionSummary: { note: jest.fn() } }));
+jest.mock('../../analytics', () => ({ track: jest.fn(), reportError: jest.fn(), sessionSummary: { note: jest.fn() } }));
 
 type Listener = (e: any) => void;
 
@@ -172,6 +172,27 @@ test('start failure returns to idle with the error code', async () => {
   await act(() => view.result.current.start('beachTennis'));
 
   expect(view.result.current.state).toMatchObject({ phase: 'idle', error: 'LOW_STORAGE' });
+});
+
+test('a camera that does not open is reported with its code', async () => {
+  const f = fakeDeps();
+  const error = Object.assign(new Error('x'), { code: 'CAMERA_UNAVAILABLE' });
+  f.camera.startSession.mockRejectedValueOnce(error);
+  const view = await renderHook(() => useReplaySession(f.deps));
+  await act(() => view.result.current.start('beachTennis'));
+  expect(track).toHaveBeenCalledWith('camera_failed', { stage: 'open', code: 'CAMERA_UNAVAILABLE' });
+  expect(reportError).toHaveBeenCalledWith('camera', error);
+});
+
+test('a camera that stops while open is reported, the heat is not', async () => {
+  const broken = await started();
+  (track as jest.Mock).mockClear();
+  await act(async () => broken.emit('onError', { code: 'CAMERA_UNAVAILABLE', message: 'camera error 4' }));
+  expect(track).toHaveBeenCalledWith('camera_failed', { stage: 'runtime', code: 'CAMERA_UNAVAILABLE' });
+  const hot = await started();
+  (track as jest.Mock).mockClear();
+  await act(async () => hot.emit('onError', { code: 'ENCODER_FAILED', message: 'thermal' }));
+  expect(track).not.toHaveBeenCalledWith('camera_failed', expect.anything());
 });
 
 test('native error ends the session in the repo and keeps the clip count', async () => {

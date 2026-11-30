@@ -51,7 +51,7 @@ import { knownShape, rememberShape } from '../../components/clipShape';
 import { useClipThumbnail } from '../../components/useClipThumbnail';
 import { useReduceMotion } from '../../components/useReduceMotion';
 import { VolumeHud } from '../../components/VolumeHud';
-import { sessionSummary, track as trackEvent } from '../../analytics';
+import { reportError, sessionSummary, track as trackEvent } from '../../analytics';
 import { exportPlanOf } from '../../analytics/plans';
 import { askPhotos } from '../../share/askPhotos';
 import { ballForCut, ballRulesCurrent, readyBallFile } from '../../data/ballFile';
@@ -1212,7 +1212,10 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
       // Cancelar is the player's choice, not a failure: the card just closes.
       if (cancelled.current || isCancelled(error)) return;
       // A screen closed mid-export is the player leaving, not a failure.
-      if (!(error instanceof Error && error.message === 'closed')) trackEvent('export_failed', { reason: 'prepare_failed' });
+      if (!(error instanceof Error && error.message === 'closed')) {
+        trackEvent('export_failed', { reason: 'prepare_failed' });
+        reportError('export', error);
+      }
       setNotice('clip.prepareFailed');
     } finally {
       focusQueue.setHold(focusHold(false));

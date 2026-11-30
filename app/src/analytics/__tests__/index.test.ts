@@ -9,7 +9,7 @@ jest.mock('expo-constants', () => ({
   },
 }));
 
-type MockPostHog = { apiKey: string; options: Record<string, unknown>; capture: jest.Mock; screen: jest.Mock; optOut: jest.Mock; optIn: jest.Mock };
+type MockPostHog = { apiKey: string; options: Record<string, unknown>; capture: jest.Mock; screen: jest.Mock; captureException: jest.Mock; optOut: jest.Mock; optIn: jest.Mock };
 
 function load() {
   jest.resetModules();
@@ -33,7 +33,7 @@ describe('initAnalytics', () => {
     expect(() => analytics.track('onboarding_completed')).not.toThrow();
   });
 
-  test('with a key it builds the SDK once, anonymous, on the configured host, with autocapture, replay and person profiles off and lifecycle events on', () => {
+  test('with a key it builds the SDK once, anonymous, on the configured host, with touch autocapture, replay and person profiles off and lifecycle events on', () => {
     mockExtra.posthog = { key: 'phc_test', host: 'https://us.i.posthog.com' };
     const { analytics, instances } = load();
     analytics.initAnalytics();
@@ -45,7 +45,8 @@ describe('initAnalytics', () => {
       disableGeoip: true,
       captureAppLifecycleEvents: true,
       enableSessionReplay: false,
-      errorTracking: { autocapture: false },
+      errorTracking: { autocapture: { uncaughtExceptions: true, unhandledRejections: true, console: false }, exceptionSteps: { enabled: false } },
+      before_send: expect.any(Function),
     });
   });
 
@@ -96,6 +97,45 @@ describe('initAnalytics', () => {
     const { analytics, instances } = load();
     analytics.initAnalytics();
     expect(instances[0].options).toMatchObject({ preloadFeatureFlags: false, disableSurveys: true, disableRemoteConfig: true });
+  });
+});
+
+describe('errors', () => {
+  test('an error is sent with its area and its closed code', () => {
+    mockExtra.posthog = { key: 'phc_test', host: 'https://us.i.posthog.com' };
+    const { analytics, instances } = load();
+    analytics.initAnalytics();
+    const e = Object.assign(new Error('x'), { code: 'ENCODER_FAILED' });
+    analytics.reportError('export', e);
+    expect(instances[0].captureException).toHaveBeenCalledWith(e, { area: 'export', code: 'ENCODER_FAILED' });
+  });
+
+  test('a code that is free text is left out', () => {
+    mockExtra.posthog = { key: 'phc_test', host: 'https://us.i.posthog.com' };
+    const { analytics, instances } = load();
+    analytics.initAnalytics();
+    analytics.reportError('export', Object.assign(new Error('x'), { code: 'joao at mail' }));
+    expect(instances[0].captureException).toHaveBeenCalledWith(expect.anything(), { area: 'export' });
+  });
+
+  test('opted out, no error is sent', () => {
+    mockExtra.posthog = { key: 'phc_test', host: 'https://us.i.posthog.com' };
+    const { analytics, instances } = load();
+    analytics.analytics.setEnabled(false);
+    analytics.initAnalytics();
+    analytics.reportError('export', new Error('x'));
+    expect(instances).toHaveLength(0);
+  });
+
+  test('a repeated error is capped across returns to the app, so a loop cannot flood', () => {
+    mockExtra.posthog = { key: 'phc_test', host: 'https://us.i.posthog.com' };
+    const { analytics, instances } = load();
+    analytics.initAnalytics();
+    for (let i = 0; i < 100; i++) {
+      analytics.analytics.startSession();
+      analytics.reportError('camera', new Error('x'));
+    }
+    expect(instances[0].captureException).toHaveBeenCalledTimes(20);
   });
 });
 

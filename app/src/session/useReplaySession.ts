@@ -18,7 +18,7 @@ import { planOf, sessionPlan } from '../payments/rules';
 import type { Plan, StartDecision } from '../payments/types';
 import { effectiveSettings } from '../modes/registry';
 import { clampZoom, lensFor } from '../modes/zoom';
-import { sessionSummary, track } from '../analytics';
+import { reportError, sessionSummary, track } from '../analytics';
 import { countBucket, recordingDurationBucket } from '../analytics/session';
 import { takeFirstRecordingAfterShare } from '../cloud/shareAcquisition';
 import { createTriggerBus } from '../triggers/bus';
@@ -200,6 +200,7 @@ export function useReplaySession(deps: SessionDeps) {
         dispatch({ type: 'thermal', level: e.level, degraded: e.degraded, quality: e.quality });
       }),
       camera.addReplayListener('onError', (e) => {
+        if (e.message !== 'thermal') track('camera_failed', { stage: 'runtime', code: e.code });
         // The native side has already stopped; keep what was saved and end the game.
         // Forget the camera too, so the next prepare() really reopens it.
         cameraLens.current = undefined;
@@ -285,6 +286,8 @@ export function useReplaySession(deps: SessionDeps) {
           return opened;
         } catch (e) {
           cameraError.current = errorCode(e);
+          track('camera_failed', { stage: 'open', code: cameraError.current });
+          reportError('camera', e);
           dispatch({ type: 'cameraFailed', code: cameraError.current });
           return undefined;
         }

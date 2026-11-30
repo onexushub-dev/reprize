@@ -13,6 +13,8 @@ export type FocusQueueDeps = {
   analyze(opts: AnalyzeFocusOptions): Promise<FocusAnalysis>;
   /** Stops the native analysis of this clip file. */
   cancel(clipPath: string): void;
+  /** An analysis failed (error reports). */
+  onError?(error: unknown): void;
   supported(): boolean;
   repo: Pick<Repo, 'getClip' | 'updateClip'>;
   deleteFile(path: string): void;
@@ -172,6 +174,7 @@ export function createFocusQueue(deps: FocusQueueDeps): FocusQueue {
           return;
         }
         console.warn('[Reprize] Modo Foco analysis failed', clip.path, e);
+        if (deps.onError) deps.onError(e);
         deps.repo.updateClip(clip.id, { focus: { v: 1, status: 'failed' } });
       })
       .finally(() => {

@@ -10,6 +10,7 @@ export const en = {
     cancel: 'Cancel',
     openSettings: 'Open Settings',
     tryAgain: 'Try again',
+    screenFailed: 'Something went wrong on this screen.',
     cameraDenied: "Reprize can't record clips without the camera. Allow it in Settings.",
     today: 'today, %{time}',
     dayTime: '%{day}, %{time}',
