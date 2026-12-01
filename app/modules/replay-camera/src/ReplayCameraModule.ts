@@ -1,6 +1,7 @@
 import { NativeModule, requireNativeModule } from 'expo';
 
 import type {
+  AppExit,
   AnalyzeBallOptions,
   AnalyzeFocusOptions,
   BallAnalysis,
@@ -94,8 +95,12 @@ declare class ReplayCameraModule extends NativeModule<ReplayCameraModuleEvents> 
   /** Missing on native builds from before the watch trigger was paid. */
   watchSetSaveAllowed?(allowed: boolean): void;
   // Second iPhone as a remote (iOS only: these are missing on Android).
+  /** Android only. */
+  takeAppExits?(): AppExit[];
   remoteHostStart?(): void;
   remoteHostStop?(): void;
+  /** Android only: the Bluetooth permission a pairing needs is there. */
+  remoteHostPermitted?(): boolean;
   remoteHostBeginPairing?(): RemotePairing | null;
   remoteHostEndPairing?(): void;
   remoteHostPeers?(): RemotePeer[];

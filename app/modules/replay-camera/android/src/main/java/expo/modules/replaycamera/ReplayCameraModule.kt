@@ -5,6 +5,7 @@ import expo.modules.replaycamera.transfer.Transfers
 import android.Manifest
 import expo.modules.replaycamera.focus.FocusAnalyzer
 import expo.modules.replaycamera.remote.DeviceIdentity
+import expo.modules.replaycamera.remote.HostBluetooth
 import expo.modules.replaycamera.remote.RemoteBle
 import expo.modules.replaycamera.remote.RemoteController
 import expo.modules.replaycamera.remote.RemoteHost
@@ -118,22 +119,18 @@ class ReplayCameraModule : Module() {
   private fun remote() = RemoteController.shared(context)
   private fun host() = RemoteHost.shared(context)
 
-  /** Runs `work` once the Bluetooth permissions are there, asking for them first if needed (the screen hears the
-   * answer through `onRemoteStatus`: `denied`/`unauthorized` when refused). */
-  private fun withHostBluetooth(work: () -> Unit) {
-    if (RemoteBle.hostGranted(context)) return work()
-    val permissions = appContext.permissions ?: return work()
-    permissions.askForPermissions({ _ -> work(); host().permissionsChanged() }, *RemoteBle.hostPermissions())
-  }
+  /** When the camera phone asks for Bluetooth (the screen hears the answer through `onRemoteStatus`). */
+  private val hostBluetooth = HostBluetooth(
+    granted = { RemoteBle.hostGranted(context) },
+    ask = { answered ->
+      val permissions = appContext.permissions
+      if (permissions != null) permissions.askForPermissions({ _ -> answered() }, *RemoteBle.hostPermissions())
+    },
+  )
 
   /** Pairing needs the advertise permission first; without it the screen gets null and the status says why. */
-  private fun withHostPairing(): Map<String, Any?>? {
-    if (!RemoteBle.hostGranted(context)) {
-      withHostBluetooth { }
-      return null
-    }
-    return host().beginPairing()
-  }
+  private fun withHostPairing(): Map<String, Any?>? =
+    if (hostBluetooth.readyToPair { host().permissionsChanged() }) host().beginPairing() else null
 
   private fun withBluetooth(work: () -> Unit) {
     if (RemoteBle.granted(context)) return work()
@@ -152,6 +149,8 @@ class ReplayCameraModule : Module() {
       "onUploadProgress", "onUploadDone", "onUploadRetry", "onDownloadDone", "onDownloadRetry")
 
     OnCreate {
+      appContext.reactContext?.let { CrashRecorder.install(it) }
+      VoiceTrigger.context = appContext.reactContext?.applicationContext
       expo.modules.replaycamera.ball.BallAnalyzer.emit = { clipPath, done, total, state ->
         sendEvent("onBallProgress", mapOf("clipPath" to clipPath, "done" to done, "total" to total, "state" to state))
       }
@@ -199,7 +198,8 @@ class ReplayCameraModule : Module() {
     // ---- This phone as the remote of a camera phone (an iPhone or an Android), over Bluetooth LE. The camera side
     // (remoteHost*) is not on Android yet, so the app offers only "use as remote" here (isRemoteSupported is false).
     // This phone as the camera phone of a remote (RemoteHost).
-    Function("remoteHostStart") { withHostBluetooth { host().start() } }
+    Function("remoteHostStart") { hostBluetooth.start { host().start() } }
+    Function("remoteHostPermitted") { RemoteBle.hostGranted(context) }
     Function("remoteHostStop") { host().stop() }
     Function("remoteHostBeginPairing") { withHostPairing() }
     Function("remoteHostEndPairing") { host().endPairing() }
@@ -252,6 +252,8 @@ class ReplayCameraModule : Module() {
     AsyncFunction("isPlayUpdateAvailable") { promise: Promise ->
       PlayUpdate.check(context) { available -> promise.resolve(available) }
     }
+
+    Function("takeAppExits") { CrashRecorder.take(context) }
 
     Function("remoteDeviceName") { DeviceIdentity.name(context) }
 
@@ -448,8 +450,9 @@ class ReplayCameraModule : Module() {
 
     Function("watchSignal") { _: Boolean -> }
 
-    // Basic-mode recognition exists from Android 12; the language pack downloads the first time voice is turned on.
-    Function("isVoiceSupported") { _: String -> VoiceTrigger.isSupported() }
+    // Portuguese: the "salvar" detector on every Android. English: Basic-mode recognition from Android 12 (its language
+    // pack downloads the first time voice is turned on).
+    Function("isVoiceSupported") { locale: String -> VoiceTrigger.isSupported(locale) }
 
     // No speech permission of its own on Android: the recorder's microphone permission covers it.
     Function("getSpeechPermission") {

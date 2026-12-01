@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import ReplayCameraModule from './ReplayCameraModule';
 import type {
+  AppExit,
   AnalyzeBallOptions,
   AnalyzeFocusOptions,
   BallAnalysis,
@@ -375,6 +376,11 @@ export async function isPlayUpdateAvailable(): Promise<boolean> {
 // ---- Phone remote: a second phone that saves for the camera phone, over Bluetooth LE. Without the native functions
 // every call does nothing.
 
+/** Android: why the app closed before this start; each exit is given once. Empty on the iPhone. */
+export function takeAppExits(): AppExit[] {
+  return ReplayCameraModule.takeAppExits ? ReplayCameraModule.takeAppExits() : [];
+}
+
 /** Whether this phone can be the camera phone of a remote (pair one, wait for it). False on Android for now. */
 export function isRemoteSupported(): boolean {
   return typeof ReplayCameraModule.remoteHostStart === 'function';
@@ -392,6 +398,11 @@ export function remoteHostStart(): void {
 
 export function remoteHostStop(): void {
   if (ReplayCameraModule.remoteHostStop) ReplayCameraModule.remoteHostStop();
+}
+
+/** Android: the Bluetooth permission a pairing needs is there. Always false where pairing asks for nothing (iPhone). */
+export function remoteHostPermitted(): boolean {
+  return ReplayCameraModule.remoteHostPermitted ? ReplayCameraModule.remoteHostPermitted() : false;
 }
 
 /** Opens a pairing: the QR link, the 6-digit code and when they expire. Null when four remotes are already paired. */

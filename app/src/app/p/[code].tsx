@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../components/Button';
 import { PartnerResult } from '../../components/PartnerResult';
 import { useT } from '../../i18n/useT';
+import { goHome } from '../../navigation/goHome';
 import { type ApplyResult, applyPartnerCode, partner } from '../../partner';
 import { activatePartnerDiscount } from '../../partner/activate';
 import { colors, fonts } from '../../theme/tokens';
@@ -28,9 +29,6 @@ export default function PartnerLink() {
     });
   }, [code]);
 
-  // Opened straight from a link there is no screen behind this one: replace it, so closing never returns here.
-  const close = () => router.replace('/');
-
   return (
     <SafeAreaView style={styles.root}>
       <View style={styles.body}>
@@ -38,15 +36,15 @@ export default function PartnerLink() {
         {result === null ? (
           <>
             <ActivityIndicator color={colors.accent} />
-            <Button label={t('common.close')} variant="secondary" onPress={close} />
+            <Button label={t('common.close')} variant="secondary" onPress={goHome} />
           </>
         ) : (
           <PartnerResult
             result={result}
             name={partner.current()?.name}
             discountPercent={partner.current()?.discountPercent}
-            onActivate={() => void activatePartnerDiscount(t)}
-            onClose={close}
+            onActivate={() => void activatePartnerDiscount(t, goHome)}
+            onClose={goHome}
           />
         )}
       </View>

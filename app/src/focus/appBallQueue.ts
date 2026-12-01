@@ -1,6 +1,7 @@
 import { File } from 'expo-file-system';
 import { AppState, Platform } from 'react-native';
 
+import { reportError } from '../analytics';
 import * as camera from '../../modules/replay-camera';
 import { setBallLabVariant } from '../data/ballFile';
 import { focusCovers, focusPath } from '../data/focusFile';
@@ -54,6 +55,7 @@ const powerAtStart = new Map<string, string>();
 
 /** The app's one Seguir a Bola queue. */
 export const ballQueue = createBallQueue({
+  onError: (e) => reportError('ball', e),
   analyze: (o) => {
     if (DIAGNOSTICS_ENABLED) powerAtStart.set(o.clipPath, power());
     return camera.analyzeBall({
@@ -147,6 +149,7 @@ export function probeBallOnce(): void {
         repo.setPrefs({ ballProbeMs: Number.MAX_SAFE_INTEGER });
       }
       console.warn('[Reprize] Seguir a Bola probe failed', e);
+      reportError('ball', e);
     })
     .finally(() => {
       probing = false;

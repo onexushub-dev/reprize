@@ -84,6 +84,7 @@ import { continueIntent, setContinueIntent, subscribeContinueIntent } from "../s
 import { useSetupDiag } from "../diag/useSetupDiag"; // TEMP(diag)
 import { UpdateCard } from "../components/UpdateCard";
 import { dismissUpdateNotice, openUpdateInStore, useUpdateNotice } from "../update/updateNotice";
+import { partnerOfferDue, subscribePartnerOffer } from "../partner";
 import { openPaywall } from "../payments/feedback";
 import {
   FREE_MAX_SECONDS,
@@ -417,9 +418,23 @@ export default function Setup() {
   }, [focused, phase, error, session]);
 
   // A recording ended from the remote leaves the player on this screen: the camera comes back for the next hold.
+  // Never after a failure: trying again clears the error and fails the same way, so it repeated without end and the
+  // screen flashed (2026-11-30, camera permission denied on Android).
+  const cameraIdle = live && phase === "idle" && camera === "off";
+  const cameraFailed = error !== undefined;
   useEffect(() => {
-    if (live && phase === "idle" && camera === "off") void prepare(modeId, plan);
-  }, [live, phase, camera, prepare, modeId, plan]);
+    if (cameraIdle && !cameraFailed) void prepare(modeId, plan);
+  }, [cameraIdle, cameraFailed, prepare, modeId, plan]);
+
+  // A camera that failed is tried once more per return to the app: the permission may have been allowed in the system's
+  // settings, or the app that held the camera closed. Nothing is asked here, so no dialog can bring another return.
+  useEffect(() => {
+    if (!cameraIdle || !cameraFailed) return;
+    const sub = AppState.addEventListener("change", (next) => {
+      if (next === "active") void prepare(modeId, plan);
+    });
+    return () => sub.remove();
+  }, [cameraIdle, cameraFailed, prepare, modeId, plan]);
 
   /** A remote press here: the connection test, and a "Funcionou" in the trigger test (with the saved-clip chime). */
   const remotePress = () => {
@@ -546,6 +561,27 @@ export default function Setup() {
   const errorText = error
     ? t(START_ERRORS[error] ?? "setup.cameraFailed")
     : null;
+
+  // A partner code that came with the install (Android) was applied in silence: its discount screen opens once, after
+  // the first-time tour, on a camera that is on and quiet: nothing open, loading or failing, no recording starting, no
+  // sheet over it (2026-11-30). The offer screen marks it as shown, so an app closed in between still owes it.
+  const partnerOffer = useSyncExternalStore(subscribePartnerOffer, partnerOfferDue);
+  const offerPushed = useRef(false);
+  const offerQuiet =
+    focused &&
+    !sheetOpen &&
+    tourSeen &&
+    phase === "idle" &&
+    camera === "on" &&
+    error === undefined &&
+    panel === undefined &&
+    intentSession === undefined &&
+    !preparing;
+  useEffect(() => {
+    if (!partnerOffer || !offerQuiet || offerPushed.current) return;
+    offerPushed.current = true;
+    router.push("/partner-offer");
+  }, [partnerOffer, offerQuiet]);
 
   // On its side the phone shows only two small buttons (the settings open on demand), so the sheet does not cover the camera.
   // On its side, the buttons' contents turn upright (the app itself stays in portrait).

@@ -8,6 +8,16 @@ export type TriggerSource = 'screen' | 'gesture' | 'remote' | 'watch' | 'voice' 
 /** The language the voice command listens in (iOS speech recognizer locale). */
 export type VoiceLocale = 'pt-BR' | 'en-US';
 export type ThermalLevel ='nominal' | 'fair' | 'serious' | 'critical';
+/** Android: why the app closed before this start, without any message (CrashRecorder.kt). */
+export type AppExit = {
+  kind: 'crash' | 'native_crash' | 'anr' | 'low_memory' | 'resources' | 'init_failure';
+  at: number;
+  version: number;
+  process: 'main' | 'other';
+  thread?: string;
+  parts: { type: string; frames: string[] }[];
+};
+
 export type ReplayErrorCode =
   | 'LOW_STORAGE'
   | 'CAMERA_PERMISSION'

@@ -17,6 +17,8 @@ export type BallQueueDeps = {
   analyze(opts: AnalyzeBallOptions): Promise<BallAnalysis>;
   /** Stops the native analysis of this clip file (the detections found so far are kept by the native side). */
   cancel(clipPath: string): void;
+  /** An analysis failed (error reports). */
+  onError?(error: unknown): void;
   supported(): boolean;
   repo: Pick<Repo, 'getClip' | 'updateClip'>;
   /** The sport the clip's recording is analysed as (test 48: model and rules); undefined = not known, nothing runs. */
@@ -227,6 +229,7 @@ export function createBallQueue(deps: BallQueueDeps): BallQueue {
           return;
         }
         console.warn('[Reprize] Seguir a Bola analysis failed', clip.path, e);
+        if (deps.onError) deps.onError(e);
         if (!wanted()) return;
         deps.repo.updateClip(clip.id, {
           ball: { v: 1, status: 'failed', ...cut, sport, rules: ballRules(sport), ...(code === 'BALL_HOT' ? { hot: true } : {}) },

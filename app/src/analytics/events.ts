@@ -1,4 +1,4 @@
-import type { Quality, RemotePairFailure, ThermalLevel } from '../../modules/replay-camera/src/ReplayCamera.types';
+import type { AppExit, Quality, RemotePairFailure, ReplayErrorCode, ThermalLevel } from '../../modules/replay-camera/src/ReplayCamera.types';
 import type { ModeId, TriggerSource } from '../data/schema';
 import type { PartnerSource } from '../partner/store';
 import type { Offering, PartnerOffering } from '../payments/types';
@@ -61,6 +61,14 @@ export type AnalyticsEvents = {
   recording_quality_lowered: { level: ThermalLevel };
   clip_saved: { trigger: TriggerSource; mode: ModeId };
   trigger_failed: { trigger: TriggerSource; reason: 'save_failed' };
+
+  // Reliability
+  /** The camera did not open (`open`) or stopped while open (`runtime`). */
+  camera_failed: { stage: 'open' | 'runtime'; code: ReplayErrorCode };
+  /** Why the app closed before this start (Android). `version`: the build that closed, 0 when unknown; `process`: the app's own, or a library's. */
+  app_exit: { reason: AppExit['kind']; version: number; process: 'main' | 'other' };
+  /** The app went to the back and the front over and over (flap.ts); the screen goes along as `$screen_name`. */
+  app_loop: undefined;
 
   // Editing and output
   clip_edit_tool_used: { tool: 'focus' | 'speed' | 'sound' | 'zoom' | 'rotate' };
@@ -129,6 +137,8 @@ export type AnalyticsEvents = {
    * the partner directory is ever sent). `source` is where it came from.
    */
   partner_code_applied: { code: string; source: PartnerSource };
+  /** Android: how the first read of the Play install referrer went (`reason`: the error code when the Play Store failed). */
+  partner_referrer_read: { outcome: 'code' | 'none' | 'unavailable' | 'failed'; reason?: string };
   /** Never carries what was typed. */
   partner_code_rejected: { source: PartnerSource; reason: 'invalid' | 'locked' };
   /** The player went for the discount: the paywall of the partner's price tier opened. */

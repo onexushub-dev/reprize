@@ -8,6 +8,7 @@ export const ptBR: Messages = {
     cancel: 'Cancelar',
     openSettings: 'Abrir Ajustes',
     tryAgain: 'Tentar de novo',
+    screenFailed: 'Algo não funcionou nesta tela.',
     cameraDenied: 'Sem câmera não dá para gravar os clipes. Libere em Ajustes.',
     today: 'hoje, %{time}',
     dayTime: '%{day}, %{time}',

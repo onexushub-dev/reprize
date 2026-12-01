@@ -2,12 +2,13 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Alert, Platform } from 'react-native';
 
 import { setLocale } from '../../i18n';
-import { applyPartnerCode, partner } from '../../partner';
+import { applyPartnerCode, partner, takePartnerOffer } from '../../partner';
 import { openPaywall } from '../../payments/feedback';
 import PartnerCode from '../p/[code]';
 import PartnerTyped from '../partner';
+import PartnerOffer from '../partner-offer';
 
-const mockRouter = { replace: jest.fn(), push: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) };
+const mockRouter = { replace: jest.fn(), push: jest.fn(), back: jest.fn(), dismissTo: jest.fn(), canGoBack: jest.fn(() => true) };
 let mockParams: { code?: string } = {};
 
 jest.mock('expo-router', () => ({
@@ -15,18 +16,23 @@ jest.mock('expo-router', () => ({
     replace: (...a: unknown[]) => mockRouter.replace(...a),
     push: (...a: unknown[]) => mockRouter.push(...a),
     back: (...a: unknown[]) => mockRouter.back(...a),
+    dismissTo: (...a: unknown[]) => mockRouter.dismissTo(...a),
     canGoBack: () => mockRouter.canGoBack(),
   },
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock('../../partner', () => ({
   applyPartnerCode: jest.fn(),
+  takePartnerOffer: jest.fn(),
   partner: {
     current: jest.fn(() => ({ code: 'PROFJOAO', name: 'Prof. João', offering: 'partner_p20', discountPercent: 20 })),
     active: jest.fn(() => ({ code: 'PROFJOAO', name: 'Prof. João', offering: 'partner_p20', discountPercent: 20 })),
   },
 }));
+jest.mock('../../data/mmkv', () => ({ repo: { getPrefs: () => ({ onboardingDone: true }) } }));
 jest.mock('../../payments/feedback', () => ({ openPaywall: jest.fn(async () => 'cancelled') }));
+let mockPhase = 'idle';
+jest.mock('../../session/SessionContext', () => ({ useSession: () => ({ state: { phase: mockPhase } }) }));
 
 const apply = applyPartnerCode as jest.Mock;
 
@@ -35,6 +41,8 @@ beforeEach(() => {
   setLocale('en');
   Platform.OS = 'ios';
   mockParams = {};
+  mockRouter.canGoBack.mockReturnValue(true);
+  mockPhase = 'idle';
   (partner.current as jest.Mock).mockReturnValue({ code: 'PROFJOAO', name: 'Prof. João', offering: 'partner_p20', discountPercent: 20 });
   (partner.active as jest.Mock).mockReturnValue({ code: 'PROFJOAO', name: 'Prof. João', offering: 'partner_p20', discountPercent: 20 });
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
@@ -88,7 +96,7 @@ describe('/p/[code]', () => {
     apply.mockReturnValue(new Promise(() => {}));
     await render(<PartnerCode />);
     await fireEvent.press(screen.getByText('Close'));
-    expect(mockRouter.replace).toHaveBeenCalledWith('/');
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/setup');
   });
 
   it('a code waiting for a connection is not shown as an error', async () => {
@@ -107,13 +115,50 @@ describe('/p/[code]', () => {
     expect(screen.getByTestId('partner-badge')).toBeTruthy();
   });
 
-  it('closing goes to the start with replace, never back into the link', async () => {
+  it('closing goes to the camera, never back into the link', async () => {
     mockParams = { code: 'PROFJOAO' };
     apply.mockResolvedValue('applied');
     await render(<PartnerCode />);
     await fireEvent.press(await screen.findByText('Not now'));
-    expect(mockRouter.replace).toHaveBeenCalledWith('/');
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/setup');
     expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+});
+
+describe('after the discount paywall', () => {
+  it.each(['purchased', 'restored'])('the link screen goes to the camera once the paywall ends %s', async (outcome) => {
+    (openPaywall as jest.Mock).mockResolvedValueOnce(outcome);
+    mockParams = { code: 'PROFJOAO' };
+    apply.mockResolvedValue('applied');
+    await render(<PartnerCode />);
+    await fireEvent.press(await screen.findByText('Get the discount'));
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/setup');
+  });
+
+  it('the link screen stays when the paywall is cancelled, so the discount can still be taken', async () => {
+    mockParams = { code: 'PROFJOAO' };
+    apply.mockResolvedValue('applied');
+    await render(<PartnerCode />);
+    await fireEvent.press(await screen.findByText('Get the discount'));
+    expect(mockRouter.dismissTo).not.toHaveBeenCalled();
+    expect(screen.getByText('Get the discount')).toBeTruthy();
+  });
+
+  it('the typed-code screen closes after a purchase', async () => {
+    (openPaywall as jest.Mock).mockResolvedValueOnce('purchased');
+    apply.mockResolvedValue('applied');
+    await render(<PartnerTyped />);
+    await fireEvent.changeText(screen.getByPlaceholderText('Enter the code'), 'profjoao');
+    await fireEvent.press(screen.getByText('Apply code'));
+    await fireEvent.press(await screen.findByText('Get the discount'));
+    expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it('the install offer closes after a purchase', async () => {
+    (openPaywall as jest.Mock).mockResolvedValueOnce('purchased');
+    await render(<PartnerOffer />);
+    await fireEvent.press(screen.getByText('Get the discount'));
+    expect(mockRouter.back).toHaveBeenCalled();
   });
 });
 
@@ -149,5 +194,47 @@ describe('/partner', () => {
     mockRouter.canGoBack.mockReturnValue(false);
     await fireEvent.press(screen.getByText('Close'));
     expect(mockRouter.replace).toHaveBeenCalledWith('/');
+  });
+});
+
+describe('/partner-offer (a code that came with the install)', () => {
+  it('shows the discount of the code already applied, without applying it again', async () => {
+    await render(<PartnerOffer />);
+    expect(screen.getByText('You have 20% off PRO, referred by Prof. João.')).toBeTruthy();
+    expect(apply).not.toHaveBeenCalled();
+  });
+
+  it('marks the offer as shown once it is on screen', async () => {
+    await render(<PartnerOffer />);
+    expect(takePartnerOffer).toHaveBeenCalledTimes(1);
+  });
+
+  it('"Get the discount" opens the partner paywall', async () => {
+    await render(<PartnerOffer />);
+    await fireEvent.press(screen.getByText('Get the discount'));
+    expect(openPaywall).toHaveBeenCalledWith(expect.any(Function), 'partner');
+  });
+
+  it('"Not now" goes back to the camera', async () => {
+    await render(<PartnerOffer />);
+    await fireEvent.press(screen.getByText('Not now'));
+    expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it('closes itself when a recording starts under it (from a remote)', async () => {
+    mockPhase = 'starting';
+    await render(<PartnerOffer />);
+    expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it('stays open while the camera is idle', async () => {
+    await render(<PartnerOffer />);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+
+  it('closes itself when the code no longer gives a discount', async () => {
+    (partner.active as jest.Mock).mockReturnValue(null);
+    await render(<PartnerOffer />);
+    expect(mockRouter.back).toHaveBeenCalled();
   });
 });

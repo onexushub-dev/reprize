@@ -110,6 +110,11 @@ jest.mock("../../payments", () => ({
     version: jest.fn(() => 0),
   },
 }));
+jest.mock("../../partner", () => ({
+  partnerOfferDue: jest.fn(() => false),
+  takePartnerOffer: jest.fn(),
+  subscribePartnerOffer: jest.fn(() => () => {}),
+}));
 jest.mock("../../update/updateNotice", () => ({
   useUpdateNotice: jest.fn(() => false),
   dismissUpdateNotice: jest.fn(),
@@ -178,6 +183,71 @@ beforeEach(() => {
   payments.credits.mockReturnValue(0);
   openPaywall.mockResolvedValue("cancelled");
   jest.requireMock("../../update/updateNotice").useUpdateNotice.mockReturnValue(false);
+  jest.requireMock("../../partner").partnerOfferDue.mockReturnValue(false);
+});
+
+describe("the discount offer after an install from a partner link (Android, 2026-11-30)", () => {
+  const offer = () => jest.requireMock("../../partner");
+
+  test("opens once the camera is quiet; the offer screen, not this one, marks it as shown", async () => {
+    offer().partnerOfferDue.mockReturnValue(true);
+    session({});
+    await render(<Setup />);
+    expect(router.push).toHaveBeenCalledWith("/partner-offer");
+    expect(router.push).toHaveBeenCalledTimes(1);
+    // consumed by /partner-offer once it is on screen: an app closed in between still owes it
+    expect(offer().takePartnerOffer).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["the camera still opening", { camera: "starting" }],
+    ["the camera off", { camera: "off" }],
+    ["a camera that failed to open", { camera: "off", error: "CAMERA_PERMISSION" }],
+    ["a recording starting", { phase: "starting" }],
+  ])("waits with %s", async (_, state) => {
+    offer().partnerOfferDue.mockReturnValue(true);
+    session(state);
+    await render(<Setup />);
+    expect(router.push).not.toHaveBeenCalledWith("/partner-offer");
+  });
+
+  test("waits while a camera panel is open, and opens once it closes", async () => {
+    let notify: () => void = () => {};
+    offer().subscribePartnerOffer.mockImplementation((fn: () => void) => {
+      notify = fn;
+      return () => {};
+    });
+    session({});
+    await render(<Setup />);
+    await openQuality();
+    offer().partnerOfferDue.mockReturnValue(true);
+    await act(async () => notify());
+    expect(router.push).not.toHaveBeenCalledWith("/partner-offer");
+    await openQuality(); // the same button closes its panel
+    expect(router.push).toHaveBeenCalledWith("/partner-offer");
+  });
+
+  test("never opens over a recording", async () => {
+    offer().partnerOfferDue.mockReturnValue(true);
+    session({ phase: "recording" });
+    await render(<Setup />);
+    expect(router.push).not.toHaveBeenCalledWith("/partner-offer");
+    expect(offer().takePartnerOffer).not.toHaveBeenCalled();
+  });
+
+  test("waits for the first-time tour to end", async () => {
+    offer().partnerOfferDue.mockReturnValue(true);
+    repo.setPrefs({ cameraTourSeen: undefined });
+    session({});
+    await render(<Setup />);
+    expect(router.push).not.toHaveBeenCalledWith("/partner-offer");
+  });
+
+  test("does nothing when no offer is owed", async () => {
+    session({});
+    await render(<Setup />);
+    expect(router.push).not.toHaveBeenCalledWith("/partner-offer");
+  });
 });
 
 describe("new version notice", () => {
@@ -1966,5 +2036,78 @@ describe('continuing a recording from its menu (2026-11-23)', () => {
     });
     expect(s.start).toHaveBeenCalledWith('quadra');
     expect(continueIntent()).toBeUndefined();
+  });
+});
+
+describe('a camera that cannot open (2026-11-30: Android with the permission denied, the screen flashed without end)', () => {
+  const { reducer, initialState } = jest.requireActual('../../session/reducer');
+  const { useReducer, useState } = jest.requireActual('react');
+  const { AppState } = require('react-native');
+  const originalAdd = AppState.addEventListener;
+  const listeners = new Set<(s: string) => void>();
+  const emit = (next: string) => [...listeners].forEach((fn) => fn(next));
+  let allowed = false;
+  const opens = jest.fn();
+
+  // The real reducer over a camera that refuses until `allowed`. Capped, so a loop fails the test instead of hanging it.
+  function useLiveSession() {
+    const [state, dispatch] = useReducer(reducer, initialState);
+    const [actions] = useState(() => ({
+      start: jest.fn(async () => {}),
+      release: jest.fn(async () => {}),
+      prepare: async () => {
+        if (opens.mock.calls.length >= 20) return false;
+        opens();
+        dispatch({ type: 'cameraStarting' });
+        await Promise.resolve();
+        dispatch(allowed ? { type: 'cameraOn' } : { type: 'cameraFailed', code: 'CAMERA_PERMISSION' });
+        return allowed;
+      },
+      reset: jest.fn(), trigger: jest.fn(), setZoom: jest.fn(), undoLast: jest.fn(), stop: jest.fn(), continueRecording: jest.fn(),
+    }));
+    return { state, ...actions };
+  }
+  const settle = () => act(async () => { for (let i = 0; i < 100; i++) await Promise.resolve(); });
+
+  beforeEach(() => {
+    allowed = false;
+    opens.mockClear();
+    listeners.clear();
+    AppState.addEventListener = (_: string, fn: (s: string) => void) => {
+      listeners.add(fn);
+      return { remove: () => listeners.delete(fn) };
+    };
+    useSession.mockImplementation(useLiveSession);
+  });
+  afterEach(() => {
+    AppState.addEventListener = originalAdd;
+    useSession.mockReset();
+  });
+
+  test('is tried on opening the screen and not again by itself', async () => {
+    await render(<Setup />);
+    await settle();
+    expect(opens.mock.calls.length).toBeLessThanOrEqual(2); // the two effects of the first render
+  });
+
+  test('opens once the app comes back with the permission allowed', async () => {
+    await render(<Setup />);
+    await settle();
+    const before = opens.mock.calls.length;
+    allowed = true;
+    await act(async () => emit('active'));
+    await settle();
+    expect(opens.mock.calls.length).toBe(before + 1);
+    expect(screen.queryByText(/Sem câmera/)).toBeNull();
+  });
+
+  test('coming back still refused tries once more and stops', async () => {
+    await render(<Setup />);
+    await settle();
+    const before = opens.mock.calls.length;
+    await act(async () => emit('active'));
+    await settle();
+    expect(opens.mock.calls.length).toBe(before + 1);
+    expect(screen.getByText(/Sem câmera/)).toBeTruthy();
   });
 });
