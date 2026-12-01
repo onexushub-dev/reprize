@@ -52,7 +52,8 @@ test('the sport Seguir a Bola analyses a recording as: only a sport with a ball 
   expect(ballSportIdOf(s({}))).toBeUndefined();
   expect(ballSportIdOf(s({ ballSport: { v: 1, verdict: 'other', unlocked: true } }))).toBe('basquete');
   expect(ballSportIdOf(s({ ballSport: { v: 1, verdict: 'other', sport: 'beachTennis' } }))).toBe('beachTennis');
-  expect(ballSportIdOf(s({ ballSport: { v: 1, verdict: 'allow', sport: 'tenis' } }))).toBeUndefined();
+  expect(ballSportIdOf(s({ ballSport: { v: 1, verdict: 'allow', sport: 'tenis' } }))).toBe('tenis');
+  expect(ballSportIdOf(s({ ballSport: { v: 1, verdict: 'allow', sport: 'futevolei' } }))).toBeUndefined();
   expect(ballSportIdOf(s({ sport: 'beachTennis' }))).toBe('beachTennis');
   expect(ballSportIdOf(s({ sport: 'futevolei' }))).toBeUndefined();
   expect(ballSportIdOf(s({ ballSport: { v: 1, verdict: 'allow', auto: 'beachTennis', rule: 2 } }))).toBe('beachTennis');
