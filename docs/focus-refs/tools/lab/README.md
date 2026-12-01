@@ -233,6 +233,9 @@ Check (labelled frames with the ball visible; per frame the 416 tile on the ball
 |---|---|---|---|---|---|
 | `ball_tiny_gym` (basketball) | 60 | 1054 / 1053 | 678 / 678 | 0.0023 | `982c9048…649af2` |
 | `ball_tiny_btpl` (beach tennis) | 56 | 993 / 993 | 841 / 841 | 0.0009 | `b63b3e90…513358` |
+| `ball_tiny_tenis6` (tennis, 2026-12-01) | 12 synthetic 416 inputs* | 175 / 175 | 155 / 155 | 0.0006 | `aea4fdcd…284df8` |
+
+*Converted without `--clips` (no frames off the Mac): checked on noise and drawn court/ball pictures, boxes within 0.001 px. Run `check` with tennis clips for the usual numbers.
 
 Speed on the POCO X3 NFC (Snapdragon 732G, Android 12), one region, TFLite `benchmark_model`: CPU 4 threads 105 ms, GPU
 fp16 76 ms, GPU full precision 119 ms (iPhone XR: 9–11.5 ms). A Full HD frame is 19 regions.
