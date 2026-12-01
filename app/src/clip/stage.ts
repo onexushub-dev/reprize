@@ -1,3 +1,4 @@
+import { isBallPlayersFile } from '../data/ballFile';
 import type { Clip } from '../data/schema';
 import type { FocusTrack } from '../data/focusFile';
 import { framingAt } from '../focus/framing';
@@ -34,7 +35,10 @@ export function clipStage(
   // A compilation forced landscape has no room for a vertical clip: Seguir a Bola stays out of it. Nor does a clip
   // recorded upright (its own shape, before the player's turn): it already fills the 9:16 frame (2026-11-27).
   const upright = videoSize.height > videoSize.width;
-  const ball = ballReady && forceLandscape !== true && !upright ? { path: ballReady, ready: true } : undefined;
+  const ball =
+    ballReady && forceLandscape !== true && !upright
+      ? { path: ballReady, ready: true, players: isBallPlayersFile(ballReady) }
+      : undefined;
   const options = exportOptions(
     tier,
     edit,
@@ -84,10 +88,13 @@ export function previewBox(frame: Size, layout: ReturnType<typeof frameLayout>, 
  * The picture at the clip's first frame: a zoom by hand, else Modo Foco's framing at the start of the cut (when on, ready
  * and not turned), else the whole video. The same rule the open clip follows.
  */
-export function openingZoom(edit: Clip['edit'], track: FocusTrack | undefined, startMs: number, ballTrack?: FocusTrack): Zoom {
+export function openingZoom(edit: Clip['edit'], track: FocusTrack | undefined, startMs: number, ballTrack?: FocusTrack,
+  ballPlayers = false): Zoom {
   const { zoom, rotation, focus, framing } = readEdit(edit);
   if (zoom !== undefined && zoom.scale > 1) return zoom;
-  if (ballTrack && framing === 'ball' && rotation === 0) return framingAt(ballTrack, startMs, 'height');
+  // (tennis' Jogadores is framed from the ball too: its track comes as `ballTrack`, from the Jogadores file: `ballPlayers`)
+  const ballOn = framing === 'ball' || (ballPlayers && framing === 'focus');
+  if (ballTrack && ballOn && rotation === 0) return framingAt(ballTrack, startMs, 'height');
   if (track && focus && rotation === 0) return framingAt(track, startMs);
   return NO_ZOOM;
 }

@@ -30,6 +30,11 @@ data class BallPathParams(
   var flatDy: Double = 0.03,
   var flatDx: Double = 0.04,
   var flatPad: Double = 0.2,
+  /** Tennis (2026-11-30, `ball_track.dp2_track`): dp 2 = the motion model; `fill` = the gaps a path skips filled. */
+  var dp: Int = 1,
+  var accCost: Double = 0.0,
+  var dpTopK: Int = 8,
+  var fill: Boolean = false,
 ) {
   companion object {
     /** Basketball (tests 35, 50). */
@@ -49,6 +54,16 @@ data class BallPathParams(
         headTop = 0.15
         headW = 0.0
         flat = 8
+      }
+
+    /** Tennis (2026-11-30): beach tennis' still radius at share 0.2, the motion model with the gaps filled. */
+    val tenis: BallPathParams
+      get() = BallPathParams().apply {
+        stillR = 0.006
+        stillShare = 0.2
+        dp = 2
+        accCost = 1.0
+        fill = true
       }
   }
 }
@@ -102,8 +117,8 @@ object BallPath {
     val an = (0 until n).filter { frames[it] != null }
     val moving = moving(frames, stale, width, height, p, screens, people)
     val dist = { a: BallCandidate, b: BallCandidate -> hypot((a.cx - b.cx) * w, (a.cy - b.cy) * h) / l }
-    val chosen = viterbi(an, moving, dist, step, p)
-    return points(chosen, an, n, step)
+    val r = if (p.dp >= 2) viterbi2(an, moving, dist, step, p) else viterbi(an, moving, dist, step, p)
+    return points(r.first, an, n, step, if (p.fill) r.second else emptyList())
   }
 
   /** Steps 0 to 2 of `track`: per analysed frame, the candidates that pass the shape and score filter and are not still. */
@@ -157,12 +172,26 @@ object BallPath {
   }
 
   /** The chosen candidate per analysed frame as the path's points, on every 100 ms frame (`low_fps.upsample`). */
-  private fun points(chosen: Map<Int, BallCandidate>, an: List<Int>, n: Int, step: Int): List<BallPoint?> {
+  private fun points(chosen: Map<Int, BallCandidate>, an: List<Int>, n: Int, step: Int,
+                     links: List<Pair<Int, Int>> = emptyList()): List<BallPoint?> {
     val pred = HashMap<Int, BallPoint?>()
     for (k in an) {
       val c = chosen[k]
       pred[k] = c?.let {
         BallPoint(it.cx, it.cy, it.width, it.height, BallMath.roundTo((Math.PI / 4) * it.width * it.height, 7), 1.0, it.score)
+      }
+    }
+    // `fill`: the straight line between the points a path joins over a gap (`ball_track.finish`)
+    for ((a, b) in links) {
+      val ca = chosen[a] ?: continue
+      val cb = chosen[b] ?: continue
+      for (k in an) {
+        if (!(a < k && k < b) || pred[k] != null) continue
+        val f = (k - a).toDouble() / (b - a).toDouble()
+        val w = ca.width + (cb.width - ca.width) * f
+        val h = ca.height + (cb.height - ca.height) * f
+        pred[k] = BallPoint(ca.cx + (cb.cx - ca.cx) * f, ca.cy + (cb.cy - ca.cy) * f, w, h,
+                            BallMath.roundTo((Math.PI / 4) * w * h, 7), 1.0, 0.0)
       }
     }
     val off = an.firstOrNull()?.let { it % step } ?: 0
@@ -207,7 +236,8 @@ object BallPath {
 
   /** `ball_track.dp_track`: the best path ends anywhere; the frames left get the next best disjoint paths. */
   private fun viterbi(an: List<Int>, moving: Map<Int, List<BallCandidate>>, dist: (BallCandidate, BallCandidate) -> Double,
-                      step: Int, p: BallPathParams): Map<Int, BallCandidate> {
+                      step: Int, p: BallPathParams): Pair<Map<Int, BallCandidate>, List<Pair<Int, Int>>> {
+    val links = ArrayList<Pair<Int, Int>>()
     val best = HashMap<Node, Double>()
     val back = HashMap<Node, Node?>()
     val order = ArrayList<Node>()
@@ -264,9 +294,96 @@ object BallPath {
         chosen[kk.k] = moving[kk.k]!![kk.j]
         used.add(kk)
       }
+      val fr = path.map { it.k }.sorted()
+      for (i in 0 until fr.size - 1) if (fr[i + 1] - fr[i] > step) links.add(Pair(fr[i], fr[i + 1]))
       for (node in order) if (chosen.containsKey(node.k)) used.add(node)
     }
-    return chosen
+    return Pair(chosen, links)
+  }
+
+  /** `ball_track.dp2_track` (port of `BallPath.viterbi2`): the Viterbi with a constant-velocity motion model. */
+  private fun viterbi2(an: List<Int>, moving: Map<Int, List<BallCandidate>>, dist: (BallCandidate, BallCandidate) -> Double,
+                       step: Int, p: BallPathParams): Pair<Map<Int, BallCandidate>, List<Pair<Int, Int>>> {
+    // the dpTopK strongest per frame (stable, as Python's `sorted`)
+    val cand = HashMap<Int, List<BallCandidate>>()
+    for (k in an) {
+      val m = moving[k] ?: emptyList()
+      val idx = m.indices.sortedWith(compareBy<Int>({ -m[it].score }, { it }))
+      cand[k] = idx.take(max(0, p.dpTopK)).map { m[it] }
+    }
+    val sk = ArrayList<Int>()
+    val sj = ArrayList<Int>()
+    val pk = ArrayList<Int>()
+    val pj = ArrayList<Int>()
+    val value = ArrayList<Double>()
+    val back = ArrayList<Int>()
+    val statesOf = HashMap<Node, List<Int>>()
+    fun add(k: Int, j: Int, q: Int, jj: Int, v: Double, b: Int): Int {
+      sk.add(k); sj.add(j); pk.add(q); pj.add(jj); value.add(v); back.add(b)
+      return value.size - 1
+    }
+    val back1 = p.dpGap / step + 1
+    for ((i, k) in an.withIndex()) {
+      val prevs = an.subList(max(0, i - back1), i).filter { k - it <= p.dpGap }
+      for ((j, c) in cand[k]!!.withIndex()) {
+        val g = c.score - p.s0
+        val mine = arrayListOf(add(k, j, -1, -1, g, -1))
+        for (q in prevs) {
+          for ((jj, cc) in cand[q]!!.withIndex()) {
+            val d = dist(c, cc)
+            if (d > p.vmax * (k - q).toDouble()) continue
+            val stepCost = p.moveCost * d + (if (d < 0.005 * (k - q).toDouble()) p.stillCost else 0.0)
+            var bv: Double? = null
+            var bs = -1
+            for (st in statesOf[Node(q, jj)] ?: emptyList()) {
+              var acc = 0.0
+              if (pk[st] >= 0) {
+                val cp = cand[pk[st]]!![pj[st]]
+                val t0 = (q - pk[st]).toDouble()
+                val px = cc.cx + (cc.cx - cp.cx) * (k - q).toDouble() / t0
+                val py = cc.cy + (cc.cy - cp.cy) * (k - q).toDouble() / t0
+                acc = dist(c, BallCandidate(px, py, 0.0, 0.0, 0.0))
+              }
+              val v = value[st] + g - stepCost - p.accCost * acc
+              if (bv == null || v > bv) { bv = v; bs = st }
+            }
+            val v = bv ?: continue
+            mine.add(add(k, j, q, jj, v, bs))
+          }
+        }
+        statesOf[Node(k, j)] = mine
+      }
+    }
+    // Python's max over (value, state): highest value, ties to the larger state (none first); one pass down the order
+    val order = value.indices.sortedWith(Comparator { a, b ->
+      when {
+        value[a] != value[b] -> value[b].compareTo(value[a])
+        sk[a] != sk[b] -> sk[b].compareTo(sk[a])
+        sj[a] != sj[b] -> sj[b].compareTo(sj[a])
+        pk[a] != pk[b] -> pk[b].compareTo(pk[a])
+        else -> pj[b].compareTo(pj[a])
+      }
+    })
+    val used = BooleanArray(value.size)
+    val chosen = HashMap<Int, BallCandidate>()
+    val links = ArrayList<Pair<Int, Int>>()
+    var top = 0
+    while (true) {
+      while (top < order.size && (used[order[top]] || chosen.containsKey(sk[order[top]]))) top++
+      if (top >= order.size || value[order[top]] <= 0.5) break
+      val path = ArrayList<Int>()
+      var st = order[top]
+      while (st >= 0 && !chosen.containsKey(sk[st]) && !used[st]) {
+        path.add(st)
+        used[st] = true
+        st = back[st]
+      }
+      if (path.size < p.minLen) continue
+      path.reverse()
+      for (i in 0 until path.size - 1) if (sk[path[i + 1]] - sk[path[i]] > step) links.add(Pair(sk[path[i]], sk[path[i + 1]]))
+      for (s in path) chosen[sk[s]] = cand[sk[s]]!![sj[s]]
+    }
+    return Pair(chosen, links)
   }
 
   /**

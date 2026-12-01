@@ -29,21 +29,41 @@ data class BallCameraParams(
  * video, one per 100 ms frame.
  */
 object BallCamera {
-  /** `ball`: trusted points; `today`: today's 9:16 Modo Foco rects; `aim`: the target x per frame instead of the ball's. */
+  /**
+   * `ball`: trusted points; `today`: today's 9:16 Modo Foco rects; `aim`: the target x per frame instead of the ball's.
+   * `center`: the x where there is no target yet, instead of today's (tennis: the near player); `keep`: per frame, the
+   * range [lo, hi] the crop's centre should stay in (tennis' Jogadores: the near player whole), null = free.
+   */
   fun rects(ball: List<BallXY?>, today: List<List<Double>>, width: Double, height: Double, zoom: Double,
-            params: BallCameraParams = BallCameraParams(), aim: List<Double?>? = null): List<List<Double>> {
+            params: BallCameraParams = BallCameraParams(), aim: List<Double?>? = null, center: List<Double>? = null,
+            keep: List<List<Double>?>? = null): List<List<Double>> {
     val p = params
     val n = ball.size
     val wmax = min(1.0, (9.0 / 16.0) * height / width)
     val hmax = min(1.0, (16.0 / 9.0) * width / height)
     val w = wmax / zoom
     val h = hmax / zoom
-    val cx0 = (0 until n).map { today[it][0] + today[it][2] / 2 }
+    val cx0 = center ?: (0 until n).map { today[it][0] + today[it][2] / 2 }
     val cy0 = (0 until n).map { today[it][1] + today[it][3] / 2 }
     val cx: List<Double> = if (w < 0.999) {
       val tx = targetX(aim ?: ball.map { it?.x }, cx0, p.bridge)
       val wt = ball.map { if (it == null) p.weightNoBall else 1.0 }
-      bandPath(tx.map { it - p.deadZone * w }, tx.map { it + p.deadZone * w }, wt, cx0, 0.0, p.smoothA, p.smoothB)
+      val lo = tx.map { it - p.deadZone * w }.toMutableList()
+      val hi = tx.map { it + p.deadZone * w }.toMutableList()
+      if (keep != null) {
+        for (k in 0 until min(n, keep.size)) {
+          val r = keep[k] ?: continue
+          var l2 = max(lo[k], r[0])
+          var h2 = min(hi[k], r[1])
+          if (l2 > h2) {
+            l2 = min(max(tx[k], r[0]), r[1])
+            h2 = l2
+          }
+          lo[k] = l2
+          hi[k] = h2
+        }
+      }
+      bandPath(lo, hi, wt, cx0, 0.0, p.smoothA, p.smoothB)
     } else List(n) { 0.5 }
     val cy: List<Double> = if (h < 0.999) {
       val by = bridged(ball.map { it?.y }, p.bridge)

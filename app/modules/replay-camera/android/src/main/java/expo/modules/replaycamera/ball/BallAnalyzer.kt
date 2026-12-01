@@ -39,6 +39,8 @@ object BallAnalyzer {
     val ready: Boolean, val analysed: Int, val reused: Int, val ballFrames: Int, val trustedFrames: Int, val ballShare: Double,
     val zoom: Double, val elapsedMs: Double, val verdict: String, val focus: String, val stages: ClipScan.Stages,
     val panP95: Double, val turnsPer10s: Double, val playSeconds: Double = -1.0,
+    /** Tennis: the far band was searched again (Bola's framing is complete). */
+    val farBand: Boolean = false,
   )
 
   /** What one run will do, decided before any frame is read. */
@@ -88,26 +90,31 @@ object BallAnalyzer {
   }
 
   fun analyze(context: Context, clipPath: String, startMs: Double, endMs: Double, detPath: String, outPath: String, focusPath: String,
-              sport: BallSport, maxWidth: Int, players: Players, sideBySide: Boolean): Outcome =
+              sport: BallSport, maxWidth: Int, players: Players, sideBySide: Boolean, farBand: Boolean = true,
+              playersPath: String = ""): Outcome =
     synchronized(ClipScan.lock) {
       try {
         Process.setThreadPriority(ANALYSIS_PRIORITY)
         val video = ClipScan.Video.load(clipPath)
         run(context, video, clipPath, startMs, if (endMs > startMs) minOf(endMs, video.durationMs) else video.durationMs, detPath,
-          outPath, focusPath, sport, maxWidth, players, sideBySide)
+          outPath, focusPath, sport, maxWidth, players, sideBySide, farBand, playersPath)
       } finally {
         cancelled.remove(clipPath)
       }
     }
 
   private fun run(context: Context, video: ClipScan.Video, clipPath: String, startMs: Double, endMs: Double, detPath: String,
-                  outPath: String, focusPath: String, sport: BallSport, maxWidth: Int, want: Players, sideBySide: Boolean): Outcome {
+                  outPath: String, focusPath: String, sport: BallSport, maxWidth: Int, want: Players, sideBySide: Boolean,
+                  farBand: Boolean, playersPath: String): Outcome {
     val started = System.nanoTime()
     val w = video.width
     val h = video.height
     val stages = ClipScan.Stages()
     fun elapsed() = (System.nanoTime() - started) / 1e6
-    val p = plan(readJSON(focusPath), readJSON(detPath), readJSON(want.peoplePath), w, h, startMs, endMs, sport, maxWidth, want, focusPath)
+    val cache = readJSON(detPath)
+    val p = plan(readJSON(focusPath), cache, readJSON(want.peoplePath), w, h, startMs, endMs, sport, maxWidth, want, focusPath)
+    // tennis: the far band the cached pictures were searched again in (kept as they are by the first pass's writes)
+    var zoomBand = if (p.dets.isEmpty()) null else BallFraming.zoomBand(cache)
     // Test 47a, before any frame is analysed: players too small for the 9:16 output = recorded too far.
     if (p.hasPeople) {
       val early = BallVerdicts.before(playersHeight(focusPath), w.toDouble(), h.toDouble(), sport)
@@ -131,7 +138,7 @@ object BallAnalyzer {
       }
       val found = ArrayList<BallFraming.Detection>()
       val thumbs = ArrayList<Pixels.Grey>()
-      fun keepDets() = writeJSON(BallFraming.detectionsJSON(dets + found, w, h, p.detModel, screens), detPath)
+      fun keepDets() = writeJSON(BallFraming.detectionsJSON(dets + found, w, h, p.detModel, screens, zoomBand), detPath)
       fun keepPeople() = writeJSON(FocusFrames.json(FocusFrames.merged(p.keptPeople, foundPeople), w, h), want.peoplePath)
       emit?.invoke(clipPath, p.reused, all, "running")
       try {
@@ -161,6 +168,61 @@ object BallAnalyzer {
       dets = dets + found
     }
 
+    // Tennis' Bola (2026-11-30, the lab's zoom_detect.py): the far band, from a first path over the pictures' own
+    // candidates, searched again enlarged on the same pictures (a second pass over the cut, tiles of the band only);
+    // what it finds is kept with each picture in the cache, for that band.
+    var zoomed = false
+    val tn = sport.tennis
+    if (tn != null && farBand) {
+      val base = BallFraming.grids(startMs, endMs, p.phase, dets).first
+      val tr1 = BallTennis.firstPath(base, w.toDouble(), h.toDouble(), BallFraming.step, sport.path)
+      val band = BallTennis.band(tr1, base, p.ballWidth.toDouble(), tn)
+      val key = listOf(tn.zoom, BallMath.roundTo(band.first, 3), BallMath.roundTo(band.second, 3))
+      val all = dets.toMutableList()
+      if (zoomBand != key) {
+        for (i in all.indices) all[i] = all[i].copy(zoomed = null)
+        zoomBand = key
+      }
+      val sorted = all.sortedBy { it.tMs }
+      val need = sortedSetOf<Double>()
+      for (k in p.phase until BallFraming.rows(startMs, endMs) step BallFraming.step) {
+        val d = BallFraming.detection(startMs + k * BallFraming.stepMs, sorted)
+        if (d != null && d.zoomed == null) need.add(d.tMs)
+      }
+      val ticks = need.toList()
+      if (ticks.isNotEmpty()) {
+        waitUntilCool(context, clipPath, 0, ticks.size, endMs - startMs <= shortCutMs)
+        val d = detector?.takeIf { it.modelId == sport.modelId } ?: run {
+          detector?.close()
+          detector = null
+          BallDetector(context, sport.modelId).also { detector = it }
+        }
+        val job = ClipScan.BallJob(ticks, d, p.ballWidth, p.ballHeight, false,
+          BallTennis.zoomRegions(p.ballWidth, p.ballHeight, key[1], key[2], tn.zoom, BallDetector.SIDE),
+          (key[2] * p.ballHeight).toInt())
+        var got = 0
+        fun keep() = writeJSON(BallFraming.detectionsJSON(all, w, h, p.detModel, screens, zoomBand), detPath)
+        emit?.invoke(clipPath, 0, ticks.size, "running")
+        try {
+          ClipScan.run(context, video, emptyList(), FocusAnalyzer.stepMs, job, false, stages, { isCancelled(clipPath) },
+            { Heat.now(context) == Heat.Level.CRITICAL }) each@{ f ->
+            // the picture the first pass looked at (the same frame of the video)
+            val b = f.ball ?: return@each
+            val i = all.indexOfFirst { Math.abs(it.tMs - b.tMs) < 0.5 }
+            if (i < 0) return@each
+            all[i] = all[i].copy(zoomed = b.candidates)
+            got += 1
+            if (got % 25 == 0) keep()
+            if (got % 5 == 0) emit?.invoke(clipPath, got, ticks.size, "running")
+          }
+        } finally {
+          if (got > 0) keep()
+        }
+      }
+      dets = all
+      zoomed = true
+    }
+
     emit?.invoke(clipPath, p.total, p.total, "framing")
     val framed = System.nanoTime()
     var focus = ""
@@ -170,20 +232,31 @@ object BallAnalyzer {
       focus = if (file.first) "ready" else "none"
     }
     val playersH = playersHeight(focusPath)
-    val (grid, _) = BallFraming.grids(startMs, endMs, p.phase, dets)
+    val (own, _) = BallFraming.grids(startMs, endMs, p.phase, dets)
+    // tennis: Bola reads the pictures with their far band, Jogadores their own candidates
+    val grid = if (zoomed) BallFraming.zoomedGrid(startMs, endMs, p.phase, dets, p.ballWidth, p.ballHeight) else own
     val landscape = w >= h
     val today = todayRows(focusPath, startMs, grid.size, landscape)
-    val people = if (sport.follow == null && sport.path.personRatio <= 0) emptyList() else peopleRows(focusPath, startMs, grid.size)
-    val r = BallFraming.compute(grid, w.toDouble(), h.toDouble(), today.first, today.second, sport, screens, playersH, people)
+    // the players (sports with `follow`), the shirt rule of the path and tennis' near player read today's person boxes
+    val people = if (sport.follow == null && sport.path.personRatio <= 0 && sport.tennis == null) emptyList()
+      else peopleRows(focusPath, startMs, grid.size)
+    val r = BallFraming.compute(grid, w.toDouble(), h.toDouble(), today.first, today.second, sport, screens, playersH, people,
+      playersGrid = if (zoomed) own else null)
     if (r.rects.isEmpty()) throw ClipScan.Unreadable("no framing")
     val file = BallFraming.framingJSON(r, startMs, w.toDouble(), h.toDouble(), sport.rules).put("endMs", endMs)
+    // tennis: Jogadores' framing (the câmera de tênis) in a file of its own, the same format as Bola's
+    val playersTrack = file.remove("players")
     writeAtomic(file.toString(), outPath)
+    if (playersTrack != null && playersPath.isNotEmpty()) {
+      val pf = JSONObject(file.toString()).put("portrait", playersTrack)
+      writeAtomic(pf.toString(), playersPath)
+    }
     stages.path += (System.nanoTime() - framed) / 1e6
     val motion = FramingMotion.stats(r.rects, BallFraming.stepMs)
     val verdict = r.verdict
     val outcome = Outcome(true, grid.count { it != null }, p.reused, r.ballFrames, r.trustedFrames, r.zoom.share, r.zoom.zoom, elapsed(),
       verdict?.reason?.raw ?: "", focus, stages, motion.first, motion.second,
-      verdict?.let { it.share * r.rects.size / 10.0 } ?: -1.0)
+      verdict?.let { it.share * r.rects.size / 10.0 } ?: -1.0, zoomed)
     Log.i(TAG, "${File(clipPath).name}: ${outcome.analysed} frames (${outcome.reused} kept), ball ${"%.0f".format(outcome.ballShare * 100)}%, " +
       "zoom ${outcome.zoom}, ${"%.1f".format(outcome.elapsedMs / 1000)} s, ${detector?.backend ?: "-"}, verdict '${outcome.verdict}', focus '$focus'")
     return outcome

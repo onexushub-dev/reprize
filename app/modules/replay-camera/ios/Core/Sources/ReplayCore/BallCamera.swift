@@ -41,20 +41,36 @@ public struct BallCameraParams: Equatable {
 public enum BallCamera {
   /// `ball`: trusted points; `today`: today's 9:16 Modo Foco rects (same frames); `width`, `height`: the upright video.
   /// `aim`: the target x per frame instead of the ball's (test 49b: between the ball and the hitter; nil = the ball).
+  /// `center`: the x where there is no target yet, instead of today's framing (tennis: the near player). `keep`: per
+  /// frame, the range [lo, hi] the crop's centre x should stay in (tennis' Jogadores: the near player whole), nil = free;
+  /// where it does not meet the dead zone, the target clipped to it (`tcam.run`, near_target).
   public static func rects(ball: [BallXY?], today: [[Double]], width W: Double, height H: Double, zoom: Double,
-                           params P: BallCameraParams = BallCameraParams(), aim: [Double?]? = nil) -> [[Double]] {
+                           params P: BallCameraParams = BallCameraParams(), aim: [Double?]? = nil,
+                           center: [Double]? = nil, keep: [[Double]?]? = nil) -> [[Double]] {
     let n = ball.count
     let wmax = min(1.0, (9.0 / 16.0) * H / W)
     let hmax = min(1.0, (16.0 / 9.0) * W / H)
     let w = wmax / zoom, h = hmax / zoom
-    let cx0 = (0..<n).map { today[$0][0] + today[$0][2] / 2 }
+    let cx0 = center ?? (0..<n).map { today[$0][0] + today[$0][2] / 2 }
     let cy0 = (0..<n).map { today[$0][1] + today[$0][3] / 2 }
     var cx: [Double]
     if w < 0.999 {
       let tx = targetX(aim ?? ball.map { $0.map { $0.x } }, fallback: cx0, bridge: P.bridge)
       let wt = ball.map { $0 == nil ? P.weightNoBall : 1.0 }
-      cx = bandPath(lo: tx.map { $0 - P.deadZone * w }, hi: tx.map { $0 + P.deadZone * w }, weight: wt,
-                    anchor: cx0, anchorWeight: 0, a: P.smoothA, b: P.smoothB)
+      var lo = tx.map { $0 - P.deadZone * w }, hi = tx.map { $0 + P.deadZone * w }
+      if let kb = keep {
+        for k in 0..<min(n, kb.count) {
+          guard let r = kb[k] else { continue }
+          var l2 = max(lo[k], r[0]), h2 = min(hi[k], r[1])
+          if l2 > h2 {
+            l2 = min(max(tx[k], r[0]), r[1])
+            h2 = l2
+          }
+          lo[k] = l2
+          hi[k] = h2
+        }
+      }
+      cx = bandPath(lo: lo, hi: hi, weight: wt, anchor: cx0, anchorWeight: 0, a: P.smoothA, b: P.smoothB)
     } else {
       cx = [Double](repeating: 0.5, count: n)
     }

@@ -18,8 +18,11 @@ public enum BallFraming {
     /// Motion-gated tiles (test 54): what the tiles that were not looked at on this picture held the last time they
     /// were. Evidence for the path's still-object filter only.
     public var stale: [BallCandidate]
-    public init(tMs: Double, candidates: [BallCandidate], stale: [BallCandidate] = []) {
-      self.tMs = tMs; self.candidates = candidates; self.stale = stale
+    /// Tennis' far band searched again enlarged (`BallTennis.zoomRegions`): its candidates on this picture; nil = not
+    /// searched.
+    public var zoomed: [BallCandidate]?
+    public init(tMs: Double, candidates: [BallCandidate], stale: [BallCandidate] = [], zoomed: [BallCandidate]? = nil) {
+      self.tMs = tMs; self.candidates = candidates; self.stale = stale; self.zoomed = zoomed
     }
   }
 
@@ -81,6 +84,20 @@ public enum BallFraming {
     return (out, held)
   }
 
+  /// Tennis' Bola: the grid with each picture's far-band candidates merged into its own (one NMS in the analysed
+  /// frame's px, `width` × `height`); pictures not searched again keep their own.
+  public static func zoomedGrid(startMs: Double, endMs: Double, phase: Int, detections: [Detection], width: Int,
+                                height: Int) -> [[BallCandidate]?] {
+    let n = rows(startMs: startMs, endMs: endMs)
+    let sorted = detections.sorted { $0.tMs < $1.tMs }
+    var out = [[BallCandidate]?](repeating: nil, count: n)
+    for k in stride(from: phase, to: n, by: step) {
+      guard let d = detection(at: startMs + Double(k) * stepMs, in: sorted) else { continue }
+      out[k] = BallTennis.merged(d.candidates, zoomed: d.zoomed ?? [], width: width, height: height)
+    }
+    return out
+  }
+
   public struct Result: Equatable {
     /// 9:16 rects per 100 ms frame of the cut, x, y, width, height, 0..1 of the upright video.
     public var rects: [[Double]]
@@ -90,6 +107,8 @@ public enum BallFraming {
     public var trustedFrames: Int
     /// Whether the mode is worth applying (sports with a verdict; nil = always).
     public var verdict: BallVerdict? = nil
+    /// Tennis: the Jogadores framing (the câmera de tênis), 9:16 rects per 100 ms frame; nil = other sports.
+    public var players: [[Double]]? = nil
   }
 
   /// Path → trusted → zoom → camera C. `today`: Modo Foco's portrait rows for the same cut (row k at the same tick;
@@ -103,8 +122,12 @@ public enum BallFraming {
   public static func compute(grid: [[BallCandidate]?], width W: Double, height H: Double, today: [[Double]],
                              native: [[Double]], sport: BallSport = .basketball, screens: [[Double]] = [],
                              players: Double? = nil, people: [[[Double]]] = [],
-                             stale: [[BallCandidate]?] = []) -> Result {
+                             stale: [[BallCandidate]?] = [], playersGrid: [[BallCandidate]?]? = nil) -> Result {
     let n = grid.count
+    if let T = sport.tennis {
+      return tennis(grid: grid, width: W, height: H, today: today, native: native, sport: sport, tennis: T,
+                    people: people, stale: stale, playersGrid: playersGrid)
+    }
     let path = BallPath.track(frames: grid, width: W, height: H, step: step, params: sport.path,
                               screens: sport.screens ? screens : [],
                               people: sport.path.personRatio > 0 || sport.path.headTop > 0 || sport.path.flat > 0 ? people : [],
@@ -165,6 +188,32 @@ public enum BallFraming {
     return r
   }
 
+  /// Tennis (`BallTennis`): Bola from `grid` (with the far band's second look), Jogadores from `playersGrid` (the
+  /// frames' own candidates; nil = `grid`), each through the main court's corridor and the motion-model path. `people`:
+  /// today's person boxes per row (the near player).
+  static func tennis(grid: [[BallCandidate]?], width W: Double, height H: Double, today: [[Double]],
+                     native: [[Double]], sport: BallSport, tennis T: BallTennisParams, people: [[[Double]]],
+                     stale: [[BallCandidate]?], playersGrid: [[BallCandidate]?]?) -> Result {
+    let n = grid.count
+    let near = BallTennis.nearPlayer((0..<n).map { $0 < people.count ? people[$0] : [] }, params: T)
+    let ball = BallTennis.path(grid: grid, width: W, height: H, step: step, params: sport.path, near: near, tennis: T,
+                               stale: stale)
+    let own = playersGrid.map {
+      BallTennis.path(grid: $0, width: W, height: H, step: step, params: sport.path, near: near, tennis: T,
+                      stale: stale).trusted
+    } ?? ball.trusted
+    let todayRows = aligned(today, count: n, width: W, height: H)
+    let zoom = BallZoom.zoom(ball: ball.trusted, today: todayRows, native: native.isEmpty ? [[0, 0, 1, 1]] : native,
+                             width: W, height: H, params: sport.zoom, cameraBall: nil)
+    var r = Result(rects: BallTennis.rects(trusted: ball.trusted, near: near, width: W, height: H,
+                                           camera: sport.camera, keep: false, tennis: T),
+                   zoom: zoom, ballFrames: ball.path.filter { $0 != nil }.count,
+                   trustedFrames: ball.trusted.filter { $0 != nil }.count)
+    r.players = BallTennis.rects(trusted: own, near: near, width: W, height: H, camera: sport.camera, keep: true,
+                                 tennis: T)
+    return r
+  }
+
   static func aligned(_ rows: [[Double]], count n: Int, width W: Double, height H: Double) -> [[Double]] {
     let good = rows.filter { $0.count == 4 }
     if good.isEmpty {
@@ -178,19 +227,28 @@ public enum BallFraming {
 
   /// `<clip>.balldet.json`: every analysed picture's candidates, valid while the model is the same; `screens`: the
   /// video screens found (kept, as the thumbnails they come from are not).
+  /// `zoomBand`: tennis' far band the "z" candidates were searched in (zoom, y0, y1); none = not searched.
   public static func detectionsJSON(_ dets: [Detection], width: Int, height: Int, model: String = BallFraming.modelId,
-                                    screens: [[Double]] = []) -> [String: Any] {
+                                    screens: [[Double]] = [], zoomBand: [Double]? = nil) -> [String: Any] {
     var f: [String: Any] = [
       "v": 1, "model": model, "size": [width, height],
       "frames": dets.sorted { $0.tMs < $1.tMs }.map { d -> [String: Any] in
         var fr: [String: Any] = ["t": BallPath.roundTo(d.tMs, 3),
                                  "c": d.candidates.map { [$0.cx, $0.cy, $0.width, $0.height, $0.score] }]
         if !d.stale.isEmpty { fr["s"] = d.stale.map { [$0.cx, $0.cy, $0.width, $0.height, $0.score] } }
+        if let z = d.zoomed, zoomBand != nil { fr["z"] = z.map { [$0.cx, $0.cy, $0.width, $0.height, $0.score] } }
         return fr
       },
     ]
     if !screens.isEmpty { f["screens"] = screens }
+    if let b = zoomBand { f["zoomBand"] = b }
     return f
+  }
+
+  /// The far band kept in `<clip>.balldet.json` (zoom, y0, y1), nil when none.
+  public static func zoomBand(fromJSON obj: Any?) -> [Double]? {
+    guard let f = obj as? [String: Any], let b = f["zoomBand"] as? [NSNumber], b.count == 3 else { return nil }
+    return b.map { $0.doubleValue }
   }
 
   /// The video screens kept in `<clip>.balldet.json` (none when absent).
@@ -212,7 +270,8 @@ public enum BallFraming {
                                      height: v[3].doubleValue, score: v[4].doubleValue) : nil
       }
       return Detection(tMs: t, candidates: c.compactMap(candidate),
-                       stale: (fr["s"] as? [[NSNumber]] ?? []).compactMap(candidate))
+                       stale: (fr["s"] as? [[NSNumber]] ?? []).compactMap(candidate),
+                       zoomed: (fr["z"] as? [[NSNumber]]).map { $0.compactMap(candidate) })
     }
   }
 
@@ -225,6 +284,7 @@ public enum BallFraming {
       "portrait": r.rects.map { $0.map(r4) }, "landscape": [[Double]](),
       "zoom": r.zoom.zoom, "ballShare": BallPath.roundTo(r.zoom.share, 3),
     ]
+    if let p = r.players { f["players"] = p.map { $0.map(r4) } }
     if let v = r.verdict {
       f["verdict"] = [
         "apply": v.reason == nil, "reason": v.reason?.rawValue ?? "", "share": BallPath.roundTo(v.share, 3),

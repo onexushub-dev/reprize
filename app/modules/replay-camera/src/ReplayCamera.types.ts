@@ -354,6 +354,10 @@ export type AnalyzeBallOptions = {
   sequential?: boolean;
   /** TEMP(lab-motion): only the tiles where the picture changed go to the ball model (lab tests 53 and 54). */
   motionTiles?: boolean;
+  /** Tennis: search the far band again enlarged, for Bola's framing (default true; false when only Jogadores is wanted). */
+  farBand?: boolean;
+  /** Tennis: where Jogadores' framing (the câmera de tênis, 9:16) is written, in Bola's format (absent = not written). */
+  playersOutPath?: string;
 };
 
 /**
@@ -379,6 +383,8 @@ export type BallAnalysis = {
   turnsPer10s?: number;
   /** Seconds of the followed ball in play (the verdict needs 2 s in beach tennis); -1 or absent = no verdict. */
   playSeconds?: number;
+  /** Tennis: whether Bola's framing had the far band searched again. */
+  farBand?: boolean;
 };
 
 /**

@@ -62,6 +62,15 @@ public struct BallPathParams: Equatable {
   public var flatDy = 0.03
   public var flatDx = 0.04
   public var flatPad = 0.2
+  /// Tennis (2026-11-30, the lab's test 39 motion model, `ball_track.dp2_track`): `dp` 2 makes the path's state
+  /// (candidate, previous candidate), so a step also costs `accCost` × its distance (long sides) from where the previous
+  /// step's velocity would put the ball (constant velocity); only the `dpTopK` strongest candidates per frame count.
+  /// `fill`: the analysed frames a path skips (behind a player, at most `dpGap`) get the straight line between the
+  /// points around them (score 0) instead of no ball (`ball_track.finish`). dp 1 = the Viterbi above.
+  public var dp = 1
+  public var accCost = 0.0
+  public var dpTopK = 8
+  public var fill = false
 
   public init() {}
 
@@ -89,10 +98,22 @@ public struct BallPathParams: Equatable {
     p.flat = 8
     return p
   }
+
+  /// Tennis (2026-11-30, Victor's review of the lab renders): the still filter as beach tennis' radius (0.6%) at share
+  /// 0.2, and the motion model with the gaps filled (a smoother camera, same cost).
+  public static var tenis: BallPathParams {
+    var p = BallPathParams()
+    p.stillR = 0.006
+    p.stillShare = 0.2
+    p.dp = 2
+    p.accCost = 1
+    p.fill = true
+    return p
+  }
 }
 
-/// The ball per 100 ms frame from the detector's candidates: the lab's `ball_track.track` with `dp=1` (shape filter,
-/// still filter, dynamic programming over the whole clip, then the 100 ms upsampling of `low_fps.upsample`).
+/// The ball per 100 ms frame from the detector's candidates: the lab's `ball_track.track` with `dp=1` or `dp=2` (shape
+/// filter, still filter, dynamic programming over the whole clip, then the 100 ms upsampling of `low_fps.upsample`).
 public enum BallPath {
   /// `frames`: one entry per 100 ms frame of the clip, nil on the frames not analysed (every `step`-th is). `width`,
   /// `height`: the upright video in pixels (only their ratio matters). `screens`: video screens at the venue (x0, y0,
@@ -147,8 +168,9 @@ public enum BallPath {
       ((a.cx - b.cx) * W).hypot((a.cy - b.cy) * H) / L
     }
     // 3. the path
-    let chosen = viterbi(an: an, moving: moving, dist: dist, step: step, P: P)
-    return points(chosen: chosen, an: an, count: n, step: step)
+    let r = P.dp >= 2 ? viterbi2(an: an, moving: moving, dist: dist, step: step, P: P)
+      : viterbi(an: an, moving: moving, dist: dist, step: step, P: P)
+    return points(chosen: r.chosen, an: an, count: n, step: step, links: P.fill ? r.links : [])
   }
 
   /// Steps 0 to 2 of `track`: per analysed frame, the candidates that pass the shape and score filter and are not
@@ -208,7 +230,10 @@ public enum BallPath {
   }
 
   /// The chosen candidate per analysed frame as the path's points, on every 100 ms frame (`low_fps.upsample`).
-  private static func points(chosen: [Int: BallCandidate], an: [Int], count n: Int, step: Int) -> [BallPoint?] {
+  /// `links`: (a, b) analysed frames a path joins directly over a gap; the frames between them without a point get the
+  /// straight line from a to b (`ball_track.finish` with fill; empty = no fill).
+  private static func points(chosen: [Int: BallCandidate], an: [Int], count n: Int, step: Int,
+                             links: [(Int, Int)] = []) -> [BallPoint?] {
     var pred: [Int: BallPoint?] = [:]
     for k in an {
       if let c = chosen[k] {
@@ -217,6 +242,15 @@ public enum BallPath {
                             score: c.score)
       } else {
         pred[k] = .some(nil)
+      }
+    }
+    for (a, b) in links {
+      guard let ca = chosen[a], let cb = chosen[b] else { continue }
+      for k in an where a < k && k < b && (pred[k] ?? nil) == nil {
+        let f = Double(k - a) / Double(b - a)
+        let w = ca.width + (cb.width - ca.width) * f, h = ca.height + (cb.height - ca.height) * f
+        pred[k] = BallPoint(cx: ca.cx + (cb.cx - ca.cx) * f, cy: ca.cy + (cb.cy - ca.cy) * f, width: w, height: h,
+                            area: roundTo((Double.pi / 4) * w * h, 7), main: 1.0, score: 0)
       }
     }
     let off = an.first.map { $0 % step } ?? 0
@@ -257,7 +291,8 @@ public enum BallPath {
   /// `ball_track.dp_track`: the best path ends anywhere; the frames left get the next best disjoint paths.
   private static func viterbi(an: [Int], moving: [Int: [BallCandidate]],
                               dist: (BallCandidate, BallCandidate) -> Double, step: Int,
-                              P: BallPathParams) -> [Int: BallCandidate] {
+                              P: BallPathParams) -> (chosen: [Int: BallCandidate], links: [(Int, Int)]) {
+    var links: [(Int, Int)] = []
     var best: [Node: Double] = [:]
     var back: [Node: Node?] = [:]
     var order: [Node] = []
@@ -311,9 +346,96 @@ public enum BallPath {
         chosen[kk.k] = moving[kk.k]![kk.j]
         used.insert(kk)
       }
+      let fr = path.map { $0.k }.sorted()
+      for (a, b) in zip(fr, fr.dropFirst()) where b - a > step { links.append((a, b)) }
       for node in order where chosen[node.k] != nil { used.insert(node) }
     }
-    return chosen
+    return (chosen, links)
+  }
+
+  /// `ball_track.dp2_track` (test 39): the Viterbi above with a constant-velocity motion model. A state is a node
+  /// (frame, candidate) and the node before it on the path (none = the path starts there); its value is the best one
+  /// over the states ending in that previous node, minus `accCost` × the distance between the candidate and the point
+  /// the previous step's velocity predicts. Then the best paths, disjoint, as `viterbi`.
+  private static func viterbi2(an: [Int], moving: [Int: [BallCandidate]],
+                               dist: (BallCandidate, BallCandidate) -> Double, step: Int,
+                               P: BallPathParams) -> (chosen: [Int: BallCandidate], links: [(Int, Int)]) {
+    // the dpTopK strongest candidates per frame (a stable sort, as Python's `sorted`)
+    var cand: [Int: [BallCandidate]] = [:]
+    for k in an {
+      let m = moving[k] ?? []
+      let idx = m.indices.sorted { m[$0].score != m[$1].score ? m[$0].score > m[$1].score : $0 < $1 }
+      cand[k] = idx.prefix(max(0, P.dpTopK)).map { m[$0] }
+    }
+    // the states, flat: node (sk, sj), previous node (pk, pj; pk −1 = none), value, the state before (−1 = none)
+    var sk: [Int] = [], sj: [Int] = [], pk: [Int] = [], pj: [Int] = [], value: [Double] = [], back: [Int] = []
+    var statesOf: [Node: [Int]] = [:]
+    func add(_ k: Int, _ j: Int, _ q: Int, _ jj: Int, _ v: Double, _ b: Int) -> Int {
+      sk.append(k); sj.append(j); pk.append(q); pj.append(jj); value.append(v); back.append(b)
+      return value.count - 1
+    }
+    let back1 = P.dpGap / step + 1
+    for (i, k) in an.enumerated() {
+      let prevs = an[max(0, i - back1)..<i].filter { k - $0 <= P.dpGap }
+      for (j, c) in cand[k]!.enumerated() {
+        let g = c.score - P.s0
+        var mine = [add(k, j, -1, -1, g, -1)]
+        for q in prevs {
+          for (jj, cc) in cand[q]!.enumerated() {
+            let d = dist(c, cc)
+            if d > P.vmax * Double(k - q) { continue }
+            let stepCost = P.moveCost * d + (d < 0.005 * Double(k - q) ? P.stillCost : 0)
+            var bv: Double? = nil
+            var bs = -1
+            for st in statesOf[Node(k: q, j: jj)] ?? [] {
+              var acc = 0.0
+              if pk[st] >= 0 {
+                let cp = cand[pk[st]]![pj[st]]
+                let t0 = Double(q - pk[st])
+                let px = cc.cx + (cc.cx - cp.cx) * Double(k - q) / t0
+                let py = cc.cy + (cc.cy - cp.cy) * Double(k - q) / t0
+                acc = dist(c, BallCandidate(cx: px, cy: py, width: 0, height: 0, score: 0))
+              }
+              let v = value[st] + g - stepCost - P.accCost * acc
+              if bv == nil || v > bv! { bv = v; bs = st }
+            }
+            guard let v = bv else { continue }
+            mine.append(add(k, j, q, jj, v, bs))
+          }
+        }
+        statesOf[Node(k: k, j: j)] = mine
+      }
+    }
+    // Python's max over (value, state): the highest value, ties to the larger state (node, then previous node; none
+    // first). States only ever drop out, so one pass down the sorted list finds each next best.
+    func before(_ a: Int, _ b: Int) -> Bool {
+      if value[a] != value[b] { return value[a] > value[b] }
+      if sk[a] != sk[b] { return sk[a] > sk[b] }
+      if sj[a] != sj[b] { return sj[a] > sj[b] }
+      if pk[a] != pk[b] { return pk[a] > pk[b] }
+      return pj[a] > pj[b]
+    }
+    let order = value.indices.sorted(by: before)
+    var used = [Bool](repeating: false, count: value.count)
+    var chosen: [Int: BallCandidate] = [:]
+    var links: [(Int, Int)] = []
+    var top = 0
+    while true {
+      while top < order.count && (used[order[top]] || chosen[sk[order[top]]] != nil) { top += 1 }
+      guard top < order.count, value[order[top]] > 0.5 else { break }
+      var path: [Int] = []
+      var st = order[top]
+      while st >= 0 && chosen[sk[st]] == nil && !used[st] {
+        path.append(st)
+        used[st] = true
+        st = back[st]
+      }
+      if path.count < P.minLen { continue }
+      path.reverse()
+      for (a, b) in zip(path, path.dropFirst()) where sk[b] - sk[a] > step { links.append((sk[a], sk[b])) }
+      for s in path { chosen[sk[s]] = cand[sk[s]]![sj[s]] }
+    }
+    return (chosen, links)
   }
 
   /// `low_fps.upsample`: the analysed frames as they are; a frame between two analysed frames that both have the ball

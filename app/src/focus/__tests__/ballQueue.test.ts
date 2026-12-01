@@ -10,7 +10,7 @@ function setup() {
   const repo = createRepo(kv, { exists: () => true, sizeBytes: () => 1 }, () => `id-${++n}`);
   const runs: { opts: AnalyzeBallOptions; resolve: (a: BallAnalysis) => void; reject: (e: unknown) => void }[] = [];
   let clock = 0;
-  const sport: { id: 'basquete' | 'beachTennis' | undefined } = { id: 'basquete' };
+  const sport: { id: 'basquete' | 'beachTennis' | 'tenis' | undefined } = { id: 'basquete' };
   const deps: BallQueueDeps & { analyze: jest.Mock } = {
     analyze: jest.fn((o: AnalyzeBallOptions) => new Promise<BallAnalysis>((resolve, reject) => void runs.push({ opts: o, resolve, reject }))),
     cancel: jest.fn(),
@@ -382,4 +382,61 @@ test('test 50: a result already made with today\'s rules but before the Modo Foc
   // the people are there now: not again
   queue.request(clip.id);
   expect(runs).toHaveLength(1);
+});
+
+test('tennis (2026-11-30): Jogadores alone skips the far band; Bola then analyses again with it, both files kept', async () => {
+  const { repo, queue, runs, addClip, done, flush, sport } = setup();
+  sport.id = 'tenis';
+  const clip = addClip('/c/1.mp4');
+  repo.updateClip(clip.id, { edit: { speed: 1, muted: false, framing: 'focus' } });
+  queue.request(clip.id);
+  expect(runs[0].opts).toMatchObject({ sport: 'tenis', farBand: false, playersOutPath: '/c/1.ballj.json' });
+  runs[0].resolve({ ...done(), farBand: false });
+  await flush();
+  const ball = repo.getClip(clip.id)!.ball!;
+  expect(ball).toMatchObject({ status: 'ready', rules: BALL_RULES.tenis, players: '/c/1.ballj.json', farBand: false });
+  // Jogadores reads its own file; Bola's is not ready for Bola yet
+  expect(readyBallFile(repo.getClip(clip.id)!)).toBe('/c/1.ballj.json');
+  // asking again for Jogadores: done
+  queue.request(clip.id);
+  expect(runs).toHaveLength(1);
+  // Bola: analysed again with the far band (the detections are cached)
+  repo.updateClip(clip.id, { edit: { speed: 1, muted: false, framing: 'ball' } });
+  queue.request(clip.id);
+  expect(runs).toHaveLength(2);
+  expect(runs[1].opts).toMatchObject({ farBand: true, playersOutPath: '/c/1.ballj.json' });
+  runs[1].resolve({ ...done(), farBand: true });
+  await flush();
+  expect(repo.getClip(clip.id)!.ball).toMatchObject({ status: 'ready', farBand: true, file: '/c/1.ball.json' });
+  expect(readyBallFile(repo.getClip(clip.id)!)).toBe('/c/1.ball.json');
+  // back on Jogadores: nothing runs, its file is there
+  repo.updateClip(clip.id, { edit: { speed: 1, muted: false, framing: 'focus' } });
+  queue.request(clip.id);
+  expect(runs).toHaveLength(2);
+  expect(readyBallFile(repo.getClip(clip.id)!)).toBe('/c/1.ballj.json');
+});
+
+test('tennis: Bola asked for while Jogadores alone runs is made right after it', async () => {
+  const { repo, queue, runs, addClip, done, flush, sport } = setup();
+  sport.id = 'tenis';
+  const clip = addClip('/c/1.mp4');
+  repo.updateClip(clip.id, { edit: { speed: 1, muted: false, framing: 'focus' } });
+  queue.request(clip.id);
+  expect(runs[0].opts.farBand).toBe(false);
+  repo.updateClip(clip.id, { edit: { speed: 1, muted: false, framing: 'ball' } });
+  queue.request(clip.id);
+  expect(runs).toHaveLength(1); // the running one goes on
+  runs[0].resolve({ ...done(), farBand: false });
+  await flush();
+  expect(runs).toHaveLength(2);
+  expect(runs[1].opts.farBand).toBe(true);
+  expect(repo.getClip(clip.id)!.ball).toMatchObject({ status: 'pending', farBand: true });
+});
+
+test('other sports send neither the far band nor a Jogadores file', () => {
+  const { queue, runs, addClip } = setup();
+  const clip = addClip('/c/1.mp4');
+  queue.request(clip.id);
+  expect(runs[0].opts.farBand).toBeUndefined();
+  expect(runs[0].opts.playersOutPath).toBeUndefined();
 });

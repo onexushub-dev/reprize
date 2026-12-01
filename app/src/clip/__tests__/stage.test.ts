@@ -104,5 +104,9 @@ describe('Seguir a Bola', () => {
     expect(z.scale).toBe(1);
     expect(z.cx).toBeCloseTo(0.4582);
     expect(openingZoom({ muted: false }, track, 0, ballTrack)).toEqual({ scale: 2, cx: 0.5, cy: 0.5 });
+    // tennis' Jogadores (the câmera de tênis): framed from its own ball file
+    const players = openingZoom({ muted: false, framing: 'focus' }, track, 0, ballTrack, true);
+    expect(players.scale).toBe(1);
+    expect(players.cx).toBeCloseTo(0.4582);
   });
 });

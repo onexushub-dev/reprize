@@ -91,6 +91,10 @@ class AnalyzeBallOptions : Record {
   @Field val sequential: Boolean = false
   /** iPhone only (motion-gated tiles, a Diagnóstico switch): ignored here. */
   @Field val motionTiles: Boolean = false
+  /** Tennis' Bola: the far band searched again, enlarged (false: Jogadores only, no second pass). */
+  @Field val farBand: Boolean = true
+  /** Tennis: where Jogadores' framing (the câmera de tênis) goes; empty = not written. */
+  @Field val playersOutPath: String = ""
 }
 
 class ExportClipOptions : Record {
@@ -391,11 +395,13 @@ class ReplayCameraModule : Module() {
         try {
           val r = expo.modules.replaycamera.ball.BallAnalyzer.analyze(context, o.clipPath, o.startMs, o.endMs, o.detPath, o.outPath,
             o.focusPath, sport, o.maxWidth,
-            expo.modules.replaycamera.ball.BallAnalyzer.Players(o.focusStartMs, o.focusEndMs, o.focusEveryMs, o.peoplePath), !o.sequential)
+            expo.modules.replaycamera.ball.BallAnalyzer.Players(o.focusStartMs, o.focusEndMs, o.focusEveryMs, o.peoplePath), !o.sequential,
+            o.farBand, o.playersOutPath)
           promise.resolve(mapOf("status" to if (r.verdict.isEmpty()) "ready" else "unsuitable", "reason" to r.verdict,
             "analysed" to r.analysed, "reused" to r.reused, "ballFrames" to r.ballFrames, "trustedFrames" to r.trustedFrames,
             "ballShare" to r.ballShare, "zoom" to r.zoom, "elapsedMs" to r.elapsedMs, "focus" to r.focus, "stages" to r.stages.json(),
-            "panP95" to r.panP95, "turnsPer10s" to r.turnsPer10s, "playSeconds" to r.playSeconds))
+            "panP95" to r.panP95, "turnsPer10s" to r.turnsPer10s, "playSeconds" to r.playSeconds,
+            "farBand" to r.farBand))
         } catch (e: expo.modules.replaycamera.focus.ClipScan.Cancelled) {
           promise.reject("CANCELLED", "Ball analysis cancelled", null)
         } catch (e: expo.modules.replaycamera.focus.ClipScan.Hot) {

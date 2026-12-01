@@ -16,7 +16,9 @@ object BallFraming {
   const val step = 2
 
   /** One analysed picture of the clip: its presentation time and its candidates (0..1 of the upright frame). */
-  data class Detection(val tMs: Double, val candidates: List<BallCandidate>, val stale: List<BallCandidate> = emptyList())
+  data class Detection(val tMs: Double, val candidates: List<BallCandidate>, val stale: List<BallCandidate> = emptyList(),
+                       /** Tennis' far band searched again enlarged: its candidates on this picture; null = not searched. */
+                       val zoomed: List<BallCandidate>? = null)
 
   /** The cut's grid: row k at `startMs + k × 100`, for every tick before `endMs`. */
   fun rows(startMs: Double, endMs: Double): Int = max(0, ceil((endMs - startMs) / stepMs - 1e-9).toInt())
@@ -66,18 +68,41 @@ object BallFraming {
     return Pair(out.toList(), held.toList())
   }
 
+  /** Tennis' Bola: the grid with each picture's far-band candidates merged into its own (one NMS, `width` × `height` px). */
+  fun zoomedGrid(startMs: Double, endMs: Double, phase: Int, detections: List<Detection>, width: Int,
+                 height: Int): List<List<BallCandidate>?> {
+    val n = rows(startMs, endMs)
+    val sorted = detections.sortedBy { it.tMs }
+    val out = arrayOfNulls<List<BallCandidate>>(n)
+    if (phase < n) for (k in phase until n step step) {
+      val d = detection(startMs + k * stepMs, sorted) ?: continue
+      out[k] = BallTennis.merged(d.candidates, d.zoomed ?: emptyList(), width, height)
+    }
+    return out.toList()
+  }
+
   private fun candidateRows(c: List<BallCandidate>) = JSONArray(c.map { JSONArray(listOf(it.cx, it.cy, it.width, it.height, it.score)) })
 
   /** `<clip>.balldet.json`: every analysed picture's candidates, valid while the model is the same; the screens found. */
-  fun detectionsJSON(dets: List<Detection>, width: Int, height: Int, model: String, screens: List<List<Double>>): JSONObject {
+  fun detectionsJSON(dets: List<Detection>, width: Int, height: Int, model: String, screens: List<List<Double>>,
+                     zoomBand: List<Double>? = null): JSONObject {
     val f = JSONObject().put("v", 1).put("model", model).put("size", JSONArray(listOf(width, height)))
       .put("frames", JSONArray(dets.sortedBy { it.tMs }.map { d ->
         val fr = JSONObject().put("t", BallMath.roundTo(d.tMs, 3)).put("c", candidateRows(d.candidates))
         if (d.stale.isNotEmpty()) fr.put("s", candidateRows(d.stale))
+        val z = d.zoomed
+        if (z != null && zoomBand != null) fr.put("z", candidateRows(z))
         fr
       }))
     if (screens.isNotEmpty()) f.put("screens", JSONArray(screens.map { JSONArray(it) }))
+    if (zoomBand != null) f.put("zoomBand", JSONArray(zoomBand))
     return f
+  }
+
+  /** The far band kept in `<clip>.balldet.json` (zoom, y0, y1), null when none. */
+  fun zoomBand(json: JSONObject?): List<Double>? {
+    val b = json?.optJSONArray("zoomBand") ?: return null
+    return if (b.length() == 3) (0 until 3).map { b.getDouble(it) } else null
   }
 
   /** The video screens kept in `<clip>.balldet.json` (none when absent). */
@@ -101,7 +126,8 @@ object BallFraming {
       (0 until frames.length()).mapNotNull { i ->
         val fr = frames.getJSONObject(i)
         if (!fr.has("t") || fr.optJSONArray("c") == null) null
-        else Detection(fr.getDouble("t"), cands(fr.getJSONArray("c")), cands(fr.optJSONArray("s")))
+        else Detection(fr.getDouble("t"), cands(fr.getJSONArray("c")), cands(fr.optJSONArray("s")),
+          fr.optJSONArray("z")?.let { cands(it) })
       }
     } catch (e: Exception) {
       emptyList()
@@ -117,6 +143,7 @@ object BallFraming {
       .put("size", JSONArray(listOf(width, height)))
       .put("portrait", JSONArray(r.rects.map { row -> JSONArray(row.map { r4(it) }) })).put("landscape", JSONArray())
       .put("zoom", r.zoom.zoom).put("ballShare", BallMath.roundTo(r.zoom.share, 3))
+    r.players?.let { p -> f.put("players", JSONArray(p.map { row -> JSONArray(row.map { r4(it) }) })) }
     r.verdict?.let { v ->
       f.put("verdict", JSONObject().put("apply", v.reason == null).put("reason", v.reason?.raw ?: "")
         .put("share", BallMath.roundTo(v.share, 3)).put("ballPx", BallMath.roundTo(v.ballPx, 1)).put("pan", BallMath.roundTo(v.pan, 2)))
@@ -130,16 +157,20 @@ object BallFraming {
     val ballFrames: Int,
     val trustedFrames: Int,
     val verdict: BallVerdict? = null,
+    /** Tennis: the Jogadores framing (the câmera de tênis); null = other sports. */
+    val players: List<List<Double>>? = null,
   )
 
   /** Path → trusted → zoom → camera C (see `BallFraming.compute` in Swift for each argument). */
   fun compute(grid: List<List<BallCandidate>?>, width: Double, height: Double, today: List<List<Double>>,
               native: List<List<Double>>, sport: BallSport = BallSport.basketball, screens: List<List<Double>> = emptyList(),
               players: Double? = null, people: List<List<List<Double>>> = emptyList(),
-              stale: List<List<BallCandidate>?> = emptyList()): Result {
+              stale: List<List<BallCandidate>?> = emptyList(), playersGrid: List<List<BallCandidate>?>? = null): Result {
     val w = width
     val h = height
     val n = grid.size
+    val tn = sport.tennis
+    if (tn != null) return tennis(grid, w, h, today, native, sport, tn, people, stale, playersGrid)
     val sp = sport.path
     val path = BallPath.track(grid, w, h, step, sp, if (sport.screens) screens else emptyList(),
       if (sp.personRatio > 0 || sp.headTop > 0 || sp.flat > 0) people else emptyList(), stale)
@@ -183,6 +214,21 @@ object BallFraming {
       else BallVerdicts.after(followed, path, rects, w, h, players, v)
     }
     return Result(rects, zoom, path.count { it != null }, trusted.count { it != null }, verdict)
+  }
+
+  /** Tennis (see `BallFraming.tennis` in Swift): Bola from `grid`, Jogadores (câmera de tênis) from `playersGrid`. */
+  private fun tennis(grid: List<List<BallCandidate>?>, w: Double, h: Double, today: List<List<Double>>,
+                     native: List<List<Double>>, sport: BallSport, t: BallTennisParams, people: List<List<List<Double>>>,
+                     stale: List<List<BallCandidate>?>, playersGrid: List<List<BallCandidate>?>?): Result {
+    val n = grid.size
+    val near = BallTennis.nearPlayer((0 until n).map { if (it < people.size) people[it] else emptyList() }, t)
+    val ball = BallTennis.path(grid, w, h, step, sport.path, near, t, stale)
+    val own = if (playersGrid != null) BallTennis.path(playersGrid, w, h, step, sport.path, near, t, stale).second else ball.second
+    val todayRows = aligned(today, n, w, h)
+    val zoom = BallZoom.zoom(ball.second, todayRows, if (native.isEmpty()) listOf(listOf(0.0, 0.0, 1.0, 1.0)) else native, w, h,
+      sport.zoom)
+    return Result(BallTennis.rects(ball.second, near, w, h, sport.camera, false, t), zoom, ball.first.count { it != null },
+      ball.second.count { it != null }, null, BallTennis.rects(own, near, w, h, sport.camera, true, t))
   }
 
   internal fun aligned(rows: List<List<Double>>, n: Int, width: Double, height: Double): List<List<Double>> {

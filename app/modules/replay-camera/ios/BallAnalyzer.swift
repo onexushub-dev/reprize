@@ -36,6 +36,8 @@ enum BallAnalyzer {
     let turnsPer10s: Double
     /// 2026-11-13: seconds of followed ball in play (what the verdict's `playMin` reads); -1 = the sport has no verdict.
     var playSeconds: Double = -1
+    /// Tennis: whether Bola's framing had the far band searched again (Jogadores' never needs it).
+    var farBand = false
   }
 
   /// `interrupted`: Core ML or the reader kept failing (the app went to the background); `hot`: stopped at `critical`.
@@ -80,7 +82,8 @@ enum BallAnalyzer {
   static func analyze(clipPath: String, startMs: Double, endMs: Double, detPath: String, outPath: String,
                       focusPath: String, sport: BallSport = .basketball, maxWidth: Int = 0,
                       players: Players = Players(), sideBySide: Bool = true,
-                      motionTiles: Bool = false) async throws -> Outcome {
+                      motionTiles: Bool = false, farBand: Bool = true,
+                      playersPath: String = "") async throws -> Outcome {
     let video = try await ClipScan.Video.load(clipPath: clipPath)
     return try await withCheckedThrowingContinuation { (done: CheckedContinuation<Outcome, Error>) in
       ClipScan.work.async {
@@ -90,7 +93,7 @@ enum BallAnalyzer {
                                          endMs: endMs > startMs ? min(endMs, video.durationMs) : video.durationMs,
                                          detPath: detPath, outPath: outPath, focusPath: focusPath, sport: sport,
                                          maxWidth: maxWidth, players: players, sideBySide: sideBySide,
-                                         motionTiles: motionTiles))
+                                         motionTiles: motionTiles, farBand: farBand, playersPath: playersPath))
         } catch {
           done.resume(throwing: error)
         }
@@ -100,7 +103,8 @@ enum BallAnalyzer {
 
   private static func run(video: ClipScan.Video, clipPath: String, startMs: Double, endMs: Double, detPath: String,
                           outPath: String, focusPath: String, sport: BallSport, maxWidth: Int, players want: Players,
-                          sideBySide: Bool, motionTiles: Bool) throws -> Outcome {
+                          sideBySide: Bool, motionTiles: Bool, farBand: Bool,
+                          playersPath: String) throws -> Outcome {
     let started = Date()
     let W = video.width, H = video.height
     var stages = ClipScan.Stages()
@@ -131,6 +135,8 @@ enum BallAnalyzer {
     // TEMP(lab-motion): motion-gated tiles keep their own detections (the evidence they hold belongs with them)
     let detModel = (scale < 1 ? "\(sport.modelId)@\(maxWidth)" : sport.modelId) + (motionTiles ? "+mt" : "")
     let cache = readJSON(detPath)
+    // tennis: the far band the cached pictures were searched again in (kept as they are by the first pass's writes)
+    var zoomBand = BallFraming.zoomBand(fromJSON: cache)
     var dets = BallFraming.detections(fromJSON: cache, width: W, height: H, model: detModel)
     // Test 47b: video screens, from this run's thumbnails or kept from an earlier run of the same model
     var screens = dets.isEmpty ? [] : BallFraming.screens(fromJSON: cache)
@@ -172,7 +178,7 @@ enum BallAnalyzer {
         // whatever happened, keep what was found
         if !found.isEmpty {
           writeJSON(BallFraming.detectionsJSON(dets + found, width: W, height: H, model: detModel,
-                                               screens: screens), to: detPath)
+                                               screens: screens, zoomBand: zoomBand), to: detPath)
         }
         if !foundPeople.isEmpty { keepPeople() }
       }
@@ -191,7 +197,7 @@ enum BallAnalyzer {
           found.append(d)
           if found.count % 25 == 0 {
             writeJSON(BallFraming.detectionsJSON(dets + found, width: W, height: H, model: detModel,
-                                                 screens: screens), to: detPath)
+                                                 screens: screens, zoomBand: zoomBand), to: detPath)
           }
         }
         let seen = found.count + foundPeople.count
@@ -202,6 +208,56 @@ enum BallAnalyzer {
         screens = BallScreen.boxes(frames: thumbs, width: thumbSize.width, height: thumbSize.height)
       }
       dets += found
+    }
+
+    // Tennis' Bola (2026-11-30, the lab's zoom_detect.py): the far band, from a first path over the pictures' own
+    // candidates, searched again enlarged on the same pictures (a second pass over the cut, tiles of the band only);
+    // what it finds is kept with each picture in the cache, for that band.
+    var zoomed = false
+    if let T = sport.tennis, farBand {
+      let base = BallFraming.grids(startMs: startMs, endMs: endMs, phase: phase, detections: dets)
+      let tr1 = BallTennis.firstPath(grid: base.candidates, width: Double(W), height: Double(H), step: BallFraming.step,
+                                     params: sport.path, stale: motionTiles ? base.stale : [])
+      let band = BallTennis.band(trusted: tr1, grid: base.candidates, width: Double(DW), params: T)
+      let key = [T.zoom, BallPath.roundTo(band.y0, 3), BallPath.roundTo(band.y1, 3)]
+      if zoomBand != key {
+        for i in dets.indices { dets[i].zoomed = nil }
+        zoomBand = key
+      }
+      let sorted = dets.sorted { $0.tMs < $1.tMs }
+      var want = Set<Double>()
+      for k in stride(from: phase, to: BallFraming.rows(startMs: startMs, endMs: endMs), by: BallFraming.step) {
+        if let d = BallFraming.detection(at: startMs + Double(k) * BallFraming.stepMs, in: sorted), d.zoomed == nil {
+          want.insert(d.tMs)
+        }
+      }
+      let ticks = want.sorted()
+      if !ticks.isEmpty {
+        try waitUntilCool(clipPath: clipPath, done: 0, total: ticks.count, short: endMs - startMs <= shortCutMs)
+        if detector == nil || detector?.modelId != sport.modelId { detector = try Detector(modelId: sport.modelId) }
+        guard let det = detector else { throw Failure.noModel }
+        let job = ClipScan.BallJob(ticks: ticks, detector: det, width: DW, height: DH, thumbnails: false, motion: false,
+                                   regions: BallTennis.zoomRegions(width: DW, height: DH, band: (key[1], key[2]),
+                                                                   zoom: T.zoom, side: modelSide),
+                                   bottom: Int(key[2] * Double(DH)))
+        var got = 0
+        let keep = {
+          writeJSON(BallFraming.detectionsJSON(dets, width: W, height: H, model: detModel, screens: screens,
+                                               zoomBand: zoomBand), to: detPath)
+        }
+        defer { if got > 0 { keep() } }
+        emit?(clipPath, 0, ticks.count, "running")
+        try ClipScan.run(video: video, people: [], peopleWindowMs: FocusAnalyzer.stepMs, ball: job, sideBySide: false,
+                         stages: &stages, cancelled: { isCancelled(clipPath) }) { f in
+          // the picture the first pass looked at (the same frame of the video)
+          guard let d = f.ball, let i = dets.firstIndex(where: { abs($0.tMs - d.tMs) < 0.5 }) else { return }
+          dets[i].zoomed = d.candidates
+          got += 1
+          if got % 25 == 0 { keep() }
+          if got % 5 == 0 { emit?(clipPath, got, ticks.count, "running") }
+        }
+      }
+      zoomed = true
     }
 
     emit?(clipPath, total, total, "framing")
@@ -216,18 +272,28 @@ enum BallAnalyzer {
     }
     let players = playersHeight(focusPath: focusPath)
     let grids = BallFraming.grids(startMs: startMs, endMs: endMs, phase: phase, detections: dets)
-    let grid = grids.candidates
+    // tennis: Bola reads the pictures with their far band, Jogadores their own candidates
+    let grid = zoomed ? BallFraming.zoomedGrid(startMs: startMs, endMs: endMs, phase: phase, detections: dets,
+                                               width: DW, height: DH) : grids.candidates
     let today = todayRows(focusPath: focusPath, startMs: startMs, count: grid.count, landscape: W >= H)
     // the players (test 49, sports with `follow`) and the shirt rule of the path (test 50) read today's person boxes
-    let people = sport.follow == nil && sport.path.personRatio <= 0
+    // (tennis: the near player)
+    let people = sport.follow == nil && sport.path.personRatio <= 0 && sport.tennis == nil
       ? [] : peopleRows(focusPath: focusPath, startMs: startMs, count: grid.count)
     let r = BallFraming.compute(grid: grid, width: Double(W), height: Double(H), today: today.portrait,
                                 native: today.native, sport: sport, screens: screens, players: players, people: people,
-                                stale: motionTiles ? grids.stale : [])
+                                stale: motionTiles ? grids.stale : [], playersGrid: zoomed ? grids.candidates : nil)
     if r.rects.isEmpty { throw Failure.unreadable }
     var file = BallFraming.framingJSON(r, startMs: startMs, width: Double(W), height: Double(H), rules: sport.rules)
     file["endMs"] = endMs
+    // tennis: Jogadores' framing (the câmera de tênis) in a file of its own, the same format as Bola's
+    let playersTrack = file.removeValue(forKey: "players")
     try JSONSerialization.data(withJSONObject: file).write(to: URL(fileURLWithPath: outPath), options: .atomic)
+    if let p = playersTrack, !playersPath.isEmpty {
+      var pf = file
+      pf["portrait"] = p
+      try JSONSerialization.data(withJSONObject: pf).write(to: URL(fileURLWithPath: playersPath), options: .atomic)
+    }
     stages.path += Date().timeIntervalSince(framed) * 1000
     let motion = FramingMotion.stats(rects: r.rects, stepMs: BallFraming.stepMs)
     return Outcome(ready: true, analysed: grid.filter { $0 != nil }.count, reused: reused, ballFrames: r.ballFrames,
@@ -235,7 +301,7 @@ enum BallAnalyzer {
                    elapsedMs: Date().timeIntervalSince(started) * 1000,
                    verdict: r.verdict?.reason?.rawValue ?? "", focus: focus, stages: stages, panP95: motion.panP95,
                    turnsPer10s: motion.turnsPer10s,
-                   playSeconds: r.verdict.map { $0.share * Double(r.rects.count) / 10.0 } ?? -1)
+                   playSeconds: r.verdict.map { $0.share * Double(r.rects.count) / 10.0 } ?? -1, farBand: zoomed)
   }
 
   /// Whether a Jogadores file's rows (from its `startMs`, one per `stepMs`) reach over `startMs`…`endMs`.
@@ -378,8 +444,11 @@ enum BallAnalyzer {
       return (grey, tw, th)
     }
 
-    /// One upright frame (origin 0, 0): all `regions` in one call; the candidates in frame px, before NMS.
-    func detect(_ image: CIImage, regions: [BallDetect.Region]) throws -> [BallDetect.Box] {
+    /// One upright frame (origin 0, 0): all `regions` in one call; the candidates in frame px, before NMS. `whole`: the
+    /// first region is the whole frame (false: tiles only, tennis' far band). A tile is `modelSide / scale` frame px
+    /// (416 at scale 1; 277 at 1.5, enlarged to 416), cut at `bottom` (frame px; nil = the frame's), grey beyond.
+    func detect(_ image: CIImage, regions: [BallDetect.Region], whole: Bool = true,
+                bottom: Int? = nil) throws -> [BallDetect.Box] {
       let W = image.extent.width, H = image.extent.height
       let S = CGFloat(BallAnalyzer.modelSide)
       lastPrepMs = 0
@@ -390,15 +459,16 @@ enum BallAnalyzer {
       var inputs: [MLFeatureProvider] = []
       for (i, region) in regions.enumerated() {
         let input: CIImage
-        if i == 0 {
+        if i == 0 && whole {
           // the whole frame, letterboxed into the top-left corner
           let r = CGFloat(region.scale)
           let scaled = image.transformed(by: CGAffineTransform(scaleX: r, y: r))
           input = scaled.transformed(by: CGAffineTransform(translationX: 0, y: S - scaled.extent.height))
             .composited(over: grey)
         } else {
-          let tile = CGFloat(BallAnalyzer.tileSide)
-          let tw = min(tile, W), th = min(tile, H)
+          let tile = CGFloat(BallAnalyzer.modelSide) / CGFloat(region.scale)
+          let tw = min(tile, W - CGFloat(region.x0))
+          let th = min(tile, (bottom.map { CGFloat($0) } ?? H) - CGFloat(region.y0))
           let rect = CGRect(x: CGFloat(region.x0), y: H - CGFloat(region.y0) - th, width: tw, height: th) // CI: bottom-left
           var crop = image.cropped(to: rect).transformed(by: CGAffineTransform(translationX: -rect.minX, y: -rect.minY))
           let ts = CGFloat(region.scale)

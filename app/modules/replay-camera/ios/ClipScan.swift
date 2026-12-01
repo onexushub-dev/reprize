@@ -71,6 +71,10 @@ enum ClipScan {
     /// Motion-gated tiles (`BallMotion`, lab tests 53 and 54; TEMP(lab-motion): a Diagnóstico switch, off by default):
     /// only the tiles where the picture changed go to the model.
     let motion: Bool
+    /// Tennis' far band (`BallTennis.zoomRegions`): only these regions, no whole frame, cut at `bottom` (frame px);
+    /// nil = the frame's own regions.
+    var regions: [BallDetect.Region]? = nil
+    var bottom: Int? = nil
   }
 
   /// What one kept frame gave.
@@ -162,8 +166,9 @@ enum ClipScan {
                 .subtracting(ballTicks).filter { $0 >= 0 }).sorted() : []
     var neighbourCursor = ScanTicks.Cursor(ticks: neighbours, windowMs: BallFraming.stepMs)
     let peopleDetector = people.isEmpty ? nil : PeopleDetector(width: video.width, height: video.height)
-    let regions = ball.map { BallDetect.regions(width: $0.width, height: $0.height, side: BallAnalyzer.modelSide,
-                                                tile: BallAnalyzer.tileSide) } ?? []
+    let regions = ball.map { $0.regions ?? BallDetect.regions(width: $0.width, height: $0.height,
+                                                              side: BallAnalyzer.modelSide,
+                                                              tile: BallAnalyzer.tileSide) } ?? []
     var gate = BallMotion.Gate(regions: regions, frameWidth: ball.map { $0.width } ?? 1,
                                frameHeight: ball.map { $0.height } ?? 1, tile: BallAnalyzer.tileSide)
     var peopleFound = 0, peopleFailed = 0, ballFound = 0, ballFailed = 0
@@ -214,7 +219,8 @@ enum ClipScan {
           run = [regions[0]] + active.sorted().map { regions[$0] }
           stages.prep += Date().timeIntervalSince(began) * 1000
         }
-        guard let boxes = try? job.detector.detect(image, regions: run) else { return nil }
+        guard let boxes = try? job.detector.detect(image, regions: run, whole: job.regions == nil,
+                                                    bottom: job.bottom) else { return nil }
         let candidates = BallDetect.frameCandidates(boxes, width: job.width, height: job.height)
         return (candidates, job.motion ? gate.stale(ran: active, candidates: candidates) : [], run.count)
       }
