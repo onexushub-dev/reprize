@@ -122,11 +122,15 @@ object BallAnalyzer {
     }
     var dets = p.dets
     var screens = p.screens
+    // Tennis' Bola: the far band is a second pass over the same pictures; the card counts both passes as one (other
+    // sports: nothing added). `zoomKept`: the pictures whose band is already in the cache.
+    val zoomPass = if (sport.tennis != null && farBand) p.total else 0
+    val zoomKept = if (zoomPass > 0) minOf(p.total, dets.count { it.zoomed != null }) else 0
     val foundPeople = ArrayList<FocusSample>()
     if (p.missing.isNotEmpty() || p.peopleTicks.isNotEmpty()) {
       // the card counts every picture the pass still has to look at, for the ball or for the players
-      val all = p.total + p.peopleTicks.size
-      waitUntilCool(context, clipPath, p.reused, all, endMs - startMs <= shortCutMs)
+      val all = p.total + p.peopleTicks.size + zoomPass
+      waitUntilCool(context, clipPath, p.reused + zoomKept, all, endMs - startMs <= shortCutMs)
       var job: ClipScan.BallJob? = null
       if (p.missing.isNotEmpty()) {
         val d = detector?.takeIf { it.modelId == sport.modelId } ?: run {
@@ -140,7 +144,7 @@ object BallAnalyzer {
       val thumbs = ArrayList<Pixels.Grey>()
       fun keepDets() = writeJSON(BallFraming.detectionsJSON(dets + found, w, h, p.detModel, screens, zoomBand), detPath)
       fun keepPeople() = writeJSON(FocusFrames.json(FocusFrames.merged(p.keptPeople, foundPeople), w, h), want.peoplePath)
-      emit?.invoke(clipPath, p.reused, all, "running")
+      emit?.invoke(clipPath, p.reused + zoomKept, all, "running")
       try {
         ClipScan.run(context, video, p.peopleTicks, p.peopleEvery, job, sideBySide, stages, { isCancelled(clipPath) },
           { Heat.now(context) == Heat.Level.CRITICAL }) { f ->
@@ -154,7 +158,7 @@ object BallAnalyzer {
             if (found.size % 25 == 0) keepDets()
           }
           val seen = found.size + foundPeople.size
-          if (seen % 5 == 0) emit?.invoke(clipPath, p.reused + seen, all, "running")
+          if (seen % 5 == 0) emit?.invoke(clipPath, p.reused + zoomKept + seen, all, "running")
         }
         // most of the cut seen in this run: its screens replace the kept ones
         if (sport.screens && thumbs.size >= 10 && thumbs.size * 2 >= p.total) {
@@ -191,7 +195,10 @@ object BallAnalyzer {
       }
       val ticks = need.toList()
       if (ticks.isNotEmpty()) {
-        waitUntilCool(context, clipPath, 0, ticks.size, endMs - startMs <= shortCutMs)
+        // one count with the first pass: everything before this pass is done
+        val grand = p.total + p.peopleTicks.size + zoomPass
+        val before = maxOf(0, grand - ticks.size)
+        waitUntilCool(context, clipPath, before, grand, endMs - startMs <= shortCutMs)
         val d = detector?.takeIf { it.modelId == sport.modelId } ?: run {
           detector?.close()
           detector = null
@@ -202,7 +209,7 @@ object BallAnalyzer {
           (key[2] * p.ballHeight).toInt())
         var got = 0
         fun keep() = writeJSON(BallFraming.detectionsJSON(all, w, h, p.detModel, screens, zoomBand), detPath)
-        emit?.invoke(clipPath, 0, ticks.size, "running")
+        emit?.invoke(clipPath, before, grand, "running")
         try {
           ClipScan.run(context, video, emptyList(), FocusAnalyzer.stepMs, job, false, stages, { isCancelled(clipPath) },
             { Heat.now(context) == Heat.Level.CRITICAL }) each@{ f ->
@@ -213,7 +220,7 @@ object BallAnalyzer {
             all[i] = all[i].copy(zoomed = b.candidates)
             got += 1
             if (got % 25 == 0) keep()
-            if (got % 5 == 0) emit?.invoke(clipPath, got, ticks.size, "running")
+            if (got % 5 == 0) emit?.invoke(clipPath, before + got, grand, "running")
           }
         } finally {
           if (got > 0) keep()

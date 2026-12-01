@@ -546,6 +546,13 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
     if (track) focusChip = focusActive ? 'on' : 'off';
     else if (focusSupported && (!focusState || focusState.status === 'pending')) focusChip = 'preparing';
   }
+  // Tennis' Jogadores comes from the ball analysis but reads as Jogadores: "Rastreando os jogadores", then
+  // "Modo Foco: Jogadores" (only a failed analysis keeps the ball's chip, to try again).
+  const tennisTracking = tennisP && ballChip !== undefined && ballChip.kind === 'working';
+  if (tennisP && ballChip && ballChip.kind !== 'failed') {
+    focusChip = ballChip.kind === 'working' ? 'preparing' : 'on';
+    ballChip = undefined;
+  }
   // "✓ Jogadores encontrados" for a moment when Jogadores was being tracked on screen and got ready.
   const lastFocusChip = useRef<string | undefined>(undefined);
   const [playersFound, setPlayersFound] = useState(false);
@@ -1312,7 +1319,7 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
   const tools = focusSupported || framingSent ? EDIT_TOOLS : EDIT_TOOLS.filter((t) => t.id !== 'focus');
   // Spec 2026-11-11 (P1): while Bola is still being tracked, Salvar and Enviar wait (with a note). Jogadores does not
   // hold them: it is ready in seconds, and older clips have it on by default.
-  const tracking = ballChip !== undefined && ballChip.kind === 'working';
+  const tracking = (ballChip !== undefined && ballChip.kind === 'working') || tennisTracking;
   let ballUi: BallUi = 'hidden';
   if (receivedBall !== undefined || (ballAvailable() && ballSport !== undefined)) {
     if (vertical) ballUi = 'vertical';
@@ -1512,7 +1519,7 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
           onBack={leave}
           onDelete={confirmDelete}
           focusTag={edit.framing !== 'focus' ? undefined : focusChip === 'on' ? (playersFound ? 'found' : 'on') : focusChip === 'preparing' ? 'preparing' : undefined}
-          focusPercent={focusChip === 'preparing' ? focusPercent : undefined}
+          focusPercent={focusChip === 'preparing' ? (tennisP ? ballPercent : focusPercent) : undefined}
           ballTag={
             ballChip ? (
               <BallChip inline state={ballChip} onCancel={cancelBall} onRetry={() => ballQueue.request(id)} onPress={() => enterEdit('focus')} />

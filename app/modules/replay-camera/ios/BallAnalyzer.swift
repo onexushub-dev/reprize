@@ -144,6 +144,10 @@ enum BallAnalyzer {
     let missing = BallFraming.missingTicks(startMs: startMs, endMs: endMs, phase: phase, cached: dets)
     let total = (BallFraming.rows(startMs: startMs, endMs: endMs) - phase + BallFraming.step - 1) / BallFraming.step
     let reused = total - missing.count
+    // Tennis' Bola: the far band is a second pass over the same pictures; the chip counts both passes as one (other
+    // sports: nothing added). `zoomKept`: the pictures whose band is already in the cache.
+    let zoomPass = sport.tennis != nil && farBand ? total : 0
+    let zoomKept = zoomPass > 0 ? min(total, dets.filter { $0.zoomed != nil }.count) : 0
 
     // Jogadores' side of the pass: the pictures of its range that are not kept yet.
     let peopleEvery = max(FocusAnalyzer.stepMs, want.everyMs)
@@ -156,8 +160,8 @@ enum BallAnalyzer {
 
     if !missing.isEmpty || !peopleTicks.isEmpty {
       // the chip counts every picture the pass still has to look at, for the ball or for the players
-      let all = total + peopleTicks.count
-      try waitUntilCool(clipPath: clipPath, done: reused, total: all, short: endMs - startMs <= shortCutMs)
+      let all = total + peopleTicks.count + zoomPass
+      try waitUntilCool(clipPath: clipPath, done: reused + zoomKept, total: all, short: endMs - startMs <= shortCutMs)
       if !missing.isEmpty && (detector == nil || detector?.modelId != sport.modelId) {
         detector = try Detector(modelId: sport.modelId)
       }
@@ -182,7 +186,7 @@ enum BallAnalyzer {
         }
         if !foundPeople.isEmpty { keepPeople() }
       }
-      emit?(clipPath, reused, all, "running")
+      emit?(clipPath, reused + zoomKept, all, "running")
       try ClipScan.run(video: video, people: peopleTicks, peopleWindowMs: peopleEvery, ball: job,
                        sideBySide: sideBySide, stages: &stages, cancelled: { isCancelled(clipPath) }) { f in
         if let p = f.people {
@@ -201,7 +205,7 @@ enum BallAnalyzer {
           }
         }
         let seen = found.count + foundPeople.count
-        if seen % 5 == 0 { emit?(clipPath, reused + seen, all, "running") }
+        if seen % 5 == 0 { emit?(clipPath, reused + zoomKept + seen, all, "running") }
       }
       // most of the cut seen in this run: its screens replace the kept ones (the defer above writes them)
       if sport.screens && thumbs.count >= 10 && thumbs.count * 2 >= total {
@@ -233,7 +237,10 @@ enum BallAnalyzer {
       }
       let ticks = want.sorted()
       if !ticks.isEmpty {
-        try waitUntilCool(clipPath: clipPath, done: 0, total: ticks.count, short: endMs - startMs <= shortCutMs)
+        // one count with the first pass: everything before this pass is done
+        let grand = total + peopleTicks.count + zoomPass
+        let before = max(0, grand - ticks.count)
+        try waitUntilCool(clipPath: clipPath, done: before, total: grand, short: endMs - startMs <= shortCutMs)
         if detector == nil || detector?.modelId != sport.modelId { detector = try Detector(modelId: sport.modelId) }
         guard let det = detector else { throw Failure.noModel }
         let job = ClipScan.BallJob(ticks: ticks, detector: det, width: DW, height: DH, thumbnails: false, motion: false,
@@ -246,7 +253,7 @@ enum BallAnalyzer {
                                                zoomBand: zoomBand), to: detPath)
         }
         defer { if got > 0 { keep() } }
-        emit?(clipPath, 0, ticks.count, "running")
+        emit?(clipPath, before, grand, "running")
         try ClipScan.run(video: video, people: [], peopleWindowMs: FocusAnalyzer.stepMs, ball: job, sideBySide: false,
                          stages: &stages, cancelled: { isCancelled(clipPath) }) { f in
           // the picture the first pass looked at (the same frame of the video)
@@ -254,7 +261,7 @@ enum BallAnalyzer {
           dets[i].zoomed = d.candidates
           got += 1
           if got % 25 == 0 { keep() }
-          if got % 5 == 0 { emit?(clipPath, got, ticks.count, "running") }
+          if got % 5 == 0 { emit?(clipPath, before + got, grand, "running") }
         }
       }
       zoomed = true
