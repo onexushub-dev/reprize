@@ -1,6 +1,6 @@
-import { HIDDEN_REMOTE, connectedOf, followedIds, forgetRemote, knownRemotes, learnRemoteAtPress, linkOf, remoteCandidates, resetRemoteLinkForTests } from '../bluetoothRemote';
+import { HIDDEN_REMOTE, connectedOf, followedIds, forgetRemote, knownRemotes, learnRemoteAtPress, linkOf, remoteBehindPress, remoteCandidates, resetRemoteLinkForTests } from '../bluetoothRemote';
 
-jest.mock('../../../modules/replay-camera', () => ({ bluetoothConnected: jest.fn() }));
+jest.mock('../../../modules/replay-camera', () => ({ bluetoothConnected: jest.fn(), hardwareKeyboard: jest.fn(() => undefined) }));
 jest.mock('../../data/mmkv', () => {
   let prefs: Record<string, unknown> = {};
   return {
@@ -21,6 +21,7 @@ const airpods = { id: 'BBBB', name: 'AirPods Pro', services: ['info'] };
 
 beforeEach(() => {
   jest.clearAllMocks();
+  cam.hardwareKeyboard.mockImplementation(() => undefined);
   jest.requireMock('../../data/mmkv').__reset();
   resetRemoteLinkForTests();
 });
@@ -142,4 +143,38 @@ test('a remote iOS hides from apps (the Selfie Remote): heard only by its presse
   cam.bluetoothConnected.mockResolvedValue({ state: 'on', devices: [shutter] });
   await learnRemoteAtPress();
   expect(knownRemotes()).toEqual([{ id: 'AAAA', name: 'AB Shutter3' }]);
+});
+
+describe('a volume-up press iOS cannot place (2026-12-02: the phone\'s own buttons showed the remote as connected)', () => {
+  test('a hardware keyboard connected (every selfie remote is one): the remote', async () => {
+    cam.hardwareKeyboard.mockReturnValue(true);
+    await expect(remoteBehindPress()).resolves.toBe(true);
+    expect(cam.bluetoothConnected).not.toHaveBeenCalled();
+  });
+
+  test('no keyboard and no BLE remote: the phone\'s own button, without asking for Bluetooth', async () => {
+    cam.hardwareKeyboard.mockReturnValue(false);
+    cam.bluetoothConnected.mockResolvedValue({ state: 'on', devices: [airpods] });
+    await expect(remoteBehindPress()).resolves.toBe(false);
+    expect(cam.bluetoothConnected).toHaveBeenCalledWith(false);
+  });
+
+  test('no keyboard seen but a BLE remote connected: the remote', async () => {
+    cam.hardwareKeyboard.mockReturnValue(false);
+    cam.bluetoothConnected.mockResolvedValue({ state: 'on', devices: [shutter] });
+    await expect(remoteBehindPress()).resolves.toBe(true);
+  });
+
+  test('Bluetooth off: the phone\'s own button', async () => {
+    cam.bluetoothConnected.mockResolvedValue({ state: 'off', devices: [] });
+    await expect(remoteBehindPress()).resolves.toBe(false);
+  });
+
+  test('nothing can be told (Android, an older build): it counts, as before', async () => {
+    cam.bluetoothConnected.mockResolvedValue(undefined);
+    await expect(remoteBehindPress()).resolves.toBe(true);
+    cam.bluetoothConnected.mockResolvedValue({ state: 'on', devices: [] });
+    await expect(remoteBehindPress()).resolves.toBe(true);
+    expect(cam.bluetoothConnected).toHaveBeenCalledWith(true);
+  });
 });

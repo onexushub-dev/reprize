@@ -176,9 +176,15 @@ export type ReplayCameraModuleEvents = {
    * A volume button (or a Bluetooth selfie remote, which presses "volume up") pressed as a capture event while
    * `setCaptureButtons(true)` and the camera runs. iOS 17.2+, and Android (volume keys, see CaptureKeys.kt). `primary`: volume down, Action button, Camera
    * Control; `secondary`: volume up. Each press arrives twice: `began`, then `ended` with its length in ms (older builds
-   * send one event without `phase`, a press).
+   * send one event without `phase`, a press). `external` (Android, with `began` or a press): the key came from an external
+   * device (a Bluetooth remote) rather than the phone's own buttons; absent where unknown (iOS, older Android).
    */
-  onCaptureButton: (e: { button: 'primary' | 'secondary'; phase?: 'began' | 'ended'; ms?: number }) => void;
+  onCaptureButton: (e: {
+    button: 'primary' | 'secondary';
+    phase?: 'began' | 'ended';
+    ms?: number;
+    external?: boolean;
+  }) => void;
   /** The audio route changed or the camera is restarting: the volume moves by itself for a moment. iOS only. */
   onAudioChange: (e: { reason: string }) => void;
   /** TEMP(diag-remote): one line for the in-app diagnostic log. iOS only. */

@@ -119,6 +119,7 @@ import { clampZoom, hasZoomChoice, lensFor, nextZoomStep } from "../modes/zoom";
 import { useSession } from "../session/SessionContext";
 import { colors, fonts } from "../theme/tokens";
 import { useBluetoothRemote } from "../triggers/useBluetoothRemote";
+import type { PressOrigin } from "../triggers/useVolumeRemote";
 
 const START_ERRORS: Partial<Record<ReplayErrorCode, MessageKey>> = {
   LOW_STORAGE: "setup.lowStorage",
@@ -444,12 +445,13 @@ export default function Setup() {
   }, [cameraIdle, cameraFailed, prepare, modeId, plan]);
 
   /** A remote press here: the connection test, and a "Funcionou" in the trigger test (with the saved-clip chime). */
-  const remotePress = () => {
-    remoteTest.press();
-    if (testing.current) {
+  const remotePress = (origin: PressOrigin) => {
+    void remoteTest.press(origin).then((fromRemote) => {
+      // The phone's own volume buttons are not the remote: no "Funcionou" for them (2026-12-02).
+      if (!fromRemote || !testing.current) return;
       setRemoteHeard(true);
       signalSaved({ sound: true, flash: false });
-    }
+    });
   };
 
   useEffect(() => {
@@ -530,8 +532,8 @@ export default function Setup() {
   }
 
   /** The remote held 2 s here: the same start as the button, answered by its own sound and torch (or the failure beep). */
-  async function startFromRemote() {
-    remoteTest.press(); // a hold proves the remote works too
+  async function startFromRemote(origin: PressOrigin) {
+    void remoteTest.press(origin); // a hold proves the remote works too (the phone's own buttons do not)
     if (busy.current) return;
     busy.current = true;
     try {

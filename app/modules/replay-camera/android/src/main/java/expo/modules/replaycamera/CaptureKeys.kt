@@ -1,6 +1,7 @@
 package expo.modules.replaycamera
 
 import android.app.Activity
+import android.os.Build
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.Window
@@ -39,6 +40,16 @@ object CaptureKeys {
     downAt = 0L
   }
 
+  /**
+   * Whether the key came from an external device (a Bluetooth selfie remote) and not the phone's own volume buttons
+   * (2026-12-02: the phone's buttons showed the remote as connected). Null where Android cannot say (before Android 10).
+   */
+  private fun external(event: KeyEvent): Boolean? {
+    val device = event.device ?: return null
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+    return device.isExternal
+  }
+
   private class Hook(private val inner: Window.Callback) : Window.Callback by inner {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
       val code = event.keyCode
@@ -47,7 +58,7 @@ object CaptureKeys {
       when (event.action) {
         KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0 && downAt == 0L) {
           downAt = SystemClock.elapsedRealtime()
-          emit?.invoke("onCaptureButton", mapOf("button" to button, "phase" to "began"))
+          emit?.invoke("onCaptureButton", mapOf("button" to button, "phase" to "began", "external" to external(event)))
         }
         KeyEvent.ACTION_UP -> if (downAt != 0L) {
           val ms = (SystemClock.elapsedRealtime() - downAt).toInt()
