@@ -86,7 +86,7 @@ export function ClipStrip({ clips, currentId, onPick }: Props) {
 }
 
 function Thumb({ clip, current, label, onPress }: { clip: Clip; current: boolean; label: string; onPress: () => void }) {
-  const uri = useClipThumbnail(clip.path, clip.trim.startMs);
+  const uri = useClipThumbnail(clip.path, clip.trim.startMs, clip.remote !== undefined);
   return (
     <Pressable
       accessibilityRole="button"

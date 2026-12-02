@@ -39,17 +39,11 @@ test('the card is never labeled or tagged as blocked', async () => {
   expect(screen.queryByText('BLOQUEADO')).toBeNull();
 });
 
-test('a clip still arriving says where it is', async () => {
-  const { rerender } = await render(<PendingClipTile number={4} width={120} downloading />);
-  expect(screen.getByText('Baixando')).toBeTruthy();
-  await rerender(<PendingClipTile number={5} width={120} downloading={false} />);
-  expect(screen.getByText('Na fila')).toBeTruthy();
-  expect(screen.getByLabelText('Clipe 5, ainda chegando')).toBeTruthy();
-});
-
-test('a clip not downloaded yet shows the sender\'s still and no queue word (multi-recording share design §5.4)', async () => {
-  await render(<PendingClipTile number={2} width={120} downloading={false} thumb="file:///r/2.thumb.jpg" idle />);
-  expect(screen.getByLabelText('Clipe 2, não baixado')).toBeTruthy();
-  expect(screen.queryByText('Na fila')).toBeNull();
+test('a clip the sender is still uploading says it is arriving, with the sender\'s still once it is here', async () => {
+  const { rerender } = await render(<PendingClipTile number={5} width={120} />);
+  expect(screen.getByText('Carregando')).toBeTruthy();
+  expect(screen.getByLabelText('Clipe 5, carregando')).toBeTruthy();
+  await rerender(<PendingClipTile number={2} width={120} thumb="file:///r/2.thumb.jpg" />);
   expect(screen.getByText('2')).toBeTruthy();
+  expect(screen.getByText('Carregando')).toBeTruthy();
 });

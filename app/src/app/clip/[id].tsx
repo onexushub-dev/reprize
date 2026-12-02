@@ -7,6 +7,7 @@ import { shareAsync } from 'expo-sharing';
 import { useVideoPlayer } from 'expo-video';
 import { type ComponentRef, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Animated,
   AppState,
@@ -30,6 +31,8 @@ import { ClipWatch } from '../../clip/ClipWatch';
 import { beginEdit, type EditSnapshot, hasChanges, lastTool, rememberTool, restorePatch, type ToolId } from '../../clip/editSession';
 import { IconButton, SCRIM } from '../../clip/IconButton';
 import { allowedEdit, NO_LOCKS, receivedBallOf, receivedFramingHere } from '../../clip/receivedFraming';
+import { receiveQueue, saveReceivedClip } from '../../cloud/receive';
+import { thumbnailPath } from '../../data/thumbnailPath';
 import { NeighbourStage } from '../../clip/NeighbourStage';
 import { BallChip, type BallChipState } from '../../clip/BallChip';
 import { BallIntroSheet } from '../../clip/BallIntroSheet';
@@ -235,6 +238,13 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
   );
   const session = clip ? repo.getSession(clip.sessionId) : undefined;
   const received = session !== undefined && session.received !== undefined;
+  // A received clip still in the cloud (2026-12-01): played from there; nothing reads its file until it is saved.
+  const inCloud = clip !== undefined && clip.remote !== undefined;
+  // Its video is not on the phone: Modo Foco's analysis (it reads the file) waits for it to come down (2026-12-01).
+  const noVideo = inCloud && clip.remote !== undefined && clip.remote.here !== true;
+  // Once in the cloud: if it leaves (the link ended before it was saved), the screen says so (2026-12-01).
+  const [wasInCloud, setWasInCloud] = useState(inCloud);
+  if (inCloud && !wasInCloud) setWasInCloud(true);
   // A received clip (2026-11-22): the sound of a clip sent without it cannot come back; everything else is the
   // recipient's to change, as on a clip of their own. Bola starts from the sender's framing when it came with the clip.
   const locks = clip && clip.locked ? clip.locked : NO_LOCKS;
@@ -376,7 +386,7 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
   }, [slide]);
   // This clip's still over the video until the first frame is drawn: the same still that just slid in as the neighbour.
   const [posterAt] = useState(() => (clip ? clip.trim.startMs : 0));
-  const poster = useClipThumbnail(clip ? clip.path : '', posterAt);
+  const poster = useClipThumbnail(clip ? clip.path : '', posterAt, clip !== undefined && clip.remote !== undefined);
   const [framed, setFramed] = useState(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the first frame is up
   useEffect(() => (framed ? onShown() : undefined), [framed]);
@@ -481,10 +491,11 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
   // On, with the cut or the sport changed or never analysed: the queue analyses it (the frames already found are reused).
   useEffect(() => {
     // Not before the shape is known: a clip recorded upright never analyses Bola.
-    if (!ballChosen || !sizeKnown || leaving || blockedAuto.current.ball || receivedBall !== undefined) return;
+    // A received clip still in the cloud is analysed once its video is on the phone: the analysis reads the file.
+    if (!ballChosen || !sizeKnown || leaving || blockedAuto.current.ball || receivedBall !== undefined || noVideo) return;
     ballQueue.request(id);
     // the framing too: tennis' Bola and Jogadores are both made by this analysis (Bola with the far band)
-  }, [ballChosen, sizeKnown, cutKey, ballSport, id, leaving, receivedBall, edit.framing]);
+  }, [ballChosen, sizeKnown, cutKey, ballSport, id, leaving, receivedBall, edit.framing, noVideo]);
   // Test 47a: no ball in play on this cut and sport: back to the framing before the tap (spec 2026-11-11 decision 6),
   // the chip says so for a few seconds and the Bola card is dimmed.
   const unsuitable =
@@ -580,11 +591,29 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
   const playersChosen = edit.framing === 'focus';
   useEffect(() => {
     // tennis: the ball analysis frames Jogadores (and finds the people in the same pass)
-    if (!sizeKnown || !playersChosen || tennisP || blockedAuto.current.focus) return;
+    if (!sizeKnown || !playersChosen || tennisP || blockedAuto.current.focus || noVideo) return;
     const current = repo.getClip(id);
     if (current && focusSupported) focusQueue.ensure(current);
     // the recording's sport too: on Android a beach tennis clip is framed without the next court's people
-  }, [id, focusSupported, sizeKnown, playersChosen, cutKey, recSport?.sport, tennisP]);
+  }, [id, focusSupported, sizeKnown, playersChosen, cutKey, recSport?.sport, tennisP, noVideo]);
+  // Jogadores or Bola picked on a clip still in the cloud with no framing of the sender's for it: its video comes down
+  // (not saved) so this phone can analyse it; the analysis starts once it is here (2026-12-01, Victor: Modo Foco stayed
+  // "processando" forever on received clips).
+  const wantsAnalysis = (playersChosen && !tennisP && focusSupported && track === undefined) || (ballChosen && receivedBall === undefined && ballTrack === undefined);
+  useEffect(() => {
+    if (!noVideo || !sizeKnown || leaving || !wantsAnalysis) return;
+    receiveQueue.study(id);
+  }, [noVideo, sizeKnown, leaving, wantsAnalysis, id]);
+  // How far that video came down, shown where the analysis' progress goes (2026-12-01 diagnostic 44: 20 to 50 s of
+  // "Rastreando…" with nothing moving looked stuck).
+  const [copied, setCopied] = useState<number>();
+  useEffect(() => {
+    if (!noVideo || !wantsAnalysis) return;
+    const timer = setInterval(() => setCopied(receiveQueue.copyPercent(id)), 500);
+    return () => clearInterval(timer);
+  }, [noVideo, wantsAnalysis, id]);
+  const downloading = noVideo && wantsAnalysis ? (copied === undefined ? 0 : copied) : undefined;
+  if (ballChip && ballChip.kind === 'working' && downloading !== undefined) ballChip = { ...ballChip, download: downloading };
   // TEMP(diag-sharing): what a received clip has to frame with, once its shape is known (2026-11-22: a clip sent on Bola
   // opened on Jogadores).
   useEffect(() => {
@@ -710,8 +739,16 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
   // The real aspect ratio (rotation applied) comes from the clip's thumbnail.
   const clipPath = clip?.path;
   const startMs = clip?.trim.startMs ?? 0;
+  // A received clip still in the cloud has no file here yet: its shape is its still's (the sender's frame), on the phone.
   useEffect(() => {
     if (!clipPath) return;
+    if (inCloud) {
+      Image.getSize(`file://${thumbnailPath(clipPath)}`)
+        .then(({ width, height }) => setVideoSize({ width, height }))
+        .catch(() => {}) // keep the default shape
+        .finally(() => setSizeKnown(true));
+      return;
+    }
     // Android reads the shape from the metadata at once: the thumbnail's decoder can wait behind a Modo Foco analysis.
     const quick = videoShape(clipPath);
     if (quick) {
@@ -743,7 +780,13 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
     };
   }, []);
 
-  const player = useVideoPlayer(clip ? { uri: `file://${clip.path}` } : null, (p) => {
+  // A received clip still in the cloud plays from there (2026-12-01), cached so a second look does not load it again.
+  // Fixed when the screen opens: a clip saved while it plays keeps playing from where it is.
+  const [source] = useState(() =>
+    clip === undefined ? null : clip.remote !== undefined ? { uri: clip.remote.url, useCaching: true } : { uri: `file://${clip.path}` },
+  );
+  const streamed = useRef(clip !== undefined && clip.remote !== undefined ? Date.now() : undefined);
+  const player = useVideoPlayer(source, (p) => {
     p.timeUpdateEventInterval = 0.1;
     p.currentTime = trim.startMs / 1000;
     p.play();
@@ -771,6 +814,33 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
   // The one-time speed check of Seguir a Bola, when the editor first opens on this phone; and once per recording, whether
   // it looks like basketball (test 43).
   const sessionId = clip ? clip.sessionId : undefined;
+  // A clip in the cloud keeps asking about its link while it is open: a link turned off takes it away at once
+  // (2026-12-01, Victor: not saved, it must not play once the sender ends the sharing).
+  useEffect(() => (inCloud && sessionId !== undefined ? receiveQueue.opened(sessionId) : undefined), [inCloud, sessionId]);
+  // Playing from the cloud (2026-12-01): "Carregando" over the clip until its first frame and while it buffers, so a
+  // slow connection does not look like a frozen video.
+  const fromCloud = source !== null && source.uri.startsWith('http');
+  const [buffering, setBuffering] = useState(fromCloud);
+  const [streamFailed, setStreamFailed] = useState(false);
+  useEffect(() => {
+    if (!fromCloud) return;
+    const sub = player.addListener('statusChange', ({ status }) => {
+      setBuffering(status === 'loading');
+      setStreamFailed(status === 'error');
+      // It may not play because the link is over: ask now.
+      if (status === 'error' && sessionId !== undefined) receiveQueue.check(sessionId);
+    });
+    return () => sub.remove();
+  }, [player, fromCloud, sessionId]);
+  /** Tapped after it failed: tries the clip's latest address again. */
+  function retryStream() {
+    const current = repo.getClip(id);
+    if (current === undefined || current.remote === undefined) return;
+    setStreamFailed(false);
+    setBuffering(true);
+    player.replace({ uri: current.remote.url, useCaching: true });
+    player.play();
+  }
   useEffect(() => {
     if (mode !== 'edit') return;
     probeBallOnce();
@@ -781,7 +851,7 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
   // The first time a clip opens, find where its picture starts: a black start is not part of the video.
   const hasFloor = clip?.contentStartMs !== undefined;
   useEffect(() => {
-    if (!clipPath || hasFloor) return;
+    if (!clipPath || hasFloor || noVideo) return;
     let alive = true;
     findContentStart(clipPath)
       .catch(() => 0)
@@ -800,7 +870,7 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
     return () => {
       alive = false;
     };
-  }, [clipPath, hasFloor, id, player]);
+  }, [clipPath, hasFloor, id, player, noVideo]);
 
   // Loop the cut; follow speed and sound live. Time updates come every 0.1 s, so the last one before the end of the file
   // can miss it: the player then stops at the end by itself, and its own "reached the end" restarts the cut.
@@ -836,7 +906,7 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
         <IconButton label={t('common.back')} onPress={leave}>
           <BackIcon />
         </IconButton>
-        <Text style={styles.missing}>{t('clip.missing')}</Text>
+        <Text style={styles.missing}>{t(wasInCloud ? 'clip.unavailable' : 'clip.missing')}</Text>
       </SafeAreaView>
     );
   }
@@ -1230,6 +1300,12 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
     setNotice(undefined);
     setJob({ kind, stage: 'preparing' });
     try {
+      // A received clip still in the cloud comes down first (2026-12-01): it then stays in the recording after the link.
+      const current = repo.getClip(id);
+      if (current !== undefined && current.remote !== undefined && !(await saveReceivedClip(id))) {
+        throw new Error('received clip did not come down');
+      }
+      if (cancelled.current) return;
       const path = await ensureExport();
       if (cancelled.current) return;
       setJob({ kind, stage: 'delivering' });
@@ -1341,10 +1417,10 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
     unlock: () => void (clip && unlockRecording(clip.sessionId, t)),
     setEdit,
     focus: focusUi,
-    focusPercent: focusUi === 'preparing' ? (tennisP ? ballPercent : focusPercent) : undefined,
+    focusPercent: focusUi === 'preparing' ? (downloading !== undefined ? downloading : tennisP ? ballPercent : focusPercent) : undefined,
     ball: ballUi,
-    ballPercent,
-    ballCooling,
+    ballPercent: downloading !== undefined ? downloading : ballPercent,
+    ballCooling: downloading === undefined && ballCooling,
     ballReason: unsuitable,
     sport: recSport !== undefined ? recSport.sport : undefined,
     sportHow: recSport !== undefined ? recSport.how : undefined,
@@ -1425,7 +1501,15 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
               onDown={editing ? undefined : dragDown}
               onDownEnd={editing ? undefined : endDown}
               poster={framed ? undefined : poster}
-              onFirstFrame={() => setFramed(true)}
+              onFirstFrame={() => {
+                setFramed(true);
+                setBuffering(false);
+                const tapped = streamed.current;
+                if (tapped === undefined) return;
+                streamed.current = undefined;
+                const wait = Date.now() - tapped;
+                trackEvent('share_clip_streamed', { wait: wait < 1000 ? '<1s' : wait < 3000 ? '1-3s' : wait <= 6000 ? '3-6s' : '>6s' });
+              }}
               follow={follow}
               content={ballOn ? ballContent(shape, videoBox) : undefined}
               enterMs={focusEnterMs}
@@ -1439,7 +1523,20 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
           {editing && ballChip && ballChip.kind === 'failed' ? (
             <BallChip state={ballChip} onCancel={cancelBall} onRetry={() => ballQueue.request(id)} />
           ) : null}
-          {!playing ? (
+          {fromCloud && streamFailed ? (
+            <View style={styles.pausedBadge}>
+              <Pressable accessibilityRole="button" onPress={retryStream} style={styles.loadingPill}>
+                <Text style={styles.loadingText}>{t('clip.streamFailed')}</Text>
+              </Pressable>
+            </View>
+          ) : fromCloud && buffering ? (
+            <View pointerEvents="none" style={styles.pausedBadge}>
+              <View accessible accessibilityLabel={t('clip.loading')} style={styles.loadingPill}>
+                <ActivityIndicator testID="clip-loading" size="small" color={colors.text} />
+                <Text style={styles.loadingText}>{t('clip.loading')}</Text>
+              </View>
+            </View>
+          ) : !playing ? (
             // The disc plays again on a tap (2026-11-20); the player's own button is the one VoiceOver reads.
             <View pointerEvents="box-none" style={styles.pausedBadge}>
               <Pressable testID="paused-play" accessible={false} onPress={togglePlay} hitSlop={12} style={styles.pausedDisc}>
@@ -1519,7 +1616,8 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
           onBack={leave}
           onDelete={confirmDelete}
           focusTag={edit.framing !== 'focus' ? undefined : focusChip === 'on' ? (playersFound ? 'found' : 'on') : focusChip === 'preparing' ? 'preparing' : undefined}
-          focusPercent={focusChip === 'preparing' ? (tennisP ? ballPercent : focusPercent) : undefined}
+          focusPercent={focusChip === 'preparing' ? (downloading !== undefined ? downloading : tennisP ? ballPercent : focusPercent) : undefined}
+          focusDownloading={downloading !== undefined}
           ballTag={
             ballChip ? (
               <BallChip inline state={ballChip} onCancel={cancelBall} onRetry={() => ballQueue.request(id)} onPress={() => enterEdit('focus')} />
@@ -1597,6 +1695,17 @@ const styles = StyleSheet.create({
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   preview: { overflow: 'hidden', backgroundColor: colors.ground },
   pausedBadge: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  loadingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    maxWidth: '80%',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 22,
+    backgroundColor: SCRIM,
+  },
+  loadingText: { flexShrink: 1, fontFamily: fonts.bodySemi, fontSize: 14, color: colors.text, textAlign: 'center' },
   pausedDisc: {
     width: 76,
     height: 76,

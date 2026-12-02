@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PickBar } from '../components/SelectionBar';
 import { Chip } from '../components/Chip';
-import { GameCard } from '../components/GameCard';
+import { GameCard, GameCardSkeleton } from '../components/GameCard';
 import { EmptyState } from '../components/EmptyState';
 import { dayTitle } from '../components/format';
 import { DateFilterSheet } from '../components/DateFilterSheet';
@@ -14,6 +14,7 @@ import { lastOpenedSession, subscribeLastOpened } from '../data/lastOpened';
 import { removeFile, repo } from '../data/mmkv';
 import { useT } from '../i18n/useT';
 import { SHARING_ENABLED } from '../account/flags';
+import { receiveQueue } from '../cloud/receive';
 import { removeReceivedFiles } from '../cloud/receivedPaths';
 import { confirmShare } from '../cloud/shareConfirm';
 import { type PickRefusal, shareablePick } from '../cloud/sharePick';
@@ -25,6 +26,9 @@ import { colors, fonts, footer } from '../theme/tokens';
 import { GlassButton } from '../components/GlassButton';
 
 type Filter = 'all' | 'mine' | 'received';
+
+/** How long a received recording's card waits for the answer about its link before showing as it is. */
+const CHECK_WAIT_MS = 3_000;
 
 /**
  * Gravações: past recordings with at least one clip, newest first, under the day they were made. Once a recording has
@@ -39,7 +43,8 @@ export default function Games() {
     () =>
       repo.listSessions().map((g) => ({
         ...g,
-        recordedMs: repo.sessionStats(g.session.id).recordedMs,
+        // What its clips add up to, not the whole recording (2026-12-02).
+        recordedMs: repo.sessionStats(g.session.id).clipsMs,
       })),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- version is the change signal
     [version],
@@ -53,6 +58,24 @@ export default function Games() {
     return from === undefined ? t('received.groupNoteUnknown', { count }) : t('received.groupNote', { count, name: from });
   });
   const [filter, setFilter] = useState<Filter>(groupNote === undefined ? 'all' : 'received');
+  // Opening Gravações (2026-12-02, Victor): a received recording whose link was turned off or expired leaves at once,
+  // without opening it. Those with clips in the cloud are asked about: their cards wait as a skeleton until the answer
+  // comes, or CHECK_WAIT_MS at most (no network: they show as they are, and opening one asks again).
+  // The cards that will wait are skeletons from the first frame; the asking itself starts once the screen is up.
+  const [checking, setChecking] = useState<ReadonlySet<string>>(() => new Set(receiveQueue.pending()));
+  useEffect(() => {
+    const asked = receiveQueue.refresh();
+    let live = true;
+    const stop = () => {
+      if (live) setChecking((current) => (current.size === 0 ? current : new Set()));
+    };
+    const timer = setTimeout(stop, CHECK_WAIT_MS);
+    void asked.done.then(stop);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, []);
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const hasReceived = games.some((g) => g.session.received !== undefined);
@@ -235,8 +258,9 @@ export default function Games() {
           <EmptyState icon={<ReplayIcon color={colors.accent} size={40} />} title={t('games.emptyTitle')} message={t('games.emptyMessage')} />
         }
         renderSectionHeader={({ section }) => <Text style={styles.day}>{section.title}</Text>}
-        extraData={[selecting, picked, lastSeenId]}
+        extraData={[selecting, picked, lastSeenId, checking]}
         renderItem={({ item }) => {
+          if (checking.has(item.session.id)) return <GameCardSkeleton />;
           const ended = item.session.endedAt !== undefined;
           return (
             <GameCard

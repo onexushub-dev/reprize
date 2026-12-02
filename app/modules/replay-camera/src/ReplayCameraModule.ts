@@ -65,6 +65,8 @@ declare class ReplayCameraModule extends NativeModule<ReplayCameraModuleEvents> 
   diagCaptureState?(): Promise<string>;
   // The Bluetooth selfie remote as iOS shows it (iOS only: missing on Android and in older builds).
   bluetoothConnected?(ask: boolean): Promise<BluetoothConnected>;
+  // Whether a hardware keyboard (a selfie remote is one) is connected (iOS only: missing on Android and in older builds).
+  hardwareKeyboard?(): boolean;
   requestPermissions(): Promise<boolean>;
   signalSaved(sound: boolean, flash: boolean): void;
   // iOS only: missing on Android and in older builds.

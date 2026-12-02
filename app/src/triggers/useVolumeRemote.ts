@@ -49,12 +49,30 @@ export const MAX_PRESS_STEP = 0.13;
  */
 export const MAX_PRESS_STEP_ANDROID = 0.21;
 
+/**
+ * Where a press came from, as far as the phone can tell (2026-12-02: the phone's own volume buttons showed the remote as
+ * connected). A selfie remote only ever presses "volume up", so:
+ * - `phone`: a volume-down press, or a key Android says is built in: the phone's own buttons, never the remote;
+ * - `remote`: a key Android says comes from an external device;
+ * - `unknown`: a volume-up press iOS cannot place (the remote or the phone's own "+"), so the Bluetooth is looked at
+ *   before it proves a remote (devices/useRemoteTest).
+ */
+export type PressOrigin = 'phone' | 'remote' | 'unknown';
+
+/** A capture event's origin: volume down (or the Action button, Camera Control) is the phone's; Android says the rest. */
+export function captureOrigin(button: 'primary' | 'secondary', external?: boolean): PressOrigin {
+  if (button === 'primary') return 'phone';
+  if (external === true) return 'remote';
+  if (external === false) return 'phone';
+  return 'unknown';
+}
+
 export type VolumeRemoteOptions = {
   /**
    * The button held `REMOTE_HOLD_MS` (capture events only: the volume path cannot tell a hold): start or end a
    * recording (2026-11-07 spec §5.1). Without it a hold is just a press.
    */
-  onHold?: () => void;
+  onHold?: (origin: PressOrigin) => void;
   /**
    * Where the volume path parks the volume, at least (the player's own level when higher and still with room for a
    * press): during a recording the chimes must reach the court (2026-11-07 spec §5.3). The player's level comes back
@@ -147,7 +165,11 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
  * volume path is only the fallback (no preview on screen, the camera restarting). Its retry nudge goes down and its
  * late echo is ignored: it used to count as a press.
  */
-export function useVolumeRemote(enabled: boolean, onPress: () => void, options: VolumeRemoteOptions = {}): void {
+export function useVolumeRemote(
+  enabled: boolean,
+  onPress: (origin: PressOrigin) => void,
+  options: VolumeRemoteOptions = {},
+): void {
   const onPressRef = useRef(onPress);
   useEffect(() => {
     onPressRef.current = onPress;
@@ -227,6 +249,8 @@ export function useVolumeRemote(enabled: boolean, onPress: () => void, options: 
       if (!active) return;
       const level = volume.toFixed(2);
       const jump = Math.abs(volume - last) > (native ? MAX_PRESS_STEP : MAX_PRESS_STEP_ANDROID);
+      // A remote only presses "volume up": a step down is the phone's own "-" button.
+      const origin: PressOrigin = volume < last ? 'phone' : 'unknown';
       last = volume;
       const isAway = away();
       if (Date.now() < armedAt || isAway) {
@@ -246,9 +270,9 @@ export function useVolumeRemote(enabled: boolean, onPress: () => void, options: 
         rearm();
         return;
       }
-      diag(`controle: CLIQUE (volume ${level})`);
+      diag(`controle: CLIQUE (volume ${level}${origin === 'phone' ? ', botao do celular' : ''})`);
       logCaptureState('no clique pelo volume');
-      onPressRef.current();
+      onPressRef.current(origin);
       queuePark();
     });
 
@@ -256,30 +280,35 @@ export function useVolumeRemote(enabled: boolean, onPress: () => void, options: 
     // a hold can start or end a recording; without a hold handler (or from an older build) every press is a press.
     const buttons = captureButtonsOn();
     let lastButton = 'secondary';
+    /** Where the press now down came from (taken at its `began`). */
+    let lastOrigin: PressOrigin = 'unknown';
     const reader = createPressReader({
       onPress: (ms) => {
-        diag(`controle: CLIQUE (captura, ${lastButton}${ms === undefined ? '' : `, ${ms} ms`})`);
-        onPressRef.current();
+        diag(`controle: CLIQUE (captura, ${lastButton}, ${lastOrigin}${ms === undefined ? '' : `, ${ms} ms`})`);
+        onPressRef.current(lastOrigin);
       },
       onHold: () => {
         const hold = onHoldRef.current;
         if (hold === undefined) {
           diag(`controle: CLIQUE (captura, ${lastButton}, segurado ${REMOTE_HOLD_MS / 1000} s, sem acao de segurar)`);
-          onPressRef.current();
+          onPressRef.current(lastOrigin);
           return;
         }
-        diag(`controle: SEGURADO ${REMOTE_HOLD_MS / 1000} s (captura, ${lastButton})`);
-        hold();
+        diag(`controle: SEGURADO ${REMOTE_HOLD_MS / 1000} s (captura, ${lastButton}, ${lastOrigin})`);
+        hold(lastOrigin);
       },
     });
-    const buttonListener = listen('onCaptureButton', ({ button, phase, ms }) => {
+    const buttonListener = listen('onCaptureButton', ({ button, phase, ms, external }) => {
       if (!active || away()) return;
-      lastButton = button;
+      if (phase !== 'ended') {
+        lastButton = button;
+        lastOrigin = captureOrigin(button, external);
+      }
       if (phase === 'began') reader.began();
       else if (phase === 'ended') reader.ended(ms);
       else {
-        diag(`controle: CLIQUE (captura, ${button})`);
-        onPressRef.current();
+        diag(`controle: CLIQUE (captura, ${button}, ${lastOrigin})`);
+        onPressRef.current(lastOrigin);
       }
     });
     // The camera restarting or a new audio route moves the volume by itself: not a press.

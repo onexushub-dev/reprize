@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
 import { repo } from '../data/mmkv';
-import { forgetRemote, forgetRemoteLink, knownRemotes, learnRemoteAtPress } from './bluetoothRemote';
+import { diag } from '../diag/diagLog'; // TEMP(diag-remote)
+import type { PressOrigin } from '../triggers/useVolumeRemote';
+import { forgetRemote, forgetRemoteLink, knownRemotes, learnRemoteAtPress, remoteBehindPress } from './bluetoothRemote';
 import {
   clearRemotePress,
   hasRemotePress,
@@ -34,12 +36,21 @@ export function useRemoteTest() {
     };
   }, [pressed]);
 
-  /** A press of the remote was heard. */
-  const press = useCallback(() => {
+  /**
+   * A volume press was heard: it proves the remote only when it came from one (2026-12-02: the phone's own volume
+   * buttons showed the remote as connected). `phone` never counts; `unknown` counts when a remote is connected now.
+   * Resolves whether it counted.
+   */
+  const press = useCallback(async (origin: PressOrigin = 'remote'): Promise<boolean> => {
+    if (origin === 'phone' || (origin === 'unknown' && !(await remoteBehindPress()))) {
+      diag('controle: clique dos botoes do celular, nao conta como controle');
+      return false;
+    }
     if (!usedBefore()) repo.setPrefs({ remoteTestedAt: Date.now() });
     // Which Bluetooth device it is, so its link can be followed without a press; first, so the sheet knows it is coming.
     void learnRemoteAtPress();
     markRemotePress();
+    return true;
   }, []);
 
   /** Drops what the app remembers (the iOS pairing itself is removed by the player in Ajustes > Bluetooth). */

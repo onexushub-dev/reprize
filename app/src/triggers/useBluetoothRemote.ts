@@ -5,7 +5,7 @@ import { diag } from '../diag/diagLog'; // TEMP(diag-remote)
 import { describeLinkEvent } from '../diag/remoteLinkDiag'; // TEMP(diag-remote)
 import { followedIds, knownRemotes, linkOf } from '../devices/bluetoothRemote';
 import { createLinkMonitor, type LinkMonitor } from './linkMonitor';
-import { useVolumeRemote, type VolumeRemoteOptions } from './useVolumeRemote';
+import { type PressOrigin, useVolumeRemote, type VolumeRemoteOptions } from './useVolumeRemote';
 
 /** TEMP(diag-remote): while listening, how often the remote's link is looked at, for the diagnostic log only. */
 export const LINK_POLL_MS = 500;
@@ -15,7 +15,11 @@ export const LINK_POLL_MS = 500;
  * (asleep, or out of range and back) never saves a clip (2026-11-03, see linkMonitor); while listening, the link is
  * followed for the diagnostic log only, for a BLE remote the app has learnt (devices/bluetoothRemote).
  */
-export function useBluetoothRemote(enabled: boolean, onPress: () => void, options: VolumeRemoteOptions = {}): void {
+export function useBluetoothRemote(
+  enabled: boolean,
+  onPress: (origin: PressOrigin) => void,
+  options: VolumeRemoteOptions = {},
+): void {
   const onPressRef = useRef(onPress);
   useEffect(() => {
     onPressRef.current = onPress;
@@ -28,16 +32,16 @@ export function useBluetoothRemote(enabled: boolean, onPress: () => void, option
     holdRef.current = onHold;
   }, [onHold]);
   const hasHold = onHold !== undefined;
-  const hold = useCallback(() => {
+  const hold = useCallback((origin: PressOrigin) => {
     if (monitor.current !== undefined) monitor.current.press();
     const fn = holdRef.current;
-    if (fn !== undefined) fn();
+    if (fn !== undefined) fn(origin);
   }, []);
   useVolumeRemote(
     enabled,
-    () => {
+    (origin) => {
       if (monitor.current !== undefined) monitor.current.press();
-      onPressRef.current();
+      onPressRef.current(origin);
     },
     { onHold: hasHold ? hold : undefined, parkAt },
   );

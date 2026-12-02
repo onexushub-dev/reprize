@@ -60,6 +60,7 @@ jest.mock("expo-router", () => ({
     navigate: jest.fn(),
   },
   useIsFocused: jest.fn(() => true),
+  usePathname: jest.fn(() => "/setup"),
 }));
 jest.mock("expo-keep-awake", () => ({
   activateKeepAwakeAsync: jest.fn(async () => {}),
@@ -307,6 +308,27 @@ test("under another screen (Minhas gravações, editor, Salvar) it releases the 
     jest.requireMock("expo-keep-awake").activateKeepAwakeAsync,
   ).not.toHaveBeenCalled();
   jest.requireMock("expo-router").useIsFocused.mockReturnValue(true);
+});
+
+test("a shared link opened over it (another route in front, focus still reported) releases the camera", async () => {
+  // 2026-12-01 diagnostic 44: the camera kept running under the received recording and held Modo Foco.
+  jest.requireMock("expo-router").usePathname.mockReturnValue("/session/abc");
+  const { useVolumeRemote } = jest.requireMock(
+    "../../triggers/useVolumeRemote",
+  );
+  try {
+    const s = session({});
+    await render(<Setup />);
+    expect(s.prepare).not.toHaveBeenCalled();
+    expect(s.release).toHaveBeenCalled();
+    expect(useVolumeRemote).toHaveBeenLastCalledWith(
+      false,
+      expect.any(Function),
+      expect.anything(),
+    );
+  } finally {
+    jest.requireMock("expo-router").usePathname.mockReturnValue("/setup");
+  }
 });
 
 test("turns the camera on for the live preview", async () => {

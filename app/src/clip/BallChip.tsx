@@ -16,7 +16,8 @@ export type BallChipState =
   | { kind: 'ready'; sparse: boolean }
   /** Just got ready while on screen: "✓ Bola encontrada" for a moment (spec 2026-11-11, P1). */
   | { kind: 'found' }
-  | { kind: 'working'; progress: BallProgress | undefined }
+  /** `download`: a received clip's video still coming down for the analysis, 0–99. */
+  | { kind: 'working'; progress: BallProgress | undefined; download?: number }
   | { kind: 'failed'; hot: boolean }
   | { kind: 'unsuitable' };
 
@@ -101,7 +102,10 @@ export function BallChip({ state, onCancel, onRetry, inline, onPress }: Props) {
   const p = state.progress;
   let label = t('clip.ballWaiting');
   let percent: number | undefined;
-  if (p && p.state === 'cooling') label = t('clip.ballCooling');
+  if (state.download !== undefined) {
+    percent = state.download;
+    label = t('clip.downloadingClip', { percent });
+  } else if (p && p.state === 'cooling') label = t('clip.ballCooling');
   else if (p && p.state === 'running' && p.total > 0 && p.done > 0) {
     percent = ballEstimate(p, now).percent;
     label = t('clip.ballAnalysing', { percent });

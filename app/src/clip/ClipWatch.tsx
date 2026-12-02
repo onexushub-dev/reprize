@@ -22,6 +22,8 @@ type Props = {
   focusTag: 'on' | 'preparing' | 'found' | undefined;
   /** While preparing: 0–100 when the phone sends it (Android); undefined = the spinner. */
   focusPercent?: number;
+  /** A received clip's video still coming down for the analysis: the percent is the download's. */
+  focusDownloading?: boolean;
   onFocusTag: () => void;
   /** Bola's tag (Modo Foco: Bola), in the Jogadores tag's place at the top left. */
   ballTag?: ReactNode;
@@ -137,7 +139,9 @@ export function ClipWatch(p: Props) {
                 )}
                 <Text style={[styles.tagText, p.focusTag === 'found' ? styles.foundText : null]}>
                   {p.focusTag === 'preparing'
-                    ? p.focusPercent !== undefined
+                    ? p.focusDownloading && p.focusPercent !== undefined
+                      ? t('clip.downloadingClip', { percent: p.focusPercent })
+                      : p.focusPercent !== undefined
                       ? t('clip.focusPreparingPercent', { percent: p.focusPercent })
                       : t('clip.focusPreparingTag')
                     : p.focusTag === 'found'

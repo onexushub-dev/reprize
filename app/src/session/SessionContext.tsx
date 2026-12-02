@@ -14,6 +14,7 @@ import { setUploadHold } from '../cloud/uploadHold';
 // TEMP(diag-remote)
 import { diag } from '../diag/diagLog';
 import { useSessionDiag } from '../diag/useSessionDiag';
+import { diagFocusHold } from '../diag/useSetupDiag'; // TEMP(diag)
 import { useBluetoothRemote } from '../triggers/useBluetoothRemote';
 import { emitRemoteEnd } from '../triggers/remoteCommands';
 import { RECORDING_VOLUME, useRecordingVolume } from './useRecordingVolume';
@@ -67,6 +68,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     focusQueue.setHold(hold);
     ballQueue.setHold(hold);
+    // TEMP(diag): 2026-12-01 diagnostic 44, Modo Foco held while a received clip was open over the camera.
+    diagFocusHold(hold === 'all', session.state.camera, session.state.phase);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- logged when the hold changes, with the state of that moment
   }, [hold]);
   // Nothing uploads while a recording is on (sharing design, decision 16), nor when the phone is critically hot.
   const phase = session.state.phase;

@@ -114,9 +114,19 @@ test('sessionStats sums sizes of existing clips and the recorded time', () => {
   repo.addClip({ sessionId: s.id, createdAt: 1, source: 'screen', path: '/a.mp4', durationMs: 1 });
   repo.addClip({ sessionId: s.id, createdAt: 2, source: 'screen', path: '/b.mp4', durationMs: 1 });
   repo.addClip({ sessionId: s.id, createdAt: 3, source: 'screen', path: '/gone.mp4', durationMs: 1 });
-  expect(repo.sessionStats(s.id)).toEqual({ clips: 2, bytes: 3_000_000, recordedMs: 0 });
+  expect(repo.sessionStats(s.id)).toEqual({ clips: 2, bytes: 3_000_000, clipsMs: 2, recordedMs: 0 });
   repo.endSession(s.id, 70_000);
   expect(repo.sessionStats(s.id).recordedMs).toBe(60_000);
+});
+
+test('sessionStats: the time is what the clips add up to, by their cut, not the whole recording (2026-12-02)', () => {
+  const repo = setup({ '/a.mp4': 1_000_000, '/b.mp4': 2_000_000 });
+  const s = repo.startSession('beachTennis', 0, { paid: false });
+  repo.addClip({ sessionId: s.id, createdAt: 1, source: 'screen', path: '/a.mp4', durationMs: 40_000 }, 10_000);
+  const b = repo.addClip({ sessionId: s.id, createdAt: 2, source: 'screen', path: '/b.mp4', durationMs: 40_000 }, 10_000);
+  repo.updateClip(b.id, { trim: { startMs: 5_000, endMs: 20_000 } });
+  repo.endSession(s.id, 30 * 60_000);
+  expect(repo.sessionStats(s.id)).toMatchObject({ clips: 2, clipsMs: 25_000, recordedMs: 30 * 60_000 });
 });
 
 test('notifies subscribers and bumps the version when clips change', () => {

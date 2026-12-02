@@ -72,21 +72,21 @@ describe('confirmClipsShare: a link with picked clips (2026-11-23)', () => {
     confirmClipsShare(t, {}, 'Final do torneio', 3, go, open, NOW);
     const dialog = currentDialog()!;
     expect(dialog.title).toBe('Compartilhar 3 clipes dessa gravação?');
-    expect(dialog.body).toBe('Vamos criar um link com estes 3 clipes da gravação Final do torneio. Quem tiver o link pode ver e baixar por 24 horas.');
+    expect(dialog.body).toBe('Vamos criar um compartilhamento com estes 3 clipes da gravação Final do torneio. Quem receber pode ver e salvar por 24 horas.');
     expect(dialog).toMatchObject({ cancel: 'Cancelar', confirm: 'Compartilhar' });
     dialog.onConfirm();
     expect(go).toHaveBeenCalledTimes(1);
     expect(open).not.toHaveBeenCalled();
   });
 
-  test('a live link of its own: no new link, says so with the hours left, and Ver link opens it', () => {
+  test('a live link of its own: no new link, says so with the hours left, and Ver compartilhamento opens it', () => {
     const go = jest.fn();
     const open = jest.fn();
     confirmClipsShare(t, { shared: shared({ expiresAt: NOW + 17.2 * 3_600_000 }) }, 'Final', 2, go, open, NOW);
     const dialog = currentDialog()!;
     expect(dialog.title).toBe('Esta gravação já tem um compartilhamento ativo');
-    expect(dialog.body).toBe('O link vale por mais 18h. Para enviar outros clipes, desligue o link atual.');
-    expect(dialog).toMatchObject({ cancel: 'Fechar', confirm: 'Ver link' });
+    expect(dialog.body).toBe('O compartilhamento expira em 18h. Para enviar outros clipes, encerre o compartilhamento atual.');
+    expect(dialog).toMatchObject({ cancel: 'Fechar', confirm: 'Ver compartilhamento' });
     dialog.onConfirm();
     expect(open).toHaveBeenCalledTimes(1);
     expect(go).not.toHaveBeenCalled();
@@ -97,7 +97,7 @@ describe('confirmClipsShare: a link with picked clips (2026-11-23)', () => {
     confirmClipsShare(t, { shared: shared({ groupId: 'g1', expiresAt: NOW + 20 * 3_600_000 }) }, 'Final', 2, jest.fn(), jest.fn(), NOW);
     expect(currentDialog()).toMatchObject({
       title: 'Esta gravação já tem um compartilhamento ativo',
-      body: 'O link vale por mais 1h. Para enviar outros clipes, desligue o link atual.',
+      body: 'O compartilhamento expira em 1h. Para enviar outros clipes, encerre o compartilhamento atual.',
     });
   });
 

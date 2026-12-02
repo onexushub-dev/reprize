@@ -137,6 +137,20 @@ export async function bluetoothConnected(ask: boolean): Promise<BluetoothConnect
   return typeof probe === 'function' ? probe.call(ReplayCameraModule, ask) : undefined;
 }
 
+/**
+ * Whether iOS holds a hardware keyboard connected now (a Bluetooth selfie remote is one, classic or BLE); undefined
+ * where unsupported (Android, older builds) or the call fails.
+ */
+export function hardwareKeyboard(): boolean | undefined {
+  const get = ReplayCameraModule.hardwareKeyboard;
+  if (typeof get !== 'function') return undefined;
+  try {
+    return get.call(ReplayCameraModule);
+  } catch {
+    return undefined;
+  }
+}
+
 /** TEMP(diag-remote): the audio session the Bluetooth remote depends on, in one line; empty where unsupported. */
 export function diagAudioState(): string {
   const get = ReplayCameraModule.diagAudioState;

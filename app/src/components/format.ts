@@ -26,6 +26,12 @@ export function recordedLabel(ms: number, locale: AppLocale = currentLocale()): 
     : translate(locale, 'common.minutes', { m: minutes });
 }
 
+/** What a recording's clips add up to: "45s" under a minute, then as `recordedLabel` (rounded to the minute). */
+export function clipsTimeLabel(ms: number, locale: AppLocale = currentLocale()): string {
+  if (ms < 60_000) return translate(locale, 'common.seconds', { s: Math.round(ms / 1000) });
+  return recordedLabel(Math.round(ms / 60_000) * 60_000, locale);
+}
+
 export function megabytes(bytes: number, locale: AppLocale = currentLocale()): string {
   return translate(locale, 'common.megabytes', { size: new Intl.NumberFormat(locale).format(Math.round(bytes / 1_000_000)) });
 }

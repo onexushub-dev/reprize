@@ -1,5 +1,6 @@
 import AVFoundation
 import ExpoModulesCore
+import GameController
 import Speech
 
 struct SessionOptions: Record {
@@ -291,6 +292,11 @@ public class ReplayCameraModule: Module {
     AsyncFunction("bluetoothConnected") { (ask: Bool, promise: Promise) in
       BluetoothProbe.shared.run(ask: ask) { promise.resolve($0) }
     }
+
+    // Whether iOS holds a hardware keyboard connected now. A Bluetooth selfie remote is one (a HID keyboard that presses
+    // "volume up"), classic-Bluetooth ones included, which BluetoothProbe never sees: how a volume-up press is told from
+    // the iPhone's own "+" button (2026-12-02).
+    Function("hardwareKeyboard") { () -> Bool in GCKeyboard.coalesced != nil }
 
     // TEMP(diag-remote): what the capture-event path has installed right now (window, previews, camera, MPVolumeView).
     AsyncFunction("diagCaptureState") { (promise: Promise) in

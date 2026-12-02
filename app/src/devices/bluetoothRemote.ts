@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
-import { bluetoothConnected } from '../../modules/replay-camera';
+import { bluetoothConnected, hardwareKeyboard } from '../../modules/replay-camera';
 import type { BluetoothConnected } from '../../modules/replay-camera/src/ReplayCamera.types';
 import { repo } from '../data/mmkv';
 import type { KnownRemote, Prefs } from '../data/schema';
@@ -185,6 +185,28 @@ export async function learnRemoteAtPress(): Promise<void> {
   } finally {
     update({ learning: false });
   }
+}
+
+/**
+ * Whether a volume-up press the phone cannot place (iOS: the remote and the iPhone's own "+" look the same) came from a
+ * remote. 2026-12-02: the phone's own volume buttons showed the remote as connected. Every selfie remote is a hardware
+ * keyboard to iOS, classic Bluetooth included, so a press with none connected (and no BLE remote either) was the
+ * phone's. With the Bluetooth off it is always the phone's. Where nothing can be told (Android without key info, an
+ * older build) the press counts, as before.
+ */
+export async function remoteBehindPress(): Promise<boolean> {
+  const keyboard = hardwareKeyboard();
+  if (keyboard === true) return true;
+  let result: BluetoothConnected | undefined;
+  try {
+    // Asking for Bluetooth only where the keyboard cannot tell (as the learning at a press did before).
+    result = await bluetoothConnected(keyboard === undefined);
+  } catch {
+    result = undefined;
+  }
+  if (result !== undefined && result.state === 'off') return false;
+  if (result !== undefined && result.state === 'on' && remoteCandidates(result.devices).length > 0) return true;
+  return keyboard === undefined;
 }
 
 /** Starting over (the sheet's "Adicionar outro controle"): the next press is the one that counts. */

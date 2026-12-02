@@ -16,7 +16,7 @@ import { ballContent, clipStage, openingZoom, pictureTransform, previewBox, turn
 const NEIGHBOUR_WAIT_MS = 300;
 
 type Props = {
-  clip: { path?: string; trim?: Clip['trim']; edit?: Clip['edit']; focus?: Clip['focus']; ball?: Clip['ball']; sharePosition?: number };
+  clip: { path?: string; remote?: Clip['remote']; trim?: Clip['trim']; edit?: Clip['edit']; focus?: Clip['focus']; ball?: Clip['ball']; sharePosition?: number };
   tier: Parameters<typeof clipStage>[0];
   area: { width: number; height: number };
 };
@@ -28,7 +28,7 @@ type Props = {
 export function NeighbourStage({ clip, tier, area }: Props) {
   const path = clip.path || '';
   const startMs = clip.trim ? clip.trim.startMs : 0;
-  const uri = useClipThumbnail(path, startMs);
+  const uri = useClipThumbnail(path, startMs, clip.remote !== undefined);
   const [size, setSize] = useState(() => knownShape(path));
   // Its shape too, so that if the swipe lands there the screen opens laid out, with Salvar/Enviar ready.
   useEffect(() => {

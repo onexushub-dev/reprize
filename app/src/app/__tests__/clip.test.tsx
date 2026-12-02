@@ -8,6 +8,10 @@ import ClipEditor from '../clip/[id]';
 
 const mockParams = { id: 'c1' };
 // The courtesy sheet signs in (native Apple and Google modules): received recordings have their own tests.
+jest.mock('../../cloud/receive', () => ({
+  saveReceivedClip: jest.fn(async () => true),
+  receiveQueue: { opened: jest.fn(() => () => {}), check: jest.fn(), study: jest.fn() },
+}));
 jest.mock('../../components/useCourtesyGate', () => ({ useCourtesyGate: () => ({ ask: async () => true, sheet: null }) }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), setParams: jest.fn() },
@@ -115,6 +119,12 @@ jest.mock('../../data/mmkv', () => {
     __setPaid: (p: boolean) => (paid = p),
     __setNoticeShown: (n: boolean) => (noticeShown = n),
     __setSport: (s: string | undefined, b?: any) => ((sport = s), (ballSport = b)),
+    // The clip leaves the phone (a received clip in the cloud whose link ended).
+    __dropClip: () => {
+      clip = undefined;
+      version += 1;
+      listeners.forEach((listener) => listener());
+    },
     removeFile: jest.fn(),
     repo: {
       getClip: () => clip,
@@ -974,16 +984,16 @@ describe('Modo Foco', () => {
       await pressAction('Salvar na galeria');
       expect(camera.exportClip).not.toHaveBeenCalled();
       expect(screen.getByText('Salve seus clipes com qualidade PRO')).toBeTruthy();
-      expect(screen.getByText('Seu clipe tem som e Modo Foco')).toBeTruthy();
       expect(screen.getByLabelText('GRÁTIS: Sem som, Sem Modo Foco, HD')).toBeTruthy();
-      expect(screen.getByLabelText('PRO: Com som, Com Modo Foco, Full HD')).toBeTruthy();
+      expect(screen.getByLabelText('PRO: Com som, Com Modo Foco, 4K/Full HD')).toBeTruthy();
     });
 
     test('"Continuar no plano grátis" exports HD at the chosen speed with the mark, no sound and no framing', async () => {
       __setClip({ ...base, focus: ready, edit: { speed: 2, muted: false } });
       await open();
       await pressAction('Salvar na galeria');
-      expect(screen.getByText('Seu clipe tem Modo Foco')).toBeTruthy(); // 2x is silent anyway
+      // 2x is silent anyway: Modo Foco is what it uses, so it comes first.
+      expect(screen.getByLabelText('PRO: Com Modo Foco, Com som, 4K/Full HD')).toBeTruthy();
       await fireEvent.press(screen.getByRole('button', { name: 'Continuar no plano grátis' }));
       await act(async () => {});
       expect(camera.exportClip).toHaveBeenCalledTimes(1);
@@ -1019,7 +1029,6 @@ describe('Modo Foco', () => {
       __setClip({ ...base, focus: ready, edit: { muted: false, focus: false } });
       await open();
       await pressAction('Salvar na galeria');
-      expect(screen.getByText('Seu clipe tem som')).toBeTruthy();
       expect(screen.getByLabelText('GRÁTIS: Sem som, Sem Modo Foco, HD')).toBeTruthy();
     });
   });
@@ -1514,3 +1523,57 @@ describe('nothing runs by itself when a clip opens (2026-11-12)', () => {
   });
 });
 
+describe('a received clip still in the cloud (2026-12-01)', () => {
+  const remote = { url: 'https://r2.example/c1.mp4' };
+
+  test('says Carregando until its first frame and while it buffers, and keeps asking about its link while open', async () => {
+    __setClip({ ...base, remote });
+    await open();
+    const { receiveQueue } = jest.requireMock('../../cloud/receive');
+    expect(receiveQueue.opened).toHaveBeenCalledWith('s1');
+    expect(screen.getByText('Carregando')).toBeTruthy();
+    const video = jest.requireMock('../../share/ZoomableVideo').__props;
+    await act(async () => video.last.onFirstFrame());
+    expect(screen.queryByText('Carregando')).toBeNull();
+    await act(async () => player.emit('statusChange', { status: 'loading' }));
+    expect(screen.getByText('Carregando')).toBeTruthy();
+    await act(async () => player.emit('statusChange', { status: 'readyToPlay' }));
+    expect(screen.queryByText('Carregando')).toBeNull();
+  });
+
+  test('a clip that will not play asks about its link and offers to try again', async () => {
+    __setClip({ ...base, remote });
+    player.replace = jest.fn();
+    await open();
+    await act(async () => player.emit('statusChange', { status: 'error' }));
+    expect(jest.requireMock('../../cloud/receive').receiveQueue.check).toHaveBeenCalledWith('s1');
+    await act(async () => fireEvent.press(screen.getByText('Não deu para carregar o clipe. Toque para tentar de novo.')));
+    expect(player.replace).toHaveBeenCalledWith({ uri: remote.url, useCaching: true });
+    expect(screen.getByText('Carregando')).toBeTruthy();
+  });
+
+  test('its link ended before it was saved: the screen says it is no longer available', async () => {
+    __setClip({ ...base, remote });
+    await open();
+    await act(async () => jest.requireMock('../../data/mmkv').__dropClip());
+    expect(screen.getByText('Este clipe não está mais disponível: o compartilhamento terminou antes de ele ser salvo.')).toBeTruthy();
+  });
+
+  test('Jogadores with no framing of the sender: its video comes down first, then it is analysed', async () => {
+    const { focusQueue } = jest.requireMock('../../focus/appFocusQueue');
+    const { receiveQueue } = jest.requireMock('../../cloud/receive');
+    __setClip({ ...base, remote });
+    await openEdit('Foco');
+    await pick(screen.getByRole('radio', { name: /^Jogadores/ }));
+    expect(receiveQueue.study).toHaveBeenCalledWith('c1');
+    expect(focusQueue.ensure).not.toHaveBeenCalled();
+    // The video is on the phone now (still not saved): the analysis starts.
+    await act(async () => repo.updateClip('c1', { remote: { ...remote, here: true } }));
+    expect(focusQueue.ensure).toHaveBeenCalledWith(expect.objectContaining({ id: 'c1' }));
+  });
+
+  test('a clip on the phone shows no Carregando', async () => {
+    await open();
+    expect(screen.queryByText('Carregando')).toBeNull();
+  });
+});

@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import { AppState } from 'react-native';
 
 import { REMOTE_HOLD_MS } from '../pressHold';
-import { ARM_MS, SETTLE_MS, WATCH_MS, useVolumeRemote } from '../useVolumeRemote';
+import { ARM_MS, SETTLE_MS, WATCH_MS, captureOrigin, useVolumeRemote } from '../useVolumeRemote';
 
 // The phone's real volume (iOS): undefined by default, so the tests above run the library-only path (Android).
 // Native events (`onCaptureButton`, `onAudioChange`) are kept by name so a test can fire them.
@@ -412,5 +412,46 @@ describe('iOS: the library slider goes stale (2026-10-28 field log)', () => {
     await advance(3 * SETTLE_MS + 500);
     expect(ios.real).toBeCloseTo(0.5, 5);
     await act(async () => unmount());
+  });
+});
+
+describe('where a press came from (2026-12-02: the phone\'s own buttons showed the remote as connected)', () => {
+  test('volume down is the phone\'s; Android says the rest; iOS volume up is unknown', () => {
+    expect(captureOrigin('primary')).toBe('phone');
+    expect(captureOrigin('primary', true)).toBe('phone');
+    expect(captureOrigin('secondary', true)).toBe('remote');
+    expect(captureOrigin('secondary', false)).toBe('phone');
+    expect(captureOrigin('secondary')).toBe('unknown');
+  });
+
+  test('a capture event carries its origin to onPress and onHold', async () => {
+    jest.useFakeTimers();
+    const onPress = jest.fn();
+    const onHold = jest.fn();
+    await renderHook(() => useVolumeRemote(true, onPress, { onHold }));
+    await act(async () => fire('onCaptureButton', { button: 'primary', phase: 'began', external: false }));
+    await act(async () => fire('onCaptureButton', { button: 'primary', phase: 'ended', ms: 120 }));
+    expect(onPress).toHaveBeenLastCalledWith('phone');
+    await act(async () => fire('onCaptureButton', { button: 'secondary', phase: 'began', external: true }));
+    await act(async () => fire('onCaptureButton', { button: 'secondary', phase: 'ended', ms: 120 }));
+    expect(onPress).toHaveBeenLastCalledWith('remote');
+    await act(async () => fire('onCaptureButton', { button: 'secondary', phase: 'began' }));
+    await act(async () => jest.advanceTimersByTime(REMOTE_HOLD_MS + 10));
+    expect(onHold).toHaveBeenCalledWith('unknown');
+    jest.useRealTimers();
+  });
+
+  test('on the volume path a step down is the phone\'s "-", a step up is unknown', async () => {
+    const onPress = jest.fn();
+    await renderHook(() => useVolumeRemote(true, onPress));
+    await act(async () => {});
+    const later = Date.now() + ARM_MS + 500;
+    jest.spyOn(Date, 'now').mockReturnValue(later);
+    await act(async () => press(0.4375));
+    expect(onPress).toHaveBeenLastCalledWith('phone');
+    jest.spyOn(Date, 'now').mockReturnValue(later + 1000);
+    await act(async () => press(0.5625));
+    expect(onPress).toHaveBeenLastCalledWith('unknown');
+    jest.restoreAllMocks();
   });
 });

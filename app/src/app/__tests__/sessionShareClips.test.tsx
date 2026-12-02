@@ -113,7 +113,7 @@ const ended = { id: 's1', sport: 'futevolei', startedAt: 0, endedAt: 5, name: 'F
 
 async function pickTwo() {
   repo.listClips.mockReturnValue([clip('c1', 'screen', 1), clip('c2', 'screen', 2), clip('c3', 'screen', 3)]);
-  repo.sessionStats.mockReturnValue({ clips: 3, bytes: 1, recordedMs: 60_000 });
+  repo.sessionStats.mockReturnValue({ clips: 3, bytes: 1, recordedMs: 60_000, clipsMs: 60_000 });
   await render(<SessionSummary />);
   await fireEvent.press(screen.getByRole('button', { name: 'Selecionar clipes' }));
   for (const n of [1, 2]) await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^Clipe ${n}`) }));
@@ -124,7 +124,7 @@ afterEach(() => closeDialog());
 test('picked clips: the link button asks first, then opens the share sheet with those clips', async () => {
   repo.getSession.mockReturnValue(ended);
   await pickTwo();
-  await fireEvent.press(screen.getByRole('button', { name: 'Compartilhar 2 clipes por link' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Compartilhar 2 clipes' }));
   expect(router.push).not.toHaveBeenCalled();
   const dialog = currentDialog()!;
   expect(dialog.title).toBe('Compartilhar 2 clipes dessa gravação?');
@@ -135,11 +135,11 @@ test('picked clips: the link button asks first, then opens the share sheet with 
   expect(router.push).toHaveBeenCalledWith('/share/s1?clips=c1,c2');
 });
 
-test('a recording with a live link: the notice, and Ver link opens that link', async () => {
+test('a recording with a live link: the notice, and Ver compartilhamento opens that link', async () => {
   const shared = { shareId: 'sh', url: 'u', createdAt: 0, expiresAt: Date.now() + 5 * 3_600_000, clips: 3, state: 'active' };
   repo.getSession.mockReturnValue({ ...ended, shared });
   await pickTwo();
-  await fireEvent.press(screen.getByRole('button', { name: 'Compartilhar 2 clipes por link' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Compartilhar 2 clipes' }));
   const dialog = currentDialog()!;
   expect(dialog.title).toBe('Esta gravação já tem um compartilhamento ativo');
   await act(async () => {

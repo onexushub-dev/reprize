@@ -106,7 +106,7 @@ beforeEach(() => {
 
 test('shows the game stats', async () => {
   repo.listClips.mockReturnValue([clip('a', 'gesture', 1), clip('b', 'screen', 2)]);
-  repo.sessionStats.mockReturnValue({ clips: 4, bytes: 92_000_000, recordedMs: (2 * 60 + 14) * 60_000 });
+  repo.sessionStats.mockReturnValue({ clips: 4, bytes: 92_000_000, recordedMs: (2 * 60 + 14) * 60_000, clipsMs: (2 * 60 + 14) * 60_000 });
   await render(<SessionSummary />);
   expect(screen.getByText('134')).toBeTruthy(); // minutes
   expect(screen.getByText('4')).toBeTruthy();
@@ -117,14 +117,14 @@ test('shows the game stats', async () => {
 
 test('the screen starts no analysis: Jogadores and Bola run only when picked on a clip', async () => {
   repo.listClips.mockReturnValue([clip('a', 'gesture', 1)]);
-  repo.sessionStats.mockReturnValue({ clips: 1, bytes: 1, recordedMs: 1 });
+  repo.sessionStats.mockReturnValue({ clips: 1, bytes: 1, recordedMs: 1, clipsMs: 1 });
   await render(<SessionSummary />);
   expect(mockOpenRecording).not.toHaveBeenCalled();
 });
 
 test('tapping a clipe opens it', async () => {
   repo.listClips.mockReturnValue([clip('a', 'gesture', 1)]);
-  repo.sessionStats.mockReturnValue({ clips: 1, bytes: 1, recordedMs: 1 });
+  repo.sessionStats.mockReturnValue({ clips: 1, bytes: 1, recordedMs: 1, clipsMs: 1 });
   await render(<SessionSummary />);
   await fireEvent.press(screen.getByRole('button', { name: /Clipe 1/ }));
   expect(router.push).toHaveBeenCalledWith('/clip/a');
@@ -132,12 +132,12 @@ test('tapping a clipe opens it', async () => {
 
 test('re-reads the clipes when one is deleted elsewhere', async () => {
   repo.listClips.mockReturnValue([clip('a', 'gesture', 1), clip('b', 'screen', 2)]);
-  repo.sessionStats.mockReturnValue({ clips: 2, bytes: 1, recordedMs: 1 });
+  repo.sessionStats.mockReturnValue({ clips: 2, bytes: 1, recordedMs: 1, clipsMs: 1 });
   await render(<SessionSummary />);
   expect(screen.getByRole('button', { name: /Clipe 2/ })).toBeTruthy();
 
   repo.listClips.mockReturnValue([clip('a', 'gesture', 1)]);
-  repo.sessionStats.mockReturnValue({ clips: 1, bytes: 1, recordedMs: 1 });
+  repo.sessionStats.mockReturnValue({ clips: 1, bytes: 1, recordedMs: 1, clipsMs: 1 });
   await act(async () => repo.__change());
 
   expect(screen.queryByRole('button', { name: /Clipe 2/ })).toBeNull();
@@ -145,7 +145,7 @@ test('re-reads the clipes when one is deleted elsewhere', async () => {
 
 test('a game with no clipes says so', async () => {
   repo.listClips.mockReturnValue([]);
-  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 60_000 });
+  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 60_000, clipsMs: 60_000 });
   await render(<SessionSummary />);
   expect(screen.getByText('Nenhum lance salvo')).toBeTruthy();
   expect(screen.getByText('Salve um lance durante a gravação e ele aparece aqui.')).toBeTruthy();
@@ -155,7 +155,7 @@ test('Voltar from the game that just ended resets the session and goes back to s
   const reset = jest.fn();
   useSession.mockReturnValue({ reset, state: { sessionId: 's1' } });
   repo.listClips.mockReturnValue([]);
-  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 0 });
+  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 0, clipsMs: 0 });
   await render(<SessionSummary />);
   await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
   expect(reset).toHaveBeenCalled();
@@ -164,7 +164,7 @@ test('Voltar from the game that just ended resets the session and goes back to s
 
 test('typing a name and submitting renames the game', async () => {
   repo.listClips.mockReturnValue([]);
-  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 0 });
+  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 0, clipsMs: 0 });
   await render(<SessionSummary />);
   const input = screen.getByLabelText('Nome da gravação');
   await fireEvent.changeText(input, 'Final do torneio');
@@ -175,7 +175,7 @@ test('typing a name and submitting renames the game', async () => {
 test('a tap on the name puts the cursor after it, nothing selected, so typing adds to it (2026-11-22, as on the clip)', async () => {
   repo.getSession.mockReturnValue({ id: 's1', sport: 'futevolei', startedAt: 0, name: 'Final', paid: true });
   repo.listClips.mockReturnValue([]);
-  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 0 });
+  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 0, clipsMs: 0 });
   await render(<SessionSummary />);
   const input = screen.getByLabelText('Nome da gravação');
   await fireEvent(input, 'focus');
@@ -188,7 +188,7 @@ test('a tap on the name puts the cursor after it, nothing selected, so typing ad
 test('a named game shows its name in the name field, with no big title above it (2026-11-02: room for the clips)', async () => {
   repo.getSession.mockReturnValue({ id: 's1', sport: 'futevolei', startedAt: 0, name: 'Final do torneio', paid: true });
   repo.listClips.mockReturnValue([]);
-  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 0 });
+  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 0, clipsMs: 0 });
   await render(<SessionSummary />);
   expect(screen.getByLabelText('Nome da gravação').props.value).toBe('Final do torneio');
   expect(screen.queryByText('GRAVAÇÃO ENCERRADA')).toBeNull();
@@ -198,7 +198,7 @@ test('a named game shows its name in the name field, with no big title above it 
 test('an unnamed game shows no "Gravação encerrada" title: the name field, with its date and time, opens the screen', async () => {
   repo.getSession.mockReturnValue({ id: 's1', sport: 'futevolei', startedAt: 0, paid: true });
   repo.listClips.mockReturnValue([]);
-  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 0 });
+  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 0, clipsMs: 0 });
   await render(<SessionSummary />);
   expect(screen.queryByText('GRAVAÇÃO ENCERRADA')).toBeNull();
   expect(screen.getByLabelText('Nome da gravação').props.placeholder).toMatch(/\d/);
@@ -208,7 +208,7 @@ test('an unnamed game shows no "Gravação encerrada" title: the name field, wit
 
 test('no "Postar um clipe" nor Nova gravação on the clips (2026-11-20: Nova gravação is on the setup and in Gravações)', async () => {
   repo.listClips.mockReturnValue([clip('a', 'gesture', 1), clip('b', 'screen', 2)]);
-  repo.sessionStats.mockReturnValue({ clips: 2, bytes: 1, recordedMs: 1 });
+  repo.sessionStats.mockReturnValue({ clips: 2, bytes: 1, recordedMs: 1, clipsMs: 1 });
   await render(<SessionSummary />);
   expect(screen.queryByRole('button', { name: 'Postar um clipe' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Nova gravação' })).toBeNull();
@@ -219,7 +219,7 @@ test('swiping back from the game that just ended resets it, as Voltar does', asy
   const reset = jest.fn();
   useSession.mockReturnValue({ reset, state: { sessionId: 's1' } });
   repo.listClips.mockReturnValue([]);
-  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 0 });
+  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 0, clipsMs: 0 });
   const view = await render(<SessionSummary />);
   expect(reset).not.toHaveBeenCalled();
   await act(async () => view.unmount()); // the screen leaves the stack: a swipe back, Android's back, a dismiss
@@ -230,7 +230,7 @@ test('leaving a past game never touches the current session', async () => {
   const reset = jest.fn();
   useSession.mockReturnValue({ reset, state: { sessionId: 'other' } });
   repo.listClips.mockReturnValue([]);
-  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 0 });
+  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 0, clipsMs: 0 });
   const view = await render(<SessionSummary />);
   await act(async () => view.unmount());
   expect(reset).not.toHaveBeenCalled();
@@ -240,7 +240,7 @@ test('Voltar from a past game goes back to the list without touching the current
   const reset = jest.fn();
   useSession.mockReturnValue({ reset, state: { sessionId: 'other' } });
   repo.listClips.mockReturnValue([]);
-  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 0 });
+  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 0, clipsMs: 0 });
   await render(<SessionSummary />);
   await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
   expect(reset).not.toHaveBeenCalled();
@@ -249,7 +249,7 @@ test('Voltar from a past game goes back to the list without touching the current
 
 test('the clips show in the order they were saved, the first on top (Victor, 2026-11-13)', async () => {
   repo.listClips.mockReturnValue([clip('a', 'gesture', 1), clip('b', 'screen', 2), clip('c', 'screen', 3)]);
-  repo.sessionStats.mockReturnValue({ clips: 3, bytes: 1, recordedMs: 1 });
+  repo.sessionStats.mockReturnValue({ clips: 3, bytes: 1, recordedMs: 1, clipsMs: 1 });
   await render(<SessionSummary />);
   const names = screen.getAllByRole('button', { name: /^Clipe \d/ }).map((b) => String(b.props.accessibilityLabel).slice(0, 7));
   expect(names).toEqual(['Clipe 1', 'Clipe 2', 'Clipe 3']);
@@ -257,7 +257,7 @@ test('the clips show in the order they were saved, the first on top (Victor, 202
 
 test('a named clip is identified by its name in the recording', async () => {
   repo.listClips.mockReturnValue([{ ...clip('a', 'gesture', 1), name: 'Ace no fundo' }, clip('b', 'screen', 2)]);
-  repo.sessionStats.mockReturnValue({ clips: 2, bytes: 1, recordedMs: 1 });
+  repo.sessionStats.mockReturnValue({ clips: 2, bytes: 1, recordedMs: 1, clipsMs: 1 });
   await render(<SessionSummary />);
   expect(screen.getByText('Ace no fundo')).toBeTruthy();
   expect(screen.getByRole('button', { name: /^Clipe 1 · Ace no fundo/ })).toBeTruthy();
@@ -271,7 +271,7 @@ describe('free recording', () => {
     const plan = tier === 'free' ? { paid: false } : tier === 'pass' ? { passTransactionId: 'tx-1' } : { paid: true };
     repo.getSession.mockReturnValue({ id: 's1', sport: 'futevolei', startedAt: 0, ...plan });
     repo.listClips.mockReturnValue([clip('a', 'gesture', 1), oldLockedClip('b', 2)]);
-    repo.sessionStats.mockReturnValue({ clips: 2, bytes: 1, recordedMs: 1 });
+    repo.sessionStats.mockReturnValue({ clips: 2, bytes: 1, recordedMs: 1, clipsMs: 1 });
   };
 
   // The sheet waits for its slide-out before a paywall (iOS): give it that time.
@@ -281,7 +281,7 @@ describe('free recording', () => {
     setup('free');
     await render(<SessionSummary />);
     expect(screen.getByText('Seus clipes com qualidade PRO')).toBeTruthy();
-    expect(screen.getByText('Full HD, som e Modo Foco.')).toBeTruthy();
+    expect(screen.getByText('4K/Full HD, som e Modo Foco.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: /^Seus clipes com qualidade PRO/ }));
     expect(screen.getByText('Libere a qualidade PRO nesta gravação')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Assinar o PRO' })).toBeTruthy();
@@ -346,7 +346,7 @@ function lastAlertButtons(alert: jest.SpyInstance) {
 
 test('Selecionar clipes: pick some, delete them after confirming', async () => {
   repo.listClips.mockReturnValue([clip('a', 'gesture', 1), clip('b', 'screen', 2), clip('c', 'screen', 3)]);
-  repo.sessionStats.mockReturnValue({ clips: 3, bytes: 1, recordedMs: 1 });
+  repo.sessionStats.mockReturnValue({ clips: 3, bytes: 1, recordedMs: 1, clipsMs: 1 });
   const alert = jest.spyOn(require('react-native').Alert, 'alert').mockImplementation(() => {});
   await render(<SessionSummary />);
   await fireEvent.press(screen.getByRole('button', { name: 'Selecionar clipes' }));
@@ -365,7 +365,7 @@ test('Selecionar clipes: pick some, delete them after confirming', async () => {
 
 test('holding a clip starts the selection with it picked; Cancelar leaves it', async () => {
   repo.listClips.mockReturnValue([clip('a', 'gesture', 1), clip('b', 'screen', 2)]);
-  repo.sessionStats.mockReturnValue({ clips: 2, bytes: 1, recordedMs: 1 });
+  repo.sessionStats.mockReturnValue({ clips: 2, bytes: 1, recordedMs: 1, clipsMs: 1 });
   await render(<SessionSummary />);
   await fireEvent(screen.getByRole('button', { name: /^Clipe 2/ }), 'longPress');
   expect(screen.getByText('1 clipe selecionado')).toBeTruthy();
@@ -375,7 +375,7 @@ test('holding a clip starts the selection with it picked; Cancelar leaves it', a
 
 test('lifting the finger after holding a clip keeps it picked; the next tap toggles it', async () => {
   repo.listClips.mockReturnValue([clip('a', 'gesture', 1), clip('b', 'screen', 2)]);
-  repo.sessionStats.mockReturnValue({ clips: 2, bytes: 1, recordedMs: 1 });
+  repo.sessionStats.mockReturnValue({ clips: 2, bytes: 1, recordedMs: 1, clipsMs: 1 });
   await render(<SessionSummary />);
   const card = screen.getByRole('button', { name: /^Clipe 2/ });
   await fireEvent(card, 'pressIn');
@@ -388,7 +388,7 @@ test('lifting the finger after holding a clip keeps it picked; the next tap togg
 
 test('Apagar gravação removes the game and its clips after confirming, and goes to the list', async () => {
   repo.listClips.mockReturnValue([clip('a', 'gesture', 1), clip('b', 'screen', 2)]);
-  repo.sessionStats.mockReturnValue({ clips: 2, bytes: 1, recordedMs: 1 });
+  repo.sessionStats.mockReturnValue({ clips: 2, bytes: 1, recordedMs: 1, clipsMs: 1 });
   const reset = jest.fn();
   useSession.mockReturnValue({ reset, state: { sessionId: 's1' } });
   const alert = jest.spyOn(require('react-native').Alert, 'alert').mockImplementation(() => {});
@@ -411,13 +411,13 @@ test('Apagar gravação removes the game and its clips after confirming, and goe
 
 test('deleting the last clip removes the game too and goes back to the list', async () => {
   repo.listClips.mockReturnValue([clip('a', 'gesture', 1)]);
-  repo.sessionStats.mockReturnValue({ clips: 1, bytes: 1, recordedMs: 1 });
+  repo.sessionStats.mockReturnValue({ clips: 1, bytes: 1, recordedMs: 1, clipsMs: 1 });
   const reset = jest.fn();
   useSession.mockReturnValue({ reset, state: { sessionId: 's1' } });
   await render(<SessionSummary />);
   expect(repo.deleteSession).not.toHaveBeenCalled();
   repo.listClips.mockReturnValue([]);
-  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 1 });
+  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 1, clipsMs: 1 });
   await act(async () => repo.__change());
   expect(repo.deleteSession).toHaveBeenCalledWith('s1');
   expect(reset).toHaveBeenCalled();
@@ -426,7 +426,7 @@ test('deleting the last clip removes the game too and goes back to the list', as
 
 test('a game recorded without any clip still opens as an empty summary', async () => {
   repo.listClips.mockReturnValue([]);
-  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 1 });
+  repo.sessionStats.mockReturnValue({ clips: 0, bytes: 0, recordedMs: 1, clipsMs: 1 });
   await render(<SessionSummary />);
   await act(async () => repo.__change());
   expect(repo.deleteSession).not.toHaveBeenCalled();
@@ -437,7 +437,7 @@ test('an English phone sees the selection and delete texts in English', async ()
   setLocale('en');
   try {
     repo.listClips.mockReturnValue([clip('a', 'gesture', 1), clip('b', 'screen', 2)]);
-    repo.sessionStats.mockReturnValue({ clips: 2, bytes: 1, recordedMs: 1 });
+    repo.sessionStats.mockReturnValue({ clips: 2, bytes: 1, recordedMs: 1, clipsMs: 1 });
     const alert = jest.spyOn(require('react-native').Alert, 'alert').mockImplementation(() => {});
     await render(<SessionSummary />);
     await fireEvent.press(screen.getByRole('button', { name: 'Select clips' }));
@@ -456,7 +456,7 @@ describe('batch: save, send or compile the picked clips', () => {
   const timing = { totalMs: 1000, perClipMs: [], concurrency: 2 };
   const three = () => {
     repo.listClips.mockReturnValue([clip('a', 'gesture', 1), clip('b', 'screen', 2), clip('c', 'screen', 3)]);
-    repo.sessionStats.mockReturnValue({ clips: 3, bytes: 1, recordedMs: 1 });
+    repo.sessionStats.mockReturnValue({ clips: 3, bytes: 1, recordedMs: 1, clipsMs: 1 });
   };
   const pick = async (...numbers: number[]) => {
     await fireEvent.press(screen.getByRole('button', { name: 'Selecionar clipes' }));
@@ -688,7 +688,7 @@ describe('clip labels (2026-11-07)', () => {
   };
   test('picked clips get a label from the selection; the sheet saves what is typed on each', async () => {
     repo.listClips.mockReturnValue([clip('a', 'gesture', 1), clip('b', 'screen', 2)]);
-    repo.sessionStats.mockReturnValue({ clips: 2, bytes: 1, recordedMs: 1 });
+    repo.sessionStats.mockReturnValue({ clips: 2, bytes: 1, recordedMs: 1, clipsMs: 1 });
     await render(<SessionSummary />);
     await fireEvent.press(screen.getByRole('button', { name: 'Selecionar clipes' }));
     await fireEvent.press(screen.getByRole('button', { name: /^Clipe 1/ }));
@@ -703,7 +703,7 @@ describe('clip labels (2026-11-07)', () => {
 
   test('a label already used in the recording is one tap away', async () => {
     repo.listClips.mockReturnValue([{ ...clip('a', 'gesture', 1), name: 'cesta de 3 victor' }, clip('b', 'remote', 2)]);
-    repo.sessionStats.mockReturnValue({ clips: 2, bytes: 1, recordedMs: 1 });
+    repo.sessionStats.mockReturnValue({ clips: 2, bytes: 1, recordedMs: 1, clipsMs: 1 });
     await render(<SessionSummary />);
     await fireEvent(screen.getByRole('button', { name: /^Clipe 2/ }), 'longPress');
     await press('Etiqueta');
@@ -713,7 +713,7 @@ describe('clip labels (2026-11-07)', () => {
 
   test('the label shows on its tile and can be removed', async () => {
     repo.listClips.mockReturnValue([{ ...clip('a', 'gesture', 1), name: 'toco do marcão' }]);
-    repo.sessionStats.mockReturnValue({ clips: 1, bytes: 1, recordedMs: 1 });
+    repo.sessionStats.mockReturnValue({ clips: 1, bytes: 1, recordedMs: 1, clipsMs: 1 });
     await render(<SessionSummary />);
     expect(screen.getByText('toco do marcão')).toBeTruthy();
     await fireEvent(screen.getByRole('button', { name: /^Clipe 1/ }), 'longPress');
@@ -724,7 +724,7 @@ describe('clip labels (2026-11-07)', () => {
 
   test('opening the recording marks it as seen last', async () => {
     repo.listClips.mockReturnValue([clip('a', 'gesture', 1)]);
-    repo.sessionStats.mockReturnValue({ clips: 1, bytes: 1, recordedMs: 1 });
+    repo.sessionStats.mockReturnValue({ clips: 1, bytes: 1, recordedMs: 1, clipsMs: 1 });
     await render(<SessionSummary />);
     expect(repo.setPrefs).toHaveBeenCalledWith({ lastOpenedSessionId: 's1' });
   });

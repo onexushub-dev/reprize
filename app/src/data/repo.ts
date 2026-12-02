@@ -1,4 +1,4 @@
-import { type Clip, DEFAULT_PREFS, DEFAULT_TRIM_MS, MAX_CLIP_NAME, MAX_GAME_NAME, type Prefs, type ReceivedDownload, type ReceivedEnd, type Session, type SessionReceived, type SessionShare, type Sport } from './schema';
+import { type Clip, DEFAULT_PREFS, DEFAULT_TRIM_MS, MAX_CLIP_NAME, MAX_GAME_NAME, type Prefs, type ReceivedEnd, type Session, type SessionReceived, type SessionShare, type Sport } from './schema';
 
 export interface KV {
   getString(key: string): string | undefined;
@@ -63,8 +63,12 @@ export function createRepo(kv: KV, files: FileProbe, newId: () => string) {
     const found: string[] = [];
     for (const id of sessionIds()) {
       try {
-        const tx = getSession(id)?.passTransactionId;
+        const session = getSession(id);
+        const tx = session?.passTransactionId;
         if (tx) found.push(tx);
+        // a received recording unlocked with a Pass (2026-12-01)
+        const received = session?.received?.pass;
+        if (received) found.push(received);
       } catch {
         // a corrupt game record is skipped
       }
@@ -198,6 +202,16 @@ export function createRepo(kv: KV, files: FileProbe, newId: () => string) {
       return clip;
     },
 
+    /** A Single Pass unlocked this received recording (2026-12-01). Returns whether it is unlocked now. */
+    setReceivedPass(id: string, passTransactionId: string): boolean {
+      const session = getSession(id);
+      if (!session || !session.received) return false;
+      addSpent([passTransactionId]);
+      write(key.session(id), { ...session, received: { ...session.received, pass: passTransactionId } });
+      changed();
+      return true;
+    },
+
     /** The server spent (or had already spent) a courtesy on this received recording. */
     setReceivedCourtesy(id: string): void {
       const session = getSession(id);
@@ -206,13 +220,6 @@ export function createRepo(kv: KV, files: FileProbe, newId: () => string) {
       changed();
     },
 
-    /** Baixar, Pausar, Continuar or Cancelar on a received recording. */
-    setReceivedDownload(id: string, download: ReceivedDownload): void {
-      const session = getSession(id);
-      if (!session || !session.received || session.received.download === download) return;
-      write(key.session(id), { ...session, received: { ...session.received, download } });
-      changed();
-    },
 
     /** The server said the link of this received recording is over. */
     setReceivedEnded(id: string, ended: ReceivedEnd): void {
@@ -389,11 +396,14 @@ export function createRepo(kv: KV, files: FileProbe, newId: () => string) {
         sharedAt?: number;
         focus?: Clip['focus'];
         ball?: Clip['ball'];
+        /** `undefined`: the received clip's video is on the phone now. */
+        remote?: Clip['remote'];
       },
     ): Clip | undefined {
       const existing = read<Clip>(key.clip(id));
       if (!existing) return undefined; // deleted meanwhile: never resurrect a record without a file
-      const clip = { ...existing, ...patch };
+      const clip: Clip = { ...existing, ...patch };
+      if ('remote' in patch && patch.remote === undefined) delete clip.remote;
       write(key.clip(id), clip);
       changed();
       return clip;
@@ -447,20 +457,32 @@ export function createRepo(kv: KV, files: FileProbe, newId: () => string) {
       return paths;
     },
 
-    /** Oldest first; clips whose file is gone (OS cleanup, undo race) are left out. */
+    /**
+     * Oldest first; clips whose file is gone (OS cleanup, undo race) are left out. A received clip still in the cloud
+     * (`remote`) has no file yet and is listed.
+     */
     listClips(sessionId: string): Clip[] {
       return clipIds(sessionId)
         .map((id) => read<Clip>(key.clip(id)))
-        .filter((c): c is Clip => c !== undefined && files.exists(c.path))
+        .filter((c): c is Clip => c !== undefined && (c.remote !== undefined || files.exists(c.path)))
         .sort((a, b) => a.createdAt - b.createdAt);
     },
 
-    sessionStats(sessionId: string): { clips: number; bytes: number; recordedMs: number } {
+    /**
+     * `bytes` and `clipsMs` (2026-12-02, Victor): what its clips add up to, as they are now (their cut), not the whole
+     * recording: six clips of 10 s are 1 min. A received recording counts the clips it holds (a clip in the cloud by
+     * its size there). `recordedMs`: how long the camera recorded, pauses left out.
+     */
+    sessionStats(sessionId: string): { clips: number; bytes: number; clipsMs: number; recordedMs: number } {
       const clips = this.listClips(sessionId);
       const session = getSession(sessionId);
       return {
         clips: clips.length,
-        bytes: clips.reduce((sum, c) => sum + files.sizeBytes(c.path), 0),
+        bytes: clips.reduce(
+          (sum, c) => sum + (c.remote !== undefined ? (c.remote.bytes !== undefined ? c.remote.bytes : 0) : files.sizeBytes(c.path)),
+          0,
+        ),
+        clipsMs: clips.reduce((sum, c) => sum + Math.max(0, c.trim.endMs - c.trim.startMs), 0),
         // Pauses between an end and a continuation are not recorded time (2026-11-23).
         recordedMs: session !== undefined && session.endedAt !== undefined ? Math.max(0, session.endedAt - session.startedAt - (session.pausedMs !== undefined ? session.pausedMs : 0)) : 0,
       };

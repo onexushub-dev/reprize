@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { repo } from '../data/mmkv';
 import { useT } from '../i18n/useT';
 import { openPaywall } from '../payments/feedback';
+import { unlockRecording } from '../payments/unlock';
 import { CourtesySheet, type CourtesyChoice } from './CourtesySheet';
 
 /** Longest wait for the sheet to finish closing on iOS before the paywall opens anyway. */
@@ -28,23 +29,31 @@ export function useCourtesyGate(): { ask: (sessionId: string) => Promise<boolean
     (sessionId: string) =>
       new Promise<boolean>((resolve) => {
         const session = repo.getSession(sessionId);
-        if (session === undefined || session.received === undefined || session.received.courtesy === true) {
+        const r = session === undefined ? undefined : session.received;
+        if (r === undefined || r.courtesy === true || r.pass !== undefined) {
           resolve(true);
           return;
         }
         request.current = { sessionId, resolve };
         setAsked((n) => n + 1);
-        setClips(session.received.total);
-        setShareId(session.received.shareId);
+        setClips(r.total);
+        setShareId(r.shareId);
       }),
     [],
   );
 
+  // Single Pass chosen (2026-12-01): the Save or Send waits for it, and goes on once the recording is unlocked.
+  const passFor = useRef<{ sessionId: string; resolve: (go: boolean) => void } | null>(null);
   const paywall = useCallback(() => {
     if (waiting.current === null) return;
     clearTimeout(waiting.current);
     waiting.current = null;
-    void openPaywall(t, 'received_export');
+    const pass = passFor.current;
+    passFor.current = null;
+    if (pass === null) return void openPaywall(t, 'received_export');
+    unlockRecording(pass.sessionId, t, 'received_export')
+      .catch(() => false)
+      .then((ok) => pass.resolve(ok));
   }, [t]);
 
   const choose = useCallback(
@@ -54,8 +63,9 @@ export function useCourtesyGate(): { ask: (sessionId: string) => Promise<boolean
       setShareId(null);
       if (r === null) return;
       if (choice === 'go') repo.setReceivedCourtesy(r.sessionId);
-      r.resolve(choice === 'go');
-      if (choice === 'pro') waiting.current = setTimeout(paywall, Platform.OS === 'ios' ? DISMISS_FALLBACK_MS : 0);
+      if (choice === 'pass') passFor.current = r;
+      else r.resolve(choice === 'go');
+      if (choice === 'pro' || choice === 'pass') waiting.current = setTimeout(paywall, Platform.OS === 'ios' ? DISMISS_FALLBACK_MS : 0);
     },
     [paywall],
   );

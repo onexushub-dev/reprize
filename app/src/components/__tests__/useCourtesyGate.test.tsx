@@ -8,6 +8,7 @@ jest.mock('../CourtesySheet', () => {
   return { __sheet: sheet, CourtesySheet: (p: never) => ((sheet.last = p), null) };
 });
 jest.mock('../../payments/feedback', () => ({ openPaywall: jest.fn(async () => 'cancelled') }));
+jest.mock('../../payments/unlock', () => ({ unlockRecording: jest.fn(async () => true) }));
 jest.mock('../../data/mmkv', () => ({ repo: { getSession: jest.fn(), setReceivedCourtesy: jest.fn() } }));
 
 const { __sheet: sheet } = jest.requireMock('../CourtesySheet');
@@ -81,4 +82,26 @@ test('Cancelar stops the export and spends nothing', async () => {
   await expect(answer).resolves.toBe(false);
   expect(repo.setReceivedCourtesy).not.toHaveBeenCalled();
   expect(openPaywall).not.toHaveBeenCalled();
+});
+
+test('Só para esta gravação: once the sheet closed, a Pass unlocks the recording and the export goes on (2026-12-01)', async () => {
+  const { unlockRecording } = jest.requireMock('../../payments/unlock');
+  await render(<Host />);
+  repo.getSession.mockReturnValue({ id: 's1', received });
+  let answer: Promise<boolean> = Promise.resolve(false);
+  await act(async () => {
+    answer = gate.ask('s1');
+  });
+  await act(async () => sheet.last.onChoose('pass'));
+  expect(unlockRecording).not.toHaveBeenCalled();
+  await act(async () => sheet.last.onDismissed());
+  expect(unlockRecording).toHaveBeenCalledWith('s1', expect.any(Function), 'received_export');
+  await expect(answer).resolves.toBe(true);
+  expect(openPaywall).not.toHaveBeenCalled();
+});
+
+test('a received recording unlocked with a Pass goes on without the sheet', async () => {
+  await render(<Host />);
+  repo.getSession.mockReturnValueOnce({ id: 's1', received: { ...received, pass: 'tx-1' } });
+  await expect(gate.ask('s1')).resolves.toBe(true);
 });

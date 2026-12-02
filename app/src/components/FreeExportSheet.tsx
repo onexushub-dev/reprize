@@ -11,7 +11,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { isFocusSupported } from "../../modules/replay-camera";
 import type { FreeLosses } from "../share/exportOptions";
-import type { TFunction } from "../i18n";
 import { useT } from "../i18n/useT";
 import { colors, fonts, radius } from "../theme/tokens";
 import {
@@ -19,12 +18,12 @@ import {
   ClipIcon,
   CloseIcon,
   CrownIcon,
-  FocusIcon,
   MutedIcon,
   SoundIcon,
 } from "./icons";
 import { useClipThumbnail } from "./useClipThumbnail";
 import { GlassButton } from "./GlassButton";
+import { PlanButtons } from "./PlanButtons";
 
 /** `pro`: subscribe to PRO ("Assinar o PRO") · `pass`: the Single Pass for the whole recording ("Só para esta gravação") · `go`: export on the free plan · `cancel`: nothing. */
 export type FreeExportChoice = "pro" | "pass" | "go" | "cancel";
@@ -38,34 +37,16 @@ export type FreeExportKind = "save" | "share" | "unlock";
 type Props = {
   visible: boolean;
   kind: FreeExportKind;
-  /** What this clip uses that only PRO takes into the video: those items come first, marked, and the chip under the title names them. */
+  /** What this clip uses that only PRO takes into the video: those items come first, marked. */
   losses: FreeLosses;
   /** A frame of the clip for the two previews; without one they show a plain frame. */
   preview?: { path: string; atMs: number } | null;
-  /** More than one clip leaves at once (a batch): the chip says "Seus clipes…". */
-  many?: boolean;
   onChoose: (choice: FreeExportChoice) => void;
   /** The sheet is fully gone (iOS only: Android has no such event). */
   onDismissed?: () => void;
 };
 
 type Item = { key: "sound" | "focus" | "quality"; used: boolean };
-
-/** The line under the title that names what this clip has and the free video leaves out; none when it has neither. */
-function usedLine(
-  losses: FreeLosses,
-  many: boolean,
-  t: TFunction,
-): string | null {
-  const suffix = many ? "Many" : "";
-  if (losses.sound && losses.focus)
-    return t(`freeExport.usedBoth${suffix}` as "freeExport.usedBoth");
-  if (losses.sound)
-    return t(`freeExport.usedSound${suffix}` as "freeExport.usedSound");
-  if (losses.focus)
-    return t(`freeExport.usedFocus${suffix}` as "freeExport.usedFocus");
-  return null;
-}
 
 const FREE_KEY = {
   sound: "freeExport.freeSound",
@@ -102,7 +83,7 @@ function PlanCard({ pro, items, thumb, focus }: CardProps) {
         items: labels.join(", "),
       })}
     >
-      <View style={styles.thumb}>
+      <View style={[styles.thumb, !pro && styles.thumbFree]}>
         {thumb ? (
           <Image
             testID="export-preview-frame"
@@ -129,9 +110,10 @@ function PlanCard({ pro, items, thumb, focus }: CardProps) {
         {/* Every plan exports with the app mark (2026-11-23): both previews show it. */}
         <Text style={styles.mark}>Reprize</Text>
       </View>
-      <Text style={[styles.cardHead, pro && { color: colors.accent }]}>
-        {plan}
-      </Text>
+      <View style={styles.cardHeadRow}>
+        {pro ? <CrownIcon color={colors.accent} size={14} /> : null}
+        <Text style={[styles.cardHead, pro && styles.cardHeadPro]}>{plan}</Text>
+      </View>
       <View style={styles.items}>
         {items.map((i, n) => {
           // The free plan never has Modo Foco: its line is always crossed out, like a lost sound.
@@ -169,15 +151,14 @@ function PlanCard({ pro, items, thumb, focus }: CardProps) {
 
 /**
  * The full notice before a free recording leaves the app for the first time (save, share, a batch): the clip twice, as
- * the free plan and as PRO export it, a line naming what this clip has that the free video leaves out, and the ways to
- * unlock it. Later exports of the same recording go on with no notice.
+ * PRO (first, highlighted) and as the free plan export it, what this clip has that the free video leaves out first in
+ * each list, and the ways to unlock it. Later exports of the same recording go on with no notice.
  */
 export function FreeExportSheet({
   visible,
   kind,
   losses,
   preview,
-  many = false,
   onChoose,
   onDismissed,
 }: Props) {
@@ -196,7 +177,6 @@ export function FreeExportSheet({
   ];
   // What this clip uses first: that is what the player cares about.
   const items = [...all.filter((i) => i.used), ...all.filter((i) => !i.used)];
-  const used = usedLine(losses, many, t);
   const passScope = t("freeExport.passScope");
   return (
     <Modal
@@ -247,88 +227,25 @@ export function FreeExportSheet({
                     : "freeExport.titleSave",
               )}
             </Text>
-            {used !== null ? (
-              <View style={styles.chip}>
-                {losses.sound ? (
-                  <SoundIcon color={colors.accent} size={14} />
-                ) : (
-                  <FocusIcon color={colors.accent} size={14} />
-                )}
-                <Text style={styles.chipText}>{used}</Text>
-              </View>
-            ) : null}
+            {/* PRO first, on the left, and the one that stands out (2026-12-02, Victor). */}
             <View style={styles.cards}>
+              <PlanCard pro items={items} thumb={thumb} focus={losses.focus} />
               <PlanCard
                 pro={false}
                 items={items}
                 thumb={thumb}
                 focus={losses.focus}
               />
-              <PlanCard pro items={items} thumb={thumb} focus={losses.focus} />
             </View>
           </ScrollView>
 
           <View style={styles.actions}>
-            {/* The subscription leads: amber, the crown, and what it covers ("Todas as gravações · mensal ou anual"). */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("freeExport.pro")}
-              accessibilityHint={t("freeExport.proScope")}
-              onPress={() => onChoose("pro")}
-              style={({ pressed }) => [
-                styles.pro,
-                pressed && { opacity: 0.85 },
-              ]}
-            >
-              {/* Centered like the Single Pass and the link under it: the crown sits beside the title. */}
-              <View style={styles.proHead}>
-                <CrownIcon color={colors.onAccent} size={20} />
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.8}
-                  style={styles.proTitle}
-                >
-                  {t("freeExport.pro")}
-                </Text>
-              </View>
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.8}
-                style={styles.proScope}
-              >
-                {t("freeExport.proScope")}
-              </Text>
-            </Pressable>
-            {/* The Single Pass is the quiet alternative: outline only, smaller, "Só para esta gravação" against "Todas as gravações". */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("freeExport.pass")}
-              accessibilityHint={passScope}
-              onPress={() => onChoose("pass")}
-              style={({ pressed }) => [
-                styles.pass,
-                pressed && { opacity: 0.85 },
-              ]}
-            >
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.8}
-                style={styles.passText}
-              >
-                {t("freeExport.pass")}
-              </Text>
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.8}
-                style={styles.passScope}
-              >
-                {passScope}
-              </Text>
-            </Pressable>
+            {/* The subscription leads (amber, the crown); the Single Pass is the quiet outline under it. */}
+            <PlanButtons
+              pro={{ title: t("freeExport.pro"), scope: t("freeExport.proScope") }}
+              pass={{ title: t("freeExport.pass"), scope: passScope }}
+              onChoose={onChoose}
+            />
             {kind !== "unlock" ? (
               <Pressable
                 accessibilityRole="button"
@@ -389,17 +306,6 @@ const styles = StyleSheet.create({
     color: colors.text,
     marginRight: 40,
   },
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 6,
-    minHeight: 28,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    backgroundColor: "rgba(255,176,0,0.12)",
-  },
-  chipText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accent },
   cards: { flexDirection: "row", gap: 10, marginTop: 2 },
   card: {
     flex: 1,
@@ -409,7 +315,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ground,
     overflow: "hidden",
   },
-  cardPro: { borderWidth: 1.5, borderColor: colors.accent },
+  cardPro: {
+    borderWidth: 2,
+    borderColor: colors.accent,
+    backgroundColor: "rgba(255,176,0,0.08)",
+  },
   thumb: {
     aspectRatio: 16 / 10,
     alignItems: "center",
@@ -417,6 +327,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     overflow: "hidden",
   },
+  // The free preview steps back so the PRO one reads first.
+  thumbFree: { opacity: 0.6 },
   focusFrame: {
     position: "absolute",
     top: "14%",
@@ -461,9 +373,15 @@ const styles = StyleSheet.create({
     fontSize: 9,
     color: "rgba(255,255,255,0.85)",
   },
-  cardHead: {
+  cardHeadRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
     paddingHorizontal: 10,
     paddingTop: 8,
+    minHeight: 26,
+  },
+  cardHead: {
     fontFamily: fonts.bodyBold,
     fontSize: 11,
     letterSpacing: 1,
@@ -479,58 +397,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.muted,
   },
+  cardHeadPro: { fontSize: 13, color: colors.accent },
   itemTextPro: { color: colors.text },
   // Orange, the app's warning color: red (rec) only ever means "recording".
   itemUsedFree: { fontFamily: fonts.bodyBold, color: colors.warning },
   itemUsedPro: { fontFamily: fonts.bodyBold },
   actions: { gap: 8, marginTop: 14 },
-  pro: {
-    minHeight: 66,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.button,
-    backgroundColor: colors.accent,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-  },
-  proHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    maxWidth: "100%",
-  },
-  proTitle: {
-    flexShrink: 1,
-    fontFamily: fonts.bodyBold,
-    fontSize: 18,
-    color: colors.onAccent,
-  },
-  proScope: {
-    fontFamily: fonts.bodySemi,
-    fontSize: 13,
-    color: colors.onAccent,
-    opacity: 0.75,
-    marginTop: 1,
-    textAlign: "center",
-  },
-  pass: {
-    minHeight: 52,
-    borderRadius: radius.button,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  passText: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.soft },
-  passScope: {
-    fontFamily: fonts.body,
-    fontSize: 12,
-    color: colors.muted,
-    marginTop: 2,
-  },
   link: { minHeight: 44, alignItems: "center", justifyContent: "center" },
   linkText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.soft },
 });
