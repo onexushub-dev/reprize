@@ -173,8 +173,10 @@ public enum BallFraming {
                                    cropWidth: min(1.0, (9.0 / 16.0) * H / W) / zoom.zoom)
       aim = a
     }
+    // 2026-12-01: after the play, a calm end (every sport)
+    let playEnd = BallCamera.playEnd(ball: followed, grid: grid, width: W, height: H, step: step, params: sport.camera)
     let rects = n == 0 ? [] : BallCamera.rects(ball: followed, today: todayRows, width: W, height: H, zoom: zoom.zoom,
-                                               params: sport.camera, aim: aim)
+                                               params: sport.camera, aim: aim, playEnd: playEnd)
     var r = Result(rects: rects, zoom: zoom, ballFrames: path.filter { $0 != nil }.count,
                    trustedFrames: trusted.filter { $0 != nil }.count)
     if let v = sport.verdict {
@@ -205,12 +207,17 @@ public enum BallFraming {
     let todayRows = aligned(today, count: n, width: W, height: H)
     let zoom = BallZoom.zoom(ball: ball.trusted, today: todayRows, native: native.isEmpty ? [[0, 0, 1, 1]] : native,
                              width: W, height: H, params: sport.zoom, cameraBall: nil)
+    // 2026-12-01: after the play, a calm end (each camera from its own grid)
+    let ballEnd = BallCamera.playEnd(ball: ball.trusted, grid: grid, width: W, height: H, step: step,
+                                     params: sport.camera)
+    let ownEnd = BallCamera.playEnd(ball: own, grid: playersGrid ?? grid, width: W, height: H, step: step,
+                                    params: sport.camera)
     var r = Result(rects: BallTennis.rects(trusted: ball.trusted, near: near, width: W, height: H,
-                                           camera: sport.camera, keep: false, tennis: T),
+                                           camera: sport.camera, keep: false, tennis: T, playEnd: ballEnd),
                    zoom: zoom, ballFrames: ball.path.filter { $0 != nil }.count,
                    trustedFrames: ball.trusted.filter { $0 != nil }.count)
     r.players = BallTennis.rects(trusted: own, near: near, width: W, height: H, camera: sport.camera, keep: true,
-                                 tennis: T)
+                                 tennis: T, playEnd: ownEnd)
     return r
   }
 

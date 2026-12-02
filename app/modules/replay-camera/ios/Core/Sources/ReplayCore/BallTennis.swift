@@ -179,9 +179,11 @@ public enum BallTennis {
 
   /// The two cameras (`tcam.run`, app=1): the target is the ball (gaps up to the camera's bridge as a straight line,
   /// longer ones held; before the first ball, the near player), kept within the dead zone by the camera's smooth path.
-  /// `keep`: the câmera de tênis — the band also keeps the near player whole where it can.
+  /// `keep`: the câmera de tênis — the band also keeps the near player whole where it can. `playEnd`: the last row of
+  /// play (`BallCamera.playEnd`): a calm end after it.
   public static func rects(trusted tr: [BallXY?], near: [[Double]?], width W: Double, height H: Double,
-                           camera: BallCameraParams, keep: Bool, tennis T: BallTennisParams) -> [[Double]] {
+                           camera: BallCameraParams, keep: Bool, tennis T: BallTennisParams,
+                           playEnd: Int? = nil) -> [[Double]] {
     let n = tr.count
     if n == 0 { return [] }
     let w = min(1.0, (9.0 / 16.0) * H / W), h = min(1.0, (16.0 / 9.0) * W / H)
@@ -199,6 +201,6 @@ public enum BallTennis {
       }
     }
     return BallCamera.rects(ball: tr, today: today, width: W, height: H, zoom: 1, params: camera, center: nx,
-                            keep: bounds)
+                            keep: bounds, playEnd: playEnd)
   }
 }

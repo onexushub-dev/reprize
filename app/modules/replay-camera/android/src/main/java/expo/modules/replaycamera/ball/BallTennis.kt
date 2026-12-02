@@ -165,7 +165,7 @@ object BallTennis {
 
   /** The two cameras (`tcam.run`, app=1); `keep`: the câmera de tênis (the near player kept whole where it can). */
   fun rects(tr: List<BallXY?>, near: List<List<Double>?>, width: Double, height: Double, camera: BallCameraParams,
-            keep: Boolean, t: BallTennisParams): List<List<Double>> {
+            keep: Boolean, t: BallTennisParams, playEnd: Int? = null): List<List<Double>> {
     val n = tr.size
     if (n == 0) return emptyList()
     val w = min(1.0, (9.0 / 16.0) * height / width)
@@ -183,6 +183,6 @@ object BallTennis {
         if (lo <= hi) listOf(lo, hi) else null
       }
     }
-    return BallCamera.rects(tr, today, width, height, 1.0, camera, null, nx, bounds)
+    return BallCamera.rects(tr, today, width, height, 1.0, camera, null, nx, bounds, playEnd)
   }
 }

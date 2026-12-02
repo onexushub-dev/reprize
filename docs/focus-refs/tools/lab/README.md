@@ -2911,3 +2911,33 @@ per 10 s: today 88% / 2.2; candidate at today's zoom 99% / 1.7; candidate at 1.5
 `lab/tests/sg/<clip>.lazy3-final-z15.mp4` for bt-rz-1105-a, bt-rz-1105-b, basket-rp-1105-h, yt1105-volei-a,
 yt1105-voleipraia.
 
+
+## Calm end of the clip (2026-12-01) — `calm_end.py`, `calm_eval.py`
+
+Victor's example (`fim-tn-1`, a lesson clip): after the point the ball is caught and held; the path keeps it (and long
+bridges to other "balls"), and the Bola camera swings across the court in the last 3 s. Rule for every sport
+(`BallCamera.playEnd` / `calmMove…calmPull`): the play ends at the last analysed picture where the ball is one of the
+picture's own candidates there and 200 ms before, at least 0.02 of the height apart; with 1 s or more left, the camera
+holds its x for 0.5 s, then glides half of the way to the centre over 4 s (smoothstep, no dead zone).
+
+| Set | Clips | Rule fires | Camera travel in the calmed tail | Labelled tail frames with the ball seen: in crop before → after |
+|---|---|---|---|---|
+| Basketball (parity clips) | 5 | 0 | — | — |
+| Beach tennis (parity clips) | 12 | 10 | e.g. f-01 0.288 → 0.052, a-02 0.209 → 0.039 | 30 tail labels, ball never seen (out of play) |
+| Tennis (v6 + zoom, both cameras) | 27 | 8 Bola, 7 Jogadores | fim-tn-1 Bola 0.414 → 0.067 | 36 seen: 34 → 34 in crop (no loss) |
+
+Fixtures: `ball-parity-bt.json` regenerated (rects and verdict of the 10 clips the rule fires on; `playEnd` added),
+`ball-parity-tn.json` gets `fim-tn-1` and `playEnd` per camera; basketball's unchanged (it never fires there).
+
+### Only near the end, only when it jolts (2026-12-02)
+
+Victor: apply it only to the clips whose end really jerks, and only right before the end (on `bt1080-1111-ba3b574e`
+the rule froze a rally the tracker had lost 4 s before the end). Two conditions (`calm_end.calm_path`; app
+`calmLast`, `calmJoltWindow`, `calmJolt`):
+- the calm starts no earlier than 2 s before the end (`play_end` = max(last ball seen moving, n − 1 − 20));
+- the camera without the rule jolts there: its centre moves 20% of the crop's width or more within 0.5 s (`jolt`).
+  Victor chose 20% after the before/after videos (15% and 10% also tried).
+
+On 62 beach tennis clips (12 parity + 50 more, `lab/_peek_tenis/calm_more.py`) and the tennis set, 72 cameras have a
+play end; 16 get the calm end (e.g. bt-app-1110-e 72%, bt-own-a-04 58%, fim-tn-1 Bola 21%), the others keep their
+camera (ba3b574e 7%, bt-campo-1112-a 18%). Fixtures `ball-parity-bt.json` / `-tn.json` regenerated.

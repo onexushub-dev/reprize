@@ -14,9 +14,13 @@ import json, sys
 sys.path[:0] = ["tools/lab", "lab/_peek_tenis"]
 import ball_track as bt, hybrid as hb, evaluate as ev  # noqa: E402
 import tcam, gate, auto_band  # noqa: E402
+import calm_end  # noqa: E402
+
+calm_end.install()
 
 PX = dict(dp=2.0, acc_cost=1.0, fill=1.0)
-CLIPS = ["tenis-own-a-01", "tenis-own-a-04", "tenis-n2-1", "tenis-n3-3"]
+# fim-tn-1 (2026-12-01): Victor's example of the end of a clip (calm_end: the ball caught, the camera calm after it)
+CLIPS = ["tenis-own-a-01", "tenis-own-a-04", "tenis-n2-1", "tenis-n3-3", "fim-tn-1"]
 
 
 def load(c, tag):
@@ -67,10 +71,16 @@ def case(c):
         cams[name] = tr
     orig = tcam.path
     tcam.path = lambda c_, det: (cams[det], base["size"])
+    W, H = base["size"]
     try:
-        out["ball"]["x"] = [r6(v) for v in tcam.run(c, "ball", dict(mode="ball", app=1, a=0.3, b=30))["xs"]]
-        out["players"]["x"] = [r6(v) for v in tcam.run(c, "players", dict(mode="ball", app=1, a=0.3, b=30,
-                                                                          near_target=1))["xs"]]
+        for name, d, var in (("ball", zoom, dict(mode="ball", app=1, a=0.3, b=30)),
+                             ("players", base, dict(mode="ball", app=1, a=0.3, b=30, near_target=1))):
+            # calm_end (2026-12-01): after the last row of play the camera holds and glides toward the centre
+            L = calm_end.play_end(cams[name], d["frames"][:n], n, W, H, base.get("step", 2))
+            out[name]["playEnd"] = L
+            calm_end.arm(L, min(1.0, (9 / 16) * H / W))  # 2026-12-02: only when the camera jolts (calm_end.calm_path)
+            out[name]["x"] = [r6(v) for v in tcam.run(c, name, var)["xs"]]
+            calm_end.arm(None)
     finally:
         tcam.path = orig
     return out

@@ -26,6 +26,8 @@ final class BallParityTennisTests: XCTestCase {
     let track: [[Double]?]
     let trusted: [[Double]?]
     let x: [Double]
+    /// 2026-12-01: the last row of play (`calm_end.py`), nil = none
+    let playEnd: Int?
   }
 
   private func load() throws -> [Case] {
@@ -127,8 +129,12 @@ final class BallParityTennisTests: XCTestCase {
     for c in try load() {
       for (name, gg, keep) in [("ball", c.ball, false), ("players", c.players, true)] {
         let W = c.detSize[0], H = c.detSize[1]
+        let end = BallCamera.playEnd(ball: xy(gg.trusted), grid: grid(gg), width: W, height: H, step: c.step,
+                                     params: BallSport.tenis.camera)
+        XCTAssertEqual(end, gg.playEnd, "\(c.clip) \(name) play end")
         let rects = BallTennis.rects(trusted: xy(gg.trusted), near: c.near, width: W, height: H,
-                                     camera: BallSport.tenis.camera, keep: keep, tennis: BallTennisParams())
+                                     camera: BallSport.tenis.camera, keep: keep, tennis: BallTennisParams(),
+                                     playEnd: end)
         XCTAssertEqual(rects.count, gg.x.count, "\(c.clip) \(name)")
         var worst = 0.0
         for (r, e) in zip(rects, gg.x) { worst = max(worst, abs(r[0] + r[2] / 2 - e)) }
@@ -165,5 +171,72 @@ final class BallParityTennisTests: XCTestCase {
                                     rules: BallSport.tenis.rules)
     XCTAssertNotNil(f["players"])
     XCTAssertNil(f["verdict"])
+  }
+}
+
+/// The end of the clip (2026-12-01, every sport, `calm_end.py`): after the last row of play the camera holds, then
+/// glides toward the centre.
+final class BallCalmEndTests: XCTestCase {
+  private func ball(_ x: Double, _ y: Double) -> BallCandidate { BallCandidate(cx: x, cy: y, width: 0.005, height: 0.009, score: 0.8) }
+
+  func testThePlayEndsAtTheLastBallSeenMoving() {
+    // 40 rows at 5 fps: a ball moving to row 20, not seen at 22, then a ball held still (rows 24-30), nothing after
+    var grid = [[BallCandidate]?](repeating: nil, count: 40)
+    var tr = [BallXY?](repeating: nil, count: 40)
+    for k in stride(from: 0, to: 40, by: 2) {
+      grid[k] = []
+      if k <= 20 { grid[k] = [ball(0.2 + 0.02 * Double(k), 0.5)]; tr[k] = BallXY(x: 0.2 + 0.02 * Double(k), y: 0.5) }
+      else if k >= 24 && k <= 30 { grid[k] = [ball(0.7, 0.3)]; tr[k] = BallXY(x: 0.7, y: 0.3) }
+    }
+    let P = BallCameraParams()
+    XCTAssertEqual(BallCamera.playEnd(ball: tr, grid: grid, width: 1920, height: 1080, step: 2, params: P), 20)
+    // a bridged point (not one of the picture's candidates) is not seen
+    tr[22] = BallXY(x: 0.65, y: 0.32)
+    XCTAssertEqual(BallCamera.playEnd(ball: tr, grid: grid, width: 1920, height: 1080, step: 2, params: P), 20)
+    // the play up to the end: nothing to calm
+    XCTAssertNil(BallCamera.playEnd(ball: Array(tr[0..<25]), grid: Array(grid[0..<25]), width: 1920, height: 1080,
+                                    step: 2, params: P))
+  }
+
+  func testAfterThePlayTheCameraHoldsThenGlidesToTheCentre() {
+    let n = 80
+    var tr = [BallXY?](repeating: nil, count: n)
+    for k in 0...20 { tr[k] = BallXY(x: 0.2, y: 0.5) }
+    for k in 30..<n { tr[k] = BallXY(x: 0.85, y: 0.3) } // a ball held far away after the point
+    let today = [[Double]](repeating: [0.35, 0, 0.3164, 1], count: n)
+    let calm = BallCamera.rects(ball: tr, today: today, width: 1920, height: 1080, zoom: 1,
+                                params: .beachTennis, playEnd: 20)
+    let free = BallCamera.rects(ball: tr, today: today, width: 1920, height: 1080, zoom: 1, params: .beachTennis)
+    let cx = { (r: [[Double]]) in r.map { $0[0] + $0[2] / 2 } }
+    // without the rule the camera goes to the held ball; with it, it ends between the last play and the centre
+    XCTAssertGreaterThan(cx(free).last!, 0.75)
+    XCTAssertEqual(cx(calm).last!, 0.2 + 0.5 * 0.3, accuracy: 0.02)
+    var travel = 0.0
+    for k in 21..<n { travel += abs(cx(calm)[k] - cx(calm)[k - 1]) }
+    XCTAssertLessThan(travel, 0.2)
+  }
+
+  func testTheCalmStartsAtMostTwoSecondsBeforeTheEnd() {
+    // 80 rows: the ball seen moving up to row 20, then nothing; the calm may start only at row 59 (2 s before the end)
+    var grid = [[BallCandidate]?](repeating: nil, count: 80)
+    var tr = [BallXY?](repeating: nil, count: 80)
+    for k in stride(from: 0, through: 20, by: 2) {
+      grid[k] = [ball(0.2 + 0.02 * Double(k), 0.5)]
+      tr[k] = BallXY(x: 0.2 + 0.02 * Double(k), y: 0.5)
+    }
+    XCTAssertEqual(BallCamera.playEnd(ball: tr, grid: grid, width: 1920, height: 1080, step: 2,
+                                      params: BallCameraParams()), 59)
+  }
+
+  func testAnEndWithoutAJoltIsLeftAsItIs() {
+    // the camera already still after the play (the last ball held where it was): no jolt, the path is not changed
+    let n = 80
+    var tr = [BallXY?](repeating: nil, count: n)
+    for k in 0...20 { tr[k] = BallXY(x: 0.2, y: 0.5) }
+    let today = [[Double]](repeating: [0.35, 0, 0.3164, 1], count: n)
+    let calm = BallCamera.rects(ball: tr, today: today, width: 1920, height: 1080, zoom: 1,
+                                params: .beachTennis, playEnd: 20)
+    let free = BallCamera.rects(ball: tr, today: today, width: 1920, height: 1080, zoom: 1, params: .beachTennis)
+    XCTAssertEqual(calm, free)
   }
 }

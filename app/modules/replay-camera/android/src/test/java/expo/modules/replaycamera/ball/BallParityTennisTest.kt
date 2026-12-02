@@ -107,7 +107,10 @@ class BallParityTennisTest {
       val what = "${c.getString("clip")} $name"
       val d = det(c)
       val tr = optRows(gg.getJSONArray("trusted")).map { p -> p?.let { BallXY(it[0], it[1]) } }
-      val rects = BallTennis.rects(tr, near(c), d[0], d[1], BallSport.tenis.camera, keep, BallTennisParams())
+      // 2026-12-01: the calm end after the last row of play
+      val end = BallCamera.playEnd(tr, grid(gg), d[0], d[1], c.getInt("step"), BallSport.tenis.camera)
+      assertEquals("$what play end", if (gg.isNull("playEnd")) null else gg.getInt("playEnd"), end)
+      val rects = BallTennis.rects(tr, near(c), d[0], d[1], BallSport.tenis.camera, keep, BallTennisParams(), end)
       val want = gg.getJSONArray("x").doubles()
       assertEquals(what, want.size, rects.size)
       var worst = 0.0
@@ -144,5 +147,57 @@ class BallParityTennisTest {
     val f = BallFraming.framingJSON(r, 0.0, d[0], d[1], BallSport.tenis.rules)
     assertTrue(f.has("players"))
     assertFalse(f.has("verdict"))
+  }
+}
+
+/** The end of the clip (2026-12-01, every sport; `BallCalmEndTests` in Swift). */
+class BallCalmEndTest {
+  private fun ball(x: Double, y: Double) = BallCandidate(x, y, 0.005, 0.009, 0.8)
+
+  @Test fun thePlayEndsAtTheLastBallSeenMoving() {
+    val grid = MutableList<List<BallCandidate>?>(40) { null }
+    val tr = MutableList<BallXY?>(40) { null }
+    for (k in 0 until 40 step 2) {
+      grid[k] = emptyList()
+      if (k <= 20) { grid[k] = listOf(ball(0.2 + 0.02 * k, 0.5)); tr[k] = BallXY(0.2 + 0.02 * k, 0.5) }
+      else if (k in 24..30) { grid[k] = listOf(ball(0.7, 0.3)); tr[k] = BallXY(0.7, 0.3) }
+    }
+    val p = BallCameraParams()
+    assertEquals(20, BallCamera.playEnd(tr, grid, 1920.0, 1080.0, 2, p))
+    tr[22] = BallXY(0.65, 0.32)
+    assertEquals(20, BallCamera.playEnd(tr, grid, 1920.0, 1080.0, 2, p))
+    assertEquals(null, BallCamera.playEnd(tr.subList(0, 25), grid.subList(0, 25), 1920.0, 1080.0, 2, p))
+  }
+
+  @Test fun afterThePlayTheCameraHoldsThenGlidesToTheCentre() {
+    val n = 80
+    val tr = MutableList<BallXY?>(n) { null }
+    for (k in 0..20) tr[k] = BallXY(0.2, 0.5)
+    for (k in 30 until n) tr[k] = BallXY(0.85, 0.3)
+    val today = List(n) { listOf(0.35, 0.0, 0.3164, 1.0) }
+    val calm = BallCamera.rects(tr, today, 1920.0, 1080.0, 1.0, BallCameraParams.beachTennis, playEnd = 20).map { it[0] + it[2] / 2 }
+    val free = BallCamera.rects(tr, today, 1920.0, 1080.0, 1.0, BallCameraParams.beachTennis).map { it[0] + it[2] / 2 }
+    assertTrue(free.last() > 0.75)
+    assertEquals(0.2 + 0.5 * 0.3, calm.last(), 0.02)
+    var travel = 0.0
+    for (k in 21 until n) travel += abs(calm[k] - calm[k - 1])
+    assertTrue("travel $travel", travel < 0.2)
+  }
+
+  @Test fun theCalmStartsAtMostTwoSecondsBeforeTheEnd() {
+    val grid = MutableList<List<BallCandidate>?>(80) { null }
+    val tr = MutableList<BallXY?>(80) { null }
+    for (k in 0..20 step 2) { grid[k] = listOf(ball(0.2 + 0.02 * k, 0.5)); tr[k] = BallXY(0.2 + 0.02 * k, 0.5) }
+    assertEquals(59, BallCamera.playEnd(tr, grid, 1920.0, 1080.0, 2, BallCameraParams()))
+  }
+
+  @Test fun anEndWithoutAJoltIsLeftAsItIs() {
+    val n = 80
+    val tr = MutableList<BallXY?>(n) { null }
+    for (k in 0..20) tr[k] = BallXY(0.2, 0.5)
+    val today = List(n) { listOf(0.35, 0.0, 0.3164, 1.0) }
+    val calm = BallCamera.rects(tr, today, 1920.0, 1080.0, 1.0, BallCameraParams.beachTennis, playEnd = 20)
+    val free = BallCamera.rects(tr, today, 1920.0, 1080.0, 1.0, BallCameraParams.beachTennis)
+    assertEquals(free, calm)
   }
 }

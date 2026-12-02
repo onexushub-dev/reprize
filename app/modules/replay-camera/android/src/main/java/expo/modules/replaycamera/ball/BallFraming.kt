@@ -205,7 +205,10 @@ object BallFraming {
       a = BallPlayers.nearFallback(a, main, f.nearGap, crop)
       aim = a
     }
-    val rects = if (n == 0) emptyList() else BallCamera.rects(followed, todayRows, w, h, zoom.zoom, sport.camera, aim)
+    // 2026-12-01: after the play, a calm end (every sport)
+    val playEnd = BallCamera.playEnd(followed, grid, w, h, step, sport.camera)
+    val rects = if (n == 0) emptyList() else BallCamera.rects(followed, todayRows, w, h, zoom.zoom, sport.camera, aim,
+      playEnd = playEnd)
     var verdict: BallVerdict? = null
     val v = sport.verdict
     if (v != null) {
@@ -227,8 +230,12 @@ object BallFraming {
     val todayRows = aligned(today, n, w, h)
     val zoom = BallZoom.zoom(ball.second, todayRows, if (native.isEmpty()) listOf(listOf(0.0, 0.0, 1.0, 1.0)) else native, w, h,
       sport.zoom)
-    return Result(BallTennis.rects(ball.second, near, w, h, sport.camera, false, t), zoom, ball.first.count { it != null },
-      ball.second.count { it != null }, null, BallTennis.rects(own, near, w, h, sport.camera, true, t))
+    // 2026-12-01: after the play, a calm end (each camera from its own grid)
+    val ballEnd = BallCamera.playEnd(ball.second, grid, w, h, step, sport.camera)
+    val ownEnd = BallCamera.playEnd(own, playersGrid ?: grid, w, h, step, sport.camera)
+    return Result(BallTennis.rects(ball.second, near, w, h, sport.camera, false, t, ballEnd), zoom,
+      ball.first.count { it != null }, ball.second.count { it != null }, null,
+      BallTennis.rects(own, near, w, h, sport.camera, true, t, ownEnd))
   }
 
   internal fun aligned(rows: List<List<Double>>, n: Int, width: Double, height: Double): List<List<Double>> {
