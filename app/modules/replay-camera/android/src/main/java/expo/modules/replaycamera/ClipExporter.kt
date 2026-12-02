@@ -6,6 +6,7 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.net.Uri
+import android.util.Log
 import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.Effect
@@ -144,12 +145,16 @@ object ClipExporter {
 
           override fun onError(composition: Composition, result: ExportResult, exception: ExportException) {
             out.delete() // never leave a partial file behind
+            // On the phone's log only (never sent): the codec and format behind a failed export, for a test phone.
+            Log.w("ClipExporter", "export failed: ${exception.errorCodeName} ${o.width}x${o.height} speed=${o.speed} " +
+              "muted=${o.muted} focus=${o.focus != null} crop=${o.crop != null} overlay=${o.overlayPngPath != null}", exception)
             onError(exception)
           }
         })
         .build()
       runCatching { transformer.start(edited, out.path) }.onFailure {
         out.delete()
+        Log.w("ClipExporter", "export did not start", it)
         onError(it)
       }
     }
