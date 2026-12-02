@@ -133,9 +133,8 @@ test('the last story explains the camera and asking for it ends the onboarding',
   await fireEvent.press(screen.getByText('Pular'));
   expect(screen.getByText('A seguir, o Reprize pede acesso à câmera.')).toBeTruthy();
   // The PRO card for sending the whole recording by link, with no button of its own.
-  expect(screen.getByText('Link da gravação')).toBeTruthy();
+  expect(screen.getByText('Gravação compartilhada')).toBeTruthy();
   expect(screen.getByText('Todos os clipes, para quem quiser.')).toBeTruthy();
-  expect(screen.queryByText('Enviar link')).toBeNull();
   expect(screen.queryByText(/reprizeapp\.com/)).toBeNull();
   await act(async () => fireEvent.press(screen.getByText('Continuar')));
   expect(repo.setPrefs).toHaveBeenCalledWith({ onboardingDone: true });

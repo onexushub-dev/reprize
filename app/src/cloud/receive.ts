@@ -142,10 +142,10 @@ export const receiveQueue = createReceiveQueue({
     return () => clearTimeout(timer);
   },
   log: diag,
-  downloaded: (session) => {
+  saved: (session) => {
     const received = session.received;
     if (received === undefined) return;
-    track('share_downloaded', { clips: countBucket(received.total), duration: durationBucket(Date.now() - received.receivedAt) });
+    track('share_clip_saved', { clips: countBucket(received.total), duration: durationBucket(Date.now() - received.receivedAt) });
   },
 });
 
@@ -165,8 +165,9 @@ export type ReceiveResult =
 
 /**
  * A link opened in the app (sharing design §3.2): the received recording is made the first time (or found again) and
- * its clips start downloading. A group link makes one received recording per recording in it, none downloading until
- * the person chooses (multi-recording share design §5.4). Answers where to go.
+ * its clips are listed to watch online (2026-12-01: only their stills and framing files come down; a clip's video only
+ * when it is saved or sent). A group link makes one received recording per recording in it, listed the same way.
+ * Answers where to go.
  */
 export async function receiveShare(code: string): Promise<ReceiveResult> {
   const opened = await openShare(code);
@@ -202,7 +203,7 @@ export async function receiveShare(code: string): Promise<ReceiveResult> {
 
 /**
  * Each recording of a group link becomes a received recording of its own (made once, found again after), listed in the
- * link's order (the first on top). They download nothing but their clips' stills until the person taps Baixar.
+ * link's order (the first on top), each listed to watch online.
  */
 function receiveGroup(code: string, opened: GroupOpened): ReceiveResult {
   const count = opened.recordings.length;
@@ -231,7 +232,6 @@ function receiveGroup(code: string, opened: GroupOpened): ReceiveResult {
           total: recording.total,
           recordedMs: typeof recording.recordedMs === 'number' ? recording.recordedMs : undefined,
           groupId: opened.shareId,
-          download: 'waiting',
           bytes: recording.bytes,
         },
       });
@@ -244,16 +244,12 @@ function receiveGroup(code: string, opened: GroupOpened): ReceiveResult {
   return { ok: true, kind: 'group', count, from };
 }
 
-/** Baixar on a received recording (and Continuar after Pausar). */
-export function startDownload(sessionId: string): void {
-  const session = repo.getSession(sessionId);
-  const received = session ? session.received : undefined;
-  if (received !== undefined && received.groupId !== undefined && received.download === 'waiting') {
-    const group = repo.receivedSessions().filter((s) => s.received !== undefined && s.received.groupId === received.groupId);
-    const position = [...group].sort((a, b) => b.startedAt - a.startedAt).findIndex((s) => s.id === sessionId) + 1;
-    track('share_group_download', { position, recordings: recordingsBucket(group.length) });
-  }
-  receiveQueue.setDownload(sessionId, 'on');
+/**
+ * Salvar or Enviar on a received clip still in the cloud (2026-12-01): its video comes down to the phone first.
+ * Resolves true once it is there (at once for a clip already on the phone).
+ */
+export function saveReceivedClip(clipId: string): Promise<boolean> {
+  return receiveQueue.save(clipId);
 }
 
 /** Starts what is missing at launch and on every return to the front. Returns the cleanup. */
@@ -280,13 +276,11 @@ export function startReceiveQueue(): () => void {
 const NONE: ReceiveProgress = {
   done: 0,
   total: 0,
-  downloading: false,
+  saved: 0,
   paused: false,
   state: 'active',
   slots: [],
   running: [],
-  download: 'on',
-  bytes: 0,
   thumbs: {},
 };
 const snapshots = new Map<string, { version: number; value: ReceiveProgress }>();
@@ -301,7 +295,7 @@ function snapshot(sessionId: string | undefined): ReceiveProgress {
   return value;
 }
 
-/** A received recording's download progress, kept up to date. */
+/** Where a received recording is (clips listed, saved, being saved), kept up to date. */
 export function useReceiveProgress(sessionId: string | undefined): ReceiveProgress {
   return useSyncExternalStore(receiveQueue.subscribe, () => snapshot(sessionId));
 }

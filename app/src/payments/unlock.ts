@@ -38,9 +38,10 @@ export async function unlockRecording(
   t: TFunction,
   source: PaywallSource = "export_limit",
 ): Promise<boolean> {
-  // The Single Pass never applies to a received recording (sharing §2.10): Pro or a courtesy covers it.
+  // A received recording takes a Pass too since 2026-12-01 (Victor: after the courtesy, Pro or one Pass for the whole
+  // received recording); it is kept on the received recording, never made a paid recording of one's own.
   const session = repo.getSession(sessionId);
-  if (session !== undefined && session.received !== undefined) return false;
+  const received = session !== undefined && session.received !== undefined;
   let option = payments.unlockOption();
   let boughtHere = false;
   if (option.kind === "none") {
@@ -56,11 +57,13 @@ export async function unlockRecording(
       if (!(await askUsePass(t))) return false;
       track("pass_used");
     }
+    if (received) return repo.setReceivedPass(sessionId, option.passTransactionId);
     return (
       repo.upgradeSession(sessionId, {
         passTransactionId: option.passTransactionId,
       }) !== undefined
     );
   }
+  if (received) return true; // Pro covers every received recording while it lasts
   return repo.upgradeSession(sessionId, {}) !== undefined;
 }

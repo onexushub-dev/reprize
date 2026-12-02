@@ -19,6 +19,7 @@ import { readEdit, turnedSize } from './editing';
 import { createExportTracker, type ExportTracker } from './exportTracker';
 import { labelledPaths } from './labelledFile';
 import { useOverlayCapturer } from './OverlayCapturer';
+import { saveReceivedClip } from '../cloud/receive';
 
 /** What the recording screen shows when a batch ends (or could not start). */
 export type BatchCard = {
@@ -105,6 +106,9 @@ export function useBatchActions(o: { plan: Plan; tier?: ExportTier; labelOf: (cl
     if (tracker.current !== undefined) tracker.current.reset();
     setJob({ kind, stage: 'preparing', step: { done: 0, total: clips.length } });
     try {
+      // Received clips still in the cloud come down first (2026-12-01); one that cannot is reported as missing.
+      const inCloud = clips.filter((c) => c.remote !== undefined);
+      if (inCloud.length > 0) await Promise.all(inCloud.map((c) => saveReceivedClip(c.id)));
       return await runBatch({
         clips,
         plan: o.tier !== undefined ? o.tier : o.plan,

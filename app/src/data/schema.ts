@@ -62,7 +62,7 @@ export type SessionReceived = {
    * recording's own; `open-share` is called with both.
    */
   groupId?: string;
-  /** What the person chose (§5.4); absent: `on`, as every link opened before the choice existed. */
+  /** What the person chose (§5.4) before received clips were watched online (2026-12-01); no longer read. */
   download?: ReceivedDownload;
   /** The size of all its clips (bytes), as the group link listed it. */
   bytes?: number;
@@ -71,13 +71,18 @@ export type SessionReceived = {
    * kept, so nothing asks again and an empty recording can leave the phone.
    */
   ended?: ReceivedEnd;
+  /**
+   * The Single Pass (its transaction id) that unlocked this received recording after the courtesy was used
+   * (2026-12-01, Victor: one Pass unlocks the whole received recording). Leaves as a courtesy does: Full HD, the mark.
+   */
+  pass?: string;
 };
 
 export type ReceivedEnd = 'off' | 'expired' | 'removed';
 
 /**
- * Whether a received recording downloads: `on`; `waiting` (a group's recording until Baixar, or after Cancelar);
- * `paused` (Pausar, until Continuar).
+ * Whether a received recording downloaded (until 2026-12-01): `on`; `waiting` (a group's recording until Baixar, or
+ * after Cancelar); `paused` (Pausar, until Continuar). Ignored since received clips are watched online.
  */
 export type ReceivedDownload = 'on' | 'waiting' | 'paused';
 
@@ -229,6 +234,13 @@ export type Clip = {
   name?: string;
   /** On a received recording: the clip's place in the share it came from (sharing design §5.5). */
   sharePosition?: number;
+  /**
+   * A received clip still in the cloud (2026-12-01, received clips watched online): the player streams `url` and
+   * `path` is where its video goes when the person saves or sends it. Absent once the video is on the phone. Its still
+   * and framing files are on the phone from the start; it leaves the recording when the link is over. `here`: its video
+   * came down only so this phone could analyse Modo Foco (2026-12-01): still not saved, it leaves with the link too.
+   */
+  remote?: { url: string; here?: boolean };
   /**
    * On a received clip: what the sender's edit fixed (2026-11-22, `cloud/shareCut.ts`). `sound`: the file has no sound,
    * so it cannot be turned on. The cut is fixed by the file itself (nothing outside it was sent).

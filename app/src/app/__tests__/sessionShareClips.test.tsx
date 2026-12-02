@@ -124,7 +124,7 @@ afterEach(() => closeDialog());
 test('picked clips: the link button asks first, then opens the share sheet with those clips', async () => {
   repo.getSession.mockReturnValue(ended);
   await pickTwo();
-  await fireEvent.press(screen.getByRole('button', { name: 'Compartilhar 2 clipes por link' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Compartilhar 2 clipes' }));
   expect(router.push).not.toHaveBeenCalled();
   const dialog = currentDialog()!;
   expect(dialog.title).toBe('Compartilhar 2 clipes dessa gravação?');
@@ -135,11 +135,11 @@ test('picked clips: the link button asks first, then opens the share sheet with 
   expect(router.push).toHaveBeenCalledWith('/share/s1?clips=c1,c2');
 });
 
-test('a recording with a live link: the notice, and Ver link opens that link', async () => {
+test('a recording with a live link: the notice, and Ver compartilhamento opens that link', async () => {
   const shared = { shareId: 'sh', url: 'u', createdAt: 0, expiresAt: Date.now() + 5 * 3_600_000, clips: 3, state: 'active' };
   repo.getSession.mockReturnValue({ ...ended, shared });
   await pickTwo();
-  await fireEvent.press(screen.getByRole('button', { name: 'Compartilhar 2 clipes por link' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Compartilhar 2 clipes' }));
   const dialog = currentDialog()!;
   expect(dialog.title).toBe('Esta gravação já tem um compartilhamento ativo');
   await act(async () => {

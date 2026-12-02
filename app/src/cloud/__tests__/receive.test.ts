@@ -1,5 +1,5 @@
 import type { Session, SessionReceived } from '../../data/schema';
-import { receiveShare, startDownload } from '../receive';
+import { receiveShare } from '../receive';
 
 jest.mock('@supabase/supabase-js', () => ({ FunctionsHttpError: class FunctionsHttpError extends Error {} }));
 const mockInvoke = jest.fn();
@@ -84,7 +84,6 @@ test('a group link makes one received recording per recording, none downloading,
     total: 4,
     recordedMs: 600_000,
     groupId: 'g1',
-    download: 'waiting',
     bytes: 200_000_000,
   });
   expect(track).toHaveBeenCalledWith('share_received', { clips: '6-20', new_user: true, recordings: '2-3' });
@@ -96,14 +95,6 @@ test('opened again, the same recordings are found, not made twice', async () => 
   await receiveShare('abc');
   expect(repo.startReceivedSession).toHaveBeenCalledTimes(2);
   expect(track.mock.calls.filter((c: string[]) => c[0] === 'share_received')).toHaveLength(1);
-});
-
-test("Baixar on a group's recording says which place of the link was chosen", async () => {
-  mockInvoke.mockResolvedValue({ data: GROUP, error: null });
-  await receiveShare('abc');
-  startDownload('s2');
-  expect(track).toHaveBeenCalledWith('share_group_download', { position: 2, recordings: '2-3' });
-  expect(repo.setReceivedDownload).toHaveBeenCalledWith('s2', 'on');
 });
 
 test("each recording takes the sender's sport, so Jogadores and Bola work on it as on one's own (2026-11-22)", async () => {

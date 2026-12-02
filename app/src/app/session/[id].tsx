@@ -13,7 +13,6 @@ import {
   Alert,
   FlatList,
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -39,7 +38,6 @@ import {
   ClockIcon,
   DiskIcon,
   CloseIcon,
-  DownloadIcon,
   FilmIcon,
   MoreIcon,
 } from "../../components/icons";
@@ -243,7 +241,6 @@ export default function SessionSummary() {
             clips.length > 0
               ? { path: clips[0].path, atMs: clips[0].trim.startMs }
               : undefined,
-          many: clips.length > 1,
         },
       );
       if (!proceed) return;
@@ -356,8 +353,6 @@ export default function SessionSummary() {
     }
     if (!hadClips.current || !session) return;
     hadClips.current = false;
-    // Cancelar on a received recording took its clips off the phone: the recording stays, ready to download again.
-    if (session.received && session.received.download === "waiting") return;
     repo.deleteSession(id).forEach((path) => removeFile(path));
     if (state.sessionId === id) reset();
     leaveToGames();
@@ -374,23 +369,22 @@ export default function SessionSummary() {
 
   const { width: screenWidth } = useWindowDimensions();
   const tileWidth = Math.floor((screenWidth - 4) / 3);
-  // A received recording: the clips still on their way take their place in the grid.
+  // A received recording: the clips the sender is still uploading take their place in the grid.
   const receive = useReceiveProgress(
     session && session.received ? id : undefined,
   );
   type Tile =
     | { kind: "clip"; key: string; clip: Clip; number: number }
-    | { kind: "pending"; key: string; number: number; downloading: boolean; thumb?: string };
+    | { kind: "pending"; key: string; number: number; thumb?: string };
   const ownTiles = (): Tile[] =>
     clips.map((clip, index) => ({ kind: "clip", key: clip.id, clip, number: clipNumber(clip, index) }));
   /**
    * A received recording keeps one place per clip of the share, in the sender's order, keyed by that place
-   * (2026-11-21): a clip that arrives fills its own place, so nothing moves or blinks while the others download, and
+   * (2026-11-21): a clip that arrives fills its own place, so nothing moves or blinks while the others arrive, and
    * the places still waiting show their real numbers.
    */
   const receivedTiles = (): Tile[] => {
     const slots = receive.slots || [];
-    const running = receive.running || [];
     const byPosition = new Map<number, Clip>();
     for (const clip of clips) if (clip.sharePosition !== undefined) byPosition.set(clip.sharePosition, clip);
     const places =
@@ -407,7 +401,6 @@ export default function SessionSummary() {
         kind: "pending",
         key: `slot-${place.position}`,
         number: place.number,
-        downloading: !receive.paused && running.includes(place.position),
         thumb: receive.thumbs === undefined ? undefined : receive.thumbs[place.position],
       };
     });
@@ -648,7 +641,6 @@ export default function SessionSummary() {
                     clips.length > 0
                       ? { path: clips[0].path, atMs: clips[0].trim.startMs }
                       : undefined,
-                  many: clips.length > 1,
                 },
               )
             }
@@ -686,9 +678,7 @@ export default function SessionSummary() {
             <PendingClipTile
               number={item.number}
               width={tileWidth}
-              downloading={item.downloading}
               thumb={item.thumb}
-              idle={receive.download !== "on"}
             />
           ) : (
             <ClipCard
@@ -733,16 +723,6 @@ export default function SessionSummary() {
             onDelete={confirmDeleteClips}
           />
         </SafeAreaView>
-      ) : received && clips.length > 0 ? (
-        // Compartilhar left the clips for the "…" menu (2026-11-22); a received recording keeps Salvar clipes here.
-        <SafeAreaView edges={["bottom"]} style={styles.floating} pointerEvents="box-none">
-          <Capsule
-            label={t("summary.saveAll")}
-            icon={<DownloadIcon size={19} color={colors.onAccent} />}
-            disabled={working}
-            onPress={() => void exportAfterNotice("save", clips, batch.save)}
-          />
-        </SafeAreaView>
       ) : null}
       {freeGate.sheet}
       {courtesyGate.sheet}
@@ -761,39 +741,6 @@ export default function SessionSummary() {
         <BatchResultCard card={batch.card} onClose={batch.closeCard} />
       ) : null}
     </SafeAreaView>
-  );
-}
-
-/** The screen's one action, floating over the clips (Compartilhar, or Salvar clipes on a received recording). */
-function Capsule({
-  label,
-  icon,
-  onPress,
-  hint,
-  disabled = false,
-}: {
-  label: string;
-  icon: ReactNode;
-  onPress: () => void;
-  hint?: string;
-  disabled?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={hint}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.capsule,
-        (pressed || disabled) && { opacity: disabled ? 0.5 : 0.85 },
-      ]}
-    >
-      {icon}
-      <Text style={styles.capsuleText}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -881,30 +828,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  // Where every screen's bottom button sits (Gravações' "Nova gravação", 2026-11-21).
-  floating: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: "center",
-    paddingBottom: footer.bottom,
-  },
-  capsule: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    height: 52,
-    paddingHorizontal: 26,
-    borderRadius: 26,
-    backgroundColor: colors.accent,
-    shadowColor: "#000",
-    shadowOpacity: 0.5,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
-  },
-  capsuleText: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.onAccent },
   // As tall as the numbers' row it takes the place of, "Todos" centred in it: the list does not move (2026-11-22).
   pickBar: {
     flexDirection: "row",

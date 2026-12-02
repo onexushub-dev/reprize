@@ -112,6 +112,6 @@ test('Encerrar compartilhamento turns off the whole link', async () => {
   const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
   await act(async () => buttons.find((b) => b.text === 'Encerrar')!.onPress!());
   expect(groups.turnOffGroupShare).toHaveBeenCalledWith('g1');
-  expect(screen.getByText('Compartilhamento encerrado. Quem ainda não abriu não consegue mais abrir.')).toBeTruthy();
+  expect(screen.getByText('Compartilhamento encerrado. Quem recebeu fica só com os clipes que já salvou.')).toBeTruthy();
   alert.mockRestore();
 });

@@ -48,7 +48,11 @@ export function GameCard({
   const waiting = firstClip === undefined && session.received !== undefined;
   const previewPath =
     firstClip !== undefined ? firstClip.path : session.received !== undefined ? receivedVideoPath(session.received.shareId, 1) : '';
-  const thumb = useClipThumbnail(previewPath, firstClip !== undefined ? firstClip.trim.startMs : 0);
+  const thumb = useClipThumbnail(
+    previewPath,
+    firstClip !== undefined ? firstClip.trim.startMs : 0,
+    firstClip !== undefined ? firstClip.remote !== undefined : session.received !== undefined,
+  );
   const { t, locale } = useT();
   const label = sessionLabel(session, undefined, locale);
   // A received recording was not recorded on this phone: its time comes with the link (2026-11-20); older links have none.

@@ -56,7 +56,7 @@ test('on success it says so and goes to the remote', async () => {
 test('each failure says what happened', async () => {
   await render(<Pair />);
   await emit({ phase: 'failed', reason: 'expired' });
-  expect(screen.getByText('Código vencido. Peça um novo no celular da câmera.')).toBeTruthy();
+  expect(screen.getByText('Código expirado. Peça um novo no celular da câmera.')).toBeTruthy();
   await emit({ phase: 'failed', reason: 'locked' });
   expect(screen.getByText('Muitas tentativas. Gere um novo código.')).toBeTruthy();
   await emit({ phase: 'failed', reason: 'notFound' });

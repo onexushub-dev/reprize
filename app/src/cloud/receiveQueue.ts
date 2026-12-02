@@ -1,5 +1,5 @@
 import type { DownloadEntry, DownloadItem } from '../../modules/replay-camera/src/ReplayCamera.types';
-import type { Clip, ReceivedDownload, ReceivedEnd, Session } from '../data/schema';
+import type { Clip, ReceivedEnd, Session } from '../data/schema';
 import { thumbnailPath } from '../data/thumbnailPath';
 import { type OpenedClip, receivedClip } from './receivedClip';
 
@@ -45,9 +45,12 @@ export type ReceiveDeps = {
   repo: {
     receivedSessions(): Session[];
     getSession(id: string): Session | undefined;
+    /** Every clip of the recording, the ones still in the cloud (`remote`) included. */
     listClips(sessionId: string): Clip[];
+    getClip(id: string): Clip | undefined;
     addReceivedClip(input: Omit<Clip, 'id'>): Clip;
-    setReceivedDownload(id: string, download: ReceivedDownload): void;
+    /** `remote: undefined` makes the clip one of the phone's (its video arrived). */
+    updateClip(id: string, patch: { remote?: Clip['remote'] }): void;
     setReceivedEnded(id: string, ended: ReceivedEnd): void;
     deleteClip(id: string): void;
     /** Returns the files of its clips, for `removeFile`. */
@@ -65,78 +68,77 @@ export type ReceiveDeps = {
     remove(ids: string[]): void;
   };
   /**
-   * The clips' edit data as `open-share` gave it, kept on the phone: a clip whose files arrived while the app was
-   * closed becomes a clip of the recording at the next launch, even without a network.
+   * The clips' edit data as `open-share` gave it, kept on the phone: a clip whose framing files arrived while the app
+   * was closed joins the recording at the next launch, even without a network.
    */
   meta: { get(shareId: string): OpenedClip[] | undefined; set(shareId: string, clips: OpenedClip[]): void; forget?(shareId: string): void };
   /** Where a received clip and its framing files live on the phone (its still: `thumbnailPath` of the video). */
   paths(shareId: string, position: number): { video: string; focus: string; ball: string };
   /** Whether a file is on the phone (a clip's still already downloaded). */
   exists?: (path: string) => boolean;
-  /** Deletes a file of a clip taken off the phone (Cancelar). */
+  /** Deletes a file of a clip taken off the phone. */
   removeFile?: (path: string) => void;
-  /** Deletes everything kept on the phone for a received recording (its folder: stills, files of a stopped download). */
+  /** Deletes everything kept on the phone for a received recording (its folder: stills, framing files). */
   removeShareFiles?: (shareId: string) => void;
   now(): number;
   /** Runs `fn` again after `ms` (a share whose sender is still uploading). Returns a cancel. */
   later(fn: () => void, ms: number): () => void;
   log(text: string): void;
-  /** Every clip of this received recording is on the phone now (once). */
-  downloaded?: (session: Session) => void;
+  /** A clip's video arrived on the phone after Salvar or Enviar (once per clip). */
+  saved?: (session: Session, clip: Clip) => void;
 };
 
 /**
- * How far a received recording is: clips on the phone of those the sender shared. `paused`: a recording is on (or
- * the phone is critically hot), and nothing downloads until it ends (decision 16).
+ * Where a received recording is (2026-12-01, received clips watched online): every clip the sender's upload
+ * confirmed is a clip of the recording at once, played from the cloud (`remote`); only the clips the person saves or
+ * sends come down to the phone. `paused`: a recording is on (or the phone is critically hot), and a clip being saved
+ * waits until it ends (decision 16).
  */
 export type ReceiveProgress = {
+  /** Clips of the share listed in the recording (watchable). */
   done: number;
   total: number;
-  downloading: boolean;
+  /** Clips whose video is on the phone (saved or sent). */
+  saved: number;
   paused: boolean;
   /**
    * Every clip of the share in the sender's order, with the number it has there (2026-11-21): the grid keeps one place
-   * per clip, so a clip that arrives fills its own place instead of the list moving under the player. Empty until the
-   * share's clip list is known.
+   * per clip, so a clip the sender is still uploading fills its own place when it arrives. Empty until the share's
+   * clip list is known.
    */
   slots: { position: number; number: number }[];
-  /** Positions whose video is downloading right now. */
+  /** Positions whose video is coming down right now (being saved). */
   running: number[];
   state: 'active' | 'expired' | 'off' | 'removed' | 'error';
-  /**
-   * What the person chose (multi-recording share design §5.4): `on` downloads; `waiting` not yet (a group's recording
-   * until Baixar, or after Cancelar); `paused` stopped with Pausar, until Continuar.
-   */
-  download: ReceivedDownload;
-  /** The size of every clip of the recording, for "Baixar (320 MB)"; 0 while unknown. */
-  bytes: number;
-  /** The still of each clip not on the phone yet, by position, once downloaded (a file uri). */
+  /** The still of each clip not listed yet, by position, once downloaded (a file uri). */
   thumbs: Record<number, string>;
 };
 
 /**
  * While the sender is still uploading, the share is asked again this often (with the app in front). 5 s since
- * 2026-11-21: at 10 s a clip the sender had just finished waited up to 20 s to start coming down.
+ * 2026-11-21: at 10 s a clip the sender had just finished waited up to 20 s to show.
  */
 export const RECHECK_MS = 5_000;
 
 /**
- * Opening a recording not downloading asks the server about its link at most this often per link (a group's recordings
- * opened one after the other cost one call), so the app learns a link was turned off without asking on its own.
+ * Opening a recording whose clips are in the cloud asks the server about its link at most this often per link (a
+ * group's recordings opened one after the other cost one call), and asks again this often while it stays open, so the
+ * app learns a link was turned off (2026-12-01, Victor: clips not saved must stop playing once the sender ends it).
  */
-export const LOOK_MS = 60_000;
+export const LOOK_MS = 30_000;
 
-type Kind = 'video' | 'focus' | 'ball' | 'thumb';
+/** A clip that would not play from the cloud asks about its link at most this often (it may have been turned off). */
+export const CHECK_MS = 5_000;
 
-/** The files that make a clip; its still comes on its own, whatever the person chose. */
-const CLIP_FILES: Kind[] = ['video', 'focus', 'ball'];
+/** `copy`: a clip's video brought down only to analyse Modo Foco on this phone (it stays a clip in the cloud). */
+type Kind = 'video' | 'focus' | 'ball' | 'thumb' | 'copy';
 
 /** The downloader's id of one file of a received clip. */
 export function downloadId(shareId: string, position: number, kind: Kind): string {
   return `recv/${shareId}/${position}/${kind}`;
 }
 
-const ID = /^recv\/([^/]+)\/(\d+)\/(video|focus|ball|thumb)$/;
+const ID = /^recv\/([^/]+)\/(\d+)\/(video|focus|ball|thumb|copy)$/;
 
 function parseId(id: string): { shareId: string; position: number; kind: Kind } | undefined {
   const match = ID.exec(id);
@@ -144,11 +146,13 @@ function parseId(id: string): { shareId: string; position: number; kind: Kind } 
 }
 
 /**
- * Downloads received recordings into the app (sharing design decision 7, §5.5) through the system's background
- * downloads: every clip the sender's upload confirmed, with its framing files, until all are on the phone or the
- * link expires. The transfers go on with the screen locked; a clip becomes a clip of the recording once its video has
- * arrived and its framing files have arrived or failed (they are best effort). Nothing downloads while held (a
- * recording is on, decision 16): the transfers pause and start again when it ends.
+ * Received recordings, watched online (2026-12-01, Victor: "como um vídeo compartilhado por Drive"). Opening a link
+ * brings down only what is small: each clip's still and its framing files. A clip joins the recording as soon as its
+ * upload is confirmed and its framing files have arrived or failed (best effort), with its video's address in the
+ * cloud (`remote`), so the player streams it with the sender's cut, sound, speed and framing. Salvar or Enviar brings
+ * that one video down (`save`); it then stays on the phone after the link is over. When the link ends, the clips still
+ * in the cloud leave the recording, and a recording left with nothing leaves the phone. Nothing comes down while held
+ * (a recording is on, decision 16): the transfers pause and start again when it ends.
  */
 export function createReceiveQueue(deps: ReceiveDeps) {
   const exists = (path: string) => (deps.exists === undefined ? false : deps.exists(path));
@@ -173,11 +177,22 @@ export function createReceiveQueue(deps: ReceiveDeps) {
       if (exists(path)) known.set(clip.position, `file://${path}`);
     }
   }
+  /** The video address of each clip from the last answer of the server, by share and position (not kept on disk). */
+  const urls = new Map<string, Map<number, string>>();
+  /** Salvar or Enviar waiting for a clip's video, by share and position. */
+  const waiters = new Map<string, ((ok: boolean) => void)[]>();
+  /** Clips saved while their video was coming down for Modo Foco: that copy becomes the saved video, by place. */
+  const promote = new Set<string>();
   const running = new Set<string>();
   const again = new Set<string>();
   const timers = new Map<string, () => void>();
-  /** Recordings open on screen: never removed from under the person. */
-  const onScreen = new Set<string>();
+  /**
+   * Recordings open on screen (the recording, or one of its clips), counted: the recording itself stays until the last
+   * one closes, though its clips in the cloud leave as soon as the link is over.
+   */
+  const onScreen = new Map<string, number>();
+  /** The next look of each recording open on screen. */
+  const lookTimers = new Map<string, () => void>();
   /** When the app last asked about each link on an opening (`look`), by group or share. */
   const looked = new Map<string, number>();
   const states = new Map<string, ReceiveProgress['state']>();
@@ -191,11 +206,19 @@ export function createReceiveQueue(deps: ReceiveDeps) {
     listeners.forEach((fn) => fn());
   };
 
-  const have = (sessionId: string) =>
+  const placeOf = (shareId: string, position: number) => `${shareId}/${position}`;
+
+  const listed = (sessionId: string) =>
     new Set(deps.repo.listClips(sessionId).map((c) => (c.sharePosition === undefined ? -1 : c.sharePosition)));
 
+  /** Every clip of the share is in the recording (in the cloud or on the phone): nothing to ask the server for. */
   function complete(session: Session): boolean {
-    return session.received !== undefined && have(session.id).size >= session.received.total;
+    return session.received !== undefined && listed(session.id).size >= session.received.total;
+  }
+
+  function over(session: Session): boolean {
+    const received = session.received;
+    return received !== undefined && (received.ended !== undefined || received.expiresAt <= deps.now());
   }
 
   function entries(): Map<string, DownloadEntry> {
@@ -206,98 +229,96 @@ export function createReceiveQueue(deps: ReceiveDeps) {
     return deps.repo.receivedSessions().find((s) => s.received !== undefined && s.received.shareId === shareId);
   }
 
-  /** What the person chose for the recording; a link opened before the choice existed downloads. */
-  function modeOf(session: Session): ReceivedDownload {
-    const received = session.received;
-    return received === undefined || received.download === undefined ? 'on' : received.download;
-  }
-
-  /** Adds what already arrived, then stops and forgets the clip files still on their way (not the stills). */
-  function stopClips(session: Session): void {
-    const received = session.received;
-    if (received === undefined) return;
-    integrate(session);
-    const timer = timers.get(session.id);
-    if (timer !== undefined) {
-      timer();
-      timers.delete(session.id);
-    }
-    const prefix = `recv/${received.shareId}/`;
-    const ids = deps.native
-      .state()
-      .map((e) => e.id)
-      .filter((id) => {
-        const parsed = id.startsWith(prefix) ? parseId(id) : undefined;
-        return parsed !== undefined && parsed.kind !== 'thumb';
-      });
-    if (ids.length > 0) deps.native.remove(ids);
+  function settle(shareId: string, position: number, ok: boolean): void {
+    const key = placeOf(shareId, position);
+    const waiting = waiters.get(key);
+    if (waiting === undefined) return;
+    waiters.delete(key);
+    waiting.forEach((resolve) => resolve(ok));
   }
 
   /**
-   * Turns every clip whose files have arrived into a clip of the recording, and lets the downloader forget them. Needs
-   * no network: the edit data is kept on the phone.
+   * Lists every clip whose upload is confirmed and whose framing files have settled, with its address in the cloud;
+   * makes a clip whose video came down one of the phone's. Needs no network for what already arrived.
    */
   function integrate(session: Session): void {
     const received = session.received;
     if (received === undefined) return;
-    const clips = deps.meta.get(received.shareId);
-    if (clips === undefined) return;
     const known = entries();
-    const present = have(session.id);
-    const wasComplete = complete(session);
-    let added = 0;
-    for (const clip of clips) {
-      if (present.has(clip.position)) continue;
-      const video = known.get(downloadId(received.shareId, clip.position, 'video'));
-      if (video === undefined || video.status !== 'done') continue;
-      const extra = (kind: Kind): { settled: boolean; path?: string } => {
-        const entry = known.get(downloadId(received.shareId, clip.position, kind));
-        if (entry === undefined) return { settled: true };
-        if (entry.status === 'done') return { settled: true, path: entry.path };
-        return { settled: entry.status === 'failed' };
-      };
-      const focus = extra('focus');
-      const ball = extra('ball');
-      // A framing file still coming down: the clip waits for it (it would show without its framing otherwise).
-      if (!focus.settled || !ball.settled) continue;
-      deps.repo.addReceivedClip(receivedClip(session.id, clip, { video: video.path, focus: focus.path, ball: ball.path }, deps.now()));
-      deps.native.remove([...CLIP_FILES, 'thumb' as Kind].map((k) => downloadId(received.shareId, clip.position, k)));
-      // Which framings came with it (2026-11-22: a clip sent on Bola opened on Jogadores; this says what arrived).
-      deps.log(`recebidas: clipe ${clip.position} baixado (jogadores ${focus.path ? 'sim' : 'nao'}, bola ${ball.path ? 'sim' : 'nao'})`);
-      added += 1;
+    let changed = false;
+    // Videos that came down only for Modo Foco: on the phone now, still clips in the cloud (unless saved meanwhile).
+    for (const clip of deps.repo.listClips(session.id)) {
+      if (clip.remote === undefined || clip.sharePosition === undefined || clip.remote.here) continue;
+      const id = downloadId(received.shareId, clip.sharePosition, 'copy');
+      const entry = known.get(id);
+      if (entry === undefined || entry.status !== 'done') continue;
+      deps.native.remove([id]);
+      deps.repo.updateClip(clip.id, { remote: { ...clip.remote, here: true } });
+      deps.log(`recebidas: clipe ${clip.sharePosition} no celular para o Modo Foco`);
+      changed = true;
     }
-    if (added === 0) return;
-    const now = deps.repo.getSession(session.id);
-    if (now !== undefined && !wasComplete && complete(now) && deps.downloaded) deps.downloaded(now);
-    notify();
+    // Videos that came down (Salvar, Enviar; or while the app was closed), and copies for Modo Foco saved meanwhile.
+    for (const clip of deps.repo.listClips(session.id)) {
+      if (clip.remote === undefined || clip.sharePosition === undefined) continue;
+      const id = downloadId(received.shareId, clip.sharePosition, 'video');
+      const entry = known.get(id);
+      const kept = clip.remote.here === true && promote.has(placeOf(received.shareId, clip.sharePosition));
+      if (!kept && (entry === undefined || entry.status !== 'done')) continue;
+      promote.delete(placeOf(received.shareId, clip.sharePosition));
+      deps.repo.updateClip(clip.id, { remote: undefined });
+      if (entry !== undefined) deps.native.remove([id]);
+      deps.log(`recebidas: clipe ${clip.sharePosition} salvo no celular`);
+      const now = deps.repo.getClip(clip.id);
+      if (now !== undefined && deps.saved) deps.saved(session, now);
+      settle(received.shareId, clip.sharePosition, true);
+      changed = true;
+    }
+    const clips = deps.meta.get(received.shareId);
+    const addresses = urls.get(received.shareId);
+    if (clips !== undefined && addresses !== undefined) {
+      const present = listed(session.id);
+      for (const clip of clips) {
+        if (present.has(clip.position) || !clip.ready) continue;
+        const url = addresses.get(clip.position);
+        if (url === undefined) continue;
+        const extra = (kind: Kind): { settled: boolean; path?: string } => {
+          const entry = known.get(downloadId(received.shareId, clip.position, kind));
+          if (entry === undefined) return { settled: true };
+          if (entry.status === 'done') return { settled: true, path: entry.path };
+          return { settled: entry.status === 'failed' };
+        };
+        const focus = extra('focus');
+        const ball = extra('ball');
+        // A framing file or the still coming down: the clip waits for it (it would show without its framing otherwise,
+        // and its card dark: 2026-12-01, the card's still is read once, when it is first drawn).
+        if (!focus.settled || !ball.settled || !extra('thumb').settled) continue;
+        const target = deps.paths(received.shareId, clip.position);
+        deps.repo.addReceivedClip({
+          ...receivedClip(session.id, clip, { video: target.video, focus: focus.path, ball: ball.path }, deps.now()),
+          remote: { url },
+        });
+        deps.native.remove((['focus', 'ball'] as Kind[]).map((k) => downloadId(received.shareId, clip.position, k)));
+        deps.log(`recebidas: clipe ${clip.position} pronto para assistir (jogadores ${focus.path ? 'sim' : 'nao'}, bola ${ball.path ? 'sim' : 'nao'})`);
+        changed = true;
+      }
+    }
+    if (changed) notify();
   }
 
-  /**
-   * Asks the downloader for what is missing and not already on its way: every clip's still (small, so the person sees
-   * the recording before choosing), and the clips themselves only when `clips` (the person chose to download).
-   */
-  function request(shareId: string, opened: OpenedClip[], present: Set<number>, clips: boolean): void {
+  /** Asks the downloader for each clip's still and framing files not on the phone nor on their way. */
+  function request(shareId: string, opened: OpenedClip[], present: Set<number>): void {
     const known = entries();
     const items: DownloadItem[] = [];
     const sorted = [...opened].sort((a, b) => a.position - b.position);
-    // The stills first: they show at once in the grid.
     scanStills(shareId, sorted);
     const stillsHere = stillsOf(shareId);
     for (const clip of sorted) {
-      if (clip.thumb === undefined || present.has(clip.position) || stillsHere.has(clip.position)) continue;
-      const id = downloadId(shareId, clip.position, 'thumb');
-      const entry = known.get(id);
-      if (entry !== undefined && entry.status !== 'failed') continue;
-      items.push({ id, url: clip.thumb, path: stillPath(shareId, clip.position) });
-    }
-    // In the clips' order: the downloader goes first to first (2026-11-21).
-    for (const clip of clips ? sorted : []) {
-      if (!clip.ready || clip.video === undefined || present.has(clip.position)) continue;
       const target = deps.paths(shareId, clip.position);
-      const files: [Exclude<Kind, 'thumb'>, string | undefined, string][] = [
-        ['video', clip.video, target.video],
-        ['focus', clip.focus, target.focus],
-        ['ball', clip.ball, target.ball],
+      const files: [Kind, string | undefined, string][] = [
+        // The stills first: they show at once in the grid.
+        ['thumb', stillsHere.has(clip.position) ? undefined : clip.thumb, stillPath(shareId, clip.position)],
+        ['focus', present.has(clip.position) || !clip.ready ? undefined : clip.focus, target.focus],
+        ['ball', present.has(clip.position) || !clip.ready ? undefined : clip.ball, target.ball],
       ];
       for (const [kind, url, path] of files) {
         if (url === undefined) continue;
@@ -310,13 +331,10 @@ export function createReceiveQueue(deps: ReceiveDeps) {
     }
     if (items.length === 0) return;
     deps.native.start(items, held);
-    deps.log(`recebidas: ${items.length} arquivos na fila${held ? ' (pausados: gravando)' : ''}`);
+    deps.log(`recebidas: ${items.length} arquivos pequenos na fila${held ? ' (pausados: gravando)' : ''}`);
   }
 
-  /**
-   * The server said the link is over: kept on every recording of the link (a group's other recordings learn it from
-   * this one call), then the ones with nothing on the phone leave it.
-   */
+  /** The server said the link is over: kept on every recording of the link (a group's others learn it from one call). */
   function ended(session: Session, state: ReceivedEnd): void {
     const received = session.received;
     if (received === undefined) return;
@@ -333,32 +351,86 @@ export function createReceiveQueue(deps: ReceiveDeps) {
     tidy();
   }
 
+  /** Takes a clip still in the cloud out of the recording, with its still and framing files. */
+  function drop(shareId: string, clip: Clip): void {
+    deps.repo.deleteClip(clip.id);
+    if (clip.sharePosition !== undefined) {
+      settle(shareId, clip.sharePosition, false);
+      stillsOf(shareId).delete(clip.sharePosition);
+    }
+    if (clip.sharePosition !== undefined) promote.delete(placeOf(shareId, clip.sharePosition));
+    if (deps.removeFile === undefined) return;
+    const remove = deps.removeFile;
+    // A video brought down for Modo Foco, and what its analysis wrote next to it, leave too.
+    const here = clip.remote !== undefined && clip.remote.here === true;
+    const base = clip.path.replace(/\.[^./]+$/, '');
+    [
+      thumbnailPath(clip.path),
+      clip.focus ? clip.focus.file : undefined,
+      clip.ball ? clip.ball.file : undefined,
+      here ? clip.path : undefined,
+      here ? `${base}.people.json` : undefined,
+    ].forEach((path) => {
+      if (path !== undefined) remove(path);
+    });
+  }
+
   /**
-   * Received recordings that hold nothing and never will (their link over, no clip on the phone) leave the phone with
-   * their stills: local work only, no network. The one on screen stays (it offers Apagar gravação) until it closes.
+   * Recordings whose link is over (local work only, no network): the clips still in the cloud leave them at once, even
+   * on screen (they must not play any more), and a recording left with nothing leaves the phone with its files once it
+   * is closed.
    */
   function tidy(): void {
-    const now = deps.now();
     for (const session of deps.repo.receivedSessions()) {
       const received = session.received;
-      if (received === undefined || onScreen.has(session.id)) continue;
-      if (received.ended === undefined && received.expiresAt > now) continue;
-      if (deps.repo.listClips(session.id).length > 0) continue;
+      if (received === undefined || !over(session)) continue;
       const prefix = `recv/${received.shareId}/`;
       const ids = deps.native
         .state()
         .map((e) => e.id)
         .filter((id) => id.startsWith(prefix));
       if (ids.length > 0) deps.native.remove(ids);
+      const remote = deps.repo.listClips(session.id).filter((c) => c.remote !== undefined);
+      remote.forEach((clip) => drop(received.shareId, clip));
+      if (remote.length > 0) deps.log(`recebidas: ${remote.length} clipes nao salvos sairam com o link`);
+      if (onScreen.has(session.id) || deps.repo.listClips(session.id).length > 0) continue;
       const files = deps.repo.deleteSession(session.id);
       if (deps.removeFile !== undefined) files.forEach(deps.removeFile);
       if (deps.removeShareFiles !== undefined) deps.removeShareFiles(received.shareId);
       if (deps.meta.forget !== undefined) deps.meta.forget(received.shareId);
       stills.delete(received.shareId);
+      urls.delete(received.shareId);
       states.delete(session.id);
-      deps.log('recebidas: gravacao vazia de link encerrado removida');
+      deps.log('recebidas: gravacao sem clipes salvos de link encerrado removida');
     }
     notify();
+  }
+
+  /** Asks the server about a recording's link (`run` with `look`) unless it was asked less than `gap` ago. */
+  function look(sessionId: string, gap: number): void {
+    const session = deps.repo.getSession(sessionId);
+    const received = session ? session.received : undefined;
+    if (session === undefined || received === undefined || over(session)) return;
+    const inCloud = deps.repo.listClips(sessionId).some((c) => c.remote !== undefined);
+    if (!inCloud && complete(session)) return;
+    const link = received.groupId === undefined ? received.shareId : received.groupId;
+    const last = looked.get(link);
+    if (last !== undefined && deps.now() - last < gap) return;
+    looked.set(link, deps.now());
+    void run(sessionId, true);
+  }
+
+  /** While a recording is open on screen with the app in front, its link is asked about again every LOOK_MS. */
+  function watch(sessionId: string): void {
+    if (!onScreen.has(sessionId) || !foreground || lookTimers.has(sessionId)) return;
+    lookTimers.set(
+      sessionId,
+      deps.later(() => {
+        lookTimers.delete(sessionId);
+        look(sessionId, LOOK_MS);
+        watch(sessionId);
+      }, LOOK_MS),
+    );
   }
 
   async function run(sessionId: string, look = false): Promise<void> {
@@ -370,7 +442,6 @@ export function createReceiveQueue(deps: ReceiveDeps) {
     const received = session ? session.received : undefined;
     if (session === undefined || received === undefined) return;
     integrate(session);
-    if (complete(deps.repo.getSession(sessionId) || session)) return;
     if (!deps.native.available()) {
       states.set(sessionId, 'error');
       deps.log('recebidas: download em segundo plano indisponivel neste build');
@@ -379,21 +450,19 @@ export function createReceiveQueue(deps: ReceiveDeps) {
     }
     if (received.expiresAt <= deps.now()) {
       states.set(sessionId, 'expired');
-      notify();
+      tidy();
       return;
     }
     // Known over: never asked again.
     if (received.ended !== undefined) {
       states.set(sessionId, received.ended);
-      notify();
+      tidy();
       return;
     }
-    const mode = modeOf(session);
-    // Not downloading and its clips already listed: nothing to ask the server (a group of ten opened at every return
-    // to the front would cost ten calls for nothing).
-    const listed = deps.meta.get(received.shareId);
-    if (mode !== 'on' && listed !== undefined && !look) {
-      scanStills(received.shareId, listed);
+    // Every clip listed, with its address: nothing to ask the server unless the person opened the recording (`look`).
+    if (complete(deps.repo.getSession(sessionId) || session) && !look) {
+      const known = deps.meta.get(received.shareId);
+      if (known !== undefined) scanStills(received.shareId, known);
       notify();
       return;
     }
@@ -410,13 +479,19 @@ export function createReceiveQueue(deps: ReceiveDeps) {
       }
       states.set(sessionId, 'active');
       deps.meta.set(opened.shareId, opened.clips.map(({ video: _v, focus: _f, ball: _b, thumb: _t, ...rest }) => rest));
-      // Read again: Pausar or Cancelar may have come while the server answered.
-      const now = deps.repo.getSession(sessionId) || session;
-      const on = modeOf(now) === 'on';
-      request(opened.shareId, opened.clips, have(sessionId), on);
-      integrate(now);
+      const addresses = new Map<number, string>();
+      for (const clip of opened.clips) if (clip.ready && clip.video !== undefined) addresses.set(clip.position, clip.video);
+      urls.set(opened.shareId, addresses);
+      // A fresh address for the clips already listed (the server signs them again on every answer).
+      for (const clip of deps.repo.listClips(sessionId)) {
+        if (clip.remote === undefined || clip.sharePosition === undefined) continue;
+        const url = addresses.get(clip.sharePosition);
+        if (url !== undefined && url !== clip.remote.url) deps.repo.updateClip(clip.id, { remote: { ...clip.remote, url } });
+      }
+      request(opened.shareId, opened.clips, listed(sessionId));
+      integrate(deps.repo.getSession(sessionId) || session);
       // The sender's phone is still uploading: ask again a little later.
-      const pending = on && opened.clips.some((c) => !c.ready);
+      const pending = opened.clips.some((c) => !c.ready);
       if (pending && foreground && !timers.has(sessionId)) {
         timers.set(
           sessionId,
@@ -437,7 +512,7 @@ export function createReceiveQueue(deps: ReceiveDeps) {
   }
 
   return {
-    /** Adds what arrived and asks for what is missing, for every received recording (at launch, back in front). */
+    /** Lists what arrived and asks for what is missing, for every received recording (at launch, back in front). */
     sync(): void {
       tidy();
       const sessions = deps.repo.receivedSessions();
@@ -454,31 +529,127 @@ export function createReceiveQueue(deps: ReceiveDeps) {
       for (const session of sessions) void run(session.id);
     },
 
-    /** Downloads this received recording now (it was just opened). */
+    /** Lists this received recording's clips now (it was just opened). */
     run: (sessionId: string) => run(sessionId),
 
     /**
-     * The recording's screen opened (2026-11-22): a recording not downloading asks about its link (at most once a
-     * minute per link), so a link turned off is learnt by the person's own tap and never by asking on its own. While
-     * open it is never removed; once closed, an empty recording of a link that is over leaves the phone. Returns the
-     * closing.
+     * The recording's screen, or one of its clips still in the cloud, opened: a recording with clips in the cloud asks
+     * about its link (at most once per LOOK_MS per link) and again every LOOK_MS while it stays open, so a link turned
+     * off is learnt while the person looks at it, and its clips not saved leave at once. The recording itself stays
+     * until its last screen closes. Returns the closing.
      */
     opened(sessionId: string): () => void {
-      onScreen.add(sessionId);
-      const session = deps.repo.getSession(sessionId);
-      const received = session ? session.received : undefined;
-      if (session !== undefined && received !== undefined && modeOf(session) !== 'on' && !complete(session)) {
-        const link = received.groupId === undefined ? received.shareId : received.groupId;
-        const last = looked.get(link);
-        if (last === undefined || deps.now() - last >= LOOK_MS) {
-          looked.set(link, deps.now());
-          void run(sessionId, true);
-        }
-      }
+      onScreen.set(sessionId, (onScreen.get(sessionId) || 0) + 1);
+      look(sessionId, LOOK_MS);
+      watch(sessionId);
+      let closed = false;
       return () => {
+        if (closed) return;
+        closed = true;
+        const left = (onScreen.get(sessionId) || 1) - 1;
+        if (left > 0) {
+          onScreen.set(sessionId, left);
+          return;
+        }
         onScreen.delete(sessionId);
+        const cancel = lookTimers.get(sessionId);
+        if (cancel !== undefined) cancel();
+        lookTimers.delete(sessionId);
         tidy();
       };
+    },
+
+    /**
+     * A clip in the cloud would not play: its link may be over (turned off, files gone). Asks the server now (at most
+     * once per CHECK_MS per link).
+     */
+    check(sessionId: string): void {
+      look(sessionId, CHECK_MS);
+    },
+
+    /**
+     * Salvar or Enviar on a clip still in the cloud: its video comes down to its place on the phone. Resolves true once
+     * it is there (at once for a clip already on the phone), false when it could not come down (the link is over, the
+     * download failed). A recording on holds it until the recording ends.
+     */
+    save(clipId: string): Promise<boolean> {
+      const clip = deps.repo.getClip(clipId);
+      if (clip === undefined) return Promise.resolve(false);
+      if (clip.remote === undefined) return Promise.resolve(true);
+      const session = deps.repo.getSession(clip.sessionId);
+      const received = session ? session.received : undefined;
+      if (session === undefined || received === undefined || clip.sharePosition === undefined || over(session)) {
+        return Promise.resolve(false);
+      }
+      const position = clip.sharePosition;
+      const key = placeOf(received.shareId, position);
+      const promise = new Promise<boolean>((resolve) => {
+        waiters.set(key, [...(waiters.get(key) || []), resolve]);
+      });
+      const id = downloadId(received.shareId, position, 'video');
+      const known = entries();
+      const entry = known.get(id);
+      const copy = known.get(downloadId(received.shareId, position, 'copy'));
+      // Its video is already here (Modo Foco), or on its way for it: that copy is the saved video.
+      if (clip.remote.here === true || (copy !== undefined && copy.status !== 'failed')) {
+        promote.add(key);
+        integrate(session);
+        notify();
+        return promise;
+      }
+      if (entry !== undefined && entry.status === 'done') {
+        integrate(session);
+        return promise;
+      }
+      if (entry === undefined || entry.status === 'failed') {
+        if (entry !== undefined) deps.native.remove([id]);
+        deps.native.start([{ id, url: clip.remote.url, path: deps.paths(received.shareId, position).video }], held);
+        deps.log(`recebidas: salvando clipe ${position}${held ? ' (pausado: gravando)' : ''}`);
+      }
+      notify();
+      return promise;
+    },
+
+    /**
+     * Modo Foco on a clip still in the cloud (2026-12-01): the analysis reads the video on the phone, so it comes down
+     * first, without saving the clip (it still leaves with the link unless saved). Nothing for a clip already here or
+     * on its way.
+     */
+    study(clipId: string): void {
+      const clip = deps.repo.getClip(clipId);
+      if (clip === undefined || clip.remote === undefined || clip.remote.here || clip.sharePosition === undefined) return;
+      const session = deps.repo.getSession(clip.sessionId);
+      const received = session ? session.received : undefined;
+      if (session === undefined || received === undefined || over(session)) return;
+      const position = clip.sharePosition;
+      const known = entries();
+      const saving = known.get(downloadId(received.shareId, position, 'video'));
+      if (saving !== undefined && saving.status !== 'failed') return;
+      const id = downloadId(received.shareId, position, 'copy');
+      const entry = known.get(id);
+      if (entry !== undefined && entry.status !== 'failed') return;
+      if (entry !== undefined) deps.native.remove([id]);
+      deps.native.start([{ id, url: clip.remote.url, path: deps.paths(received.shareId, position).video }], held);
+      deps.log(`recebidas: clipe ${position} descendo para o Modo Foco${held ? ' (pausado: gravando)' : ''}`);
+      notify();
+    },
+
+    /**
+     * How far a clip's video has come down for Modo Foco (or for Salvar), 0–99, while it comes down; undefined when it
+     * is not coming down. Read by polling: the downloader's progress sends no event.
+     */
+    copyPercent(clipId: string): number | undefined {
+      const clip = deps.repo.getClip(clipId);
+      if (clip === undefined || clip.remote === undefined || clip.remote.here || clip.sharePosition === undefined) return undefined;
+      const session = deps.repo.getSession(clip.sessionId);
+      const received = session ? session.received : undefined;
+      if (received === undefined) return undefined;
+      const known = entries();
+      const entry =
+        known.get(downloadId(received.shareId, clip.sharePosition, 'copy')) ||
+        known.get(downloadId(received.shareId, clip.sharePosition, 'video'));
+      if (entry === undefined || entry.status === 'failed') return undefined;
+      return entry.bytes > 0 ? Math.min(99, Math.floor((entry.received / entry.bytes) * 100)) : 0;
     },
 
     /** A file of the downloader finished (the system's event). */
@@ -492,52 +663,21 @@ export function createReceiveQueue(deps: ReceiveDeps) {
           stillsOf(parsed.shareId).set(parsed.position, `file://${stillPath(parsed.shareId, parsed.position)}`);
           deps.native.remove([e.id]);
         }
+        // A clip waiting only for its still joins the recording now.
+        const owner = sessionOfShare(parsed.shareId);
+        if (owner !== undefined) integrate(owner);
         notify();
         return;
       }
-      if (!e.ok) deps.log(`recebidas: clipe ${parsed.position} (${parsed.kind}) FALHOU (${e.error || 'erro'})`);
-      const session = sessionOfShare(parsed.shareId);
-      if (session !== undefined) integrate(session);
-      notify();
-    },
-
-    /**
-     * Baixar, Pausar, Continuar (multi-recording share design §5.4): `on` asks for what is missing; `paused` stops the
-     * files on their way (the clips already here stay; a stopped clip starts again from its first byte).
-     */
-    setDownload(sessionId: string, download: 'on' | 'paused'): void {
-      const session = deps.repo.getSession(sessionId);
-      if (session === undefined || session.received === undefined) return;
-      deps.repo.setReceivedDownload(sessionId, download);
-      if (download === 'on') {
-        void run(sessionId);
-        return;
-      }
-      stopClips(session);
-      deps.log('recebidas: download pausado por quem recebeu');
-      notify();
-    },
-
-    /**
-     * Cancelar: stops the download and takes the clips already downloaded off the phone; the recording stays, with its
-     * stills, ready to download again while the link lasts.
-     */
-    cancel(sessionId: string): void {
-      const session = deps.repo.getSession(sessionId);
-      if (session === undefined || session.received === undefined) return;
-      // First, so the recording screen knows the clips leaving are not the person deleting the last one.
-      deps.repo.setReceivedDownload(sessionId, 'waiting');
-      stopClips(session);
-      for (const clip of deps.repo.listClips(sessionId)) {
-        deps.repo.deleteClip(clip.id);
-        if (deps.removeFile !== undefined) {
-          const remove = deps.removeFile;
-          [clip.path, clip.focus ? clip.focus.file : undefined, clip.ball ? clip.ball.file : undefined].forEach((path) => {
-            if (path !== undefined) remove(path);
-          });
+      if (!e.ok) {
+        deps.log(`recebidas: clipe ${parsed.position} (${parsed.kind}) FALHOU (${e.error || 'erro'})`);
+        const place = placeOf(parsed.shareId, parsed.position);
+        if (parsed.kind === 'video' || (parsed.kind === 'copy' && promote.delete(place))) {
+          settle(parsed.shareId, parsed.position, false);
         }
       }
-      deps.log('recebidas: download cancelado por quem recebeu');
+      const session = sessionOfShare(parsed.shareId);
+      if (session !== undefined) integrate(session);
       notify();
     },
 
@@ -564,56 +704,52 @@ export function createReceiveQueue(deps: ReceiveDeps) {
       if (!next) {
         timers.forEach((cancel) => cancel());
         timers.clear();
+        lookTimers.forEach((cancel) => cancel());
+        lookTimers.clear();
+        return;
       }
+      // Back in front: what is open on screen asks about its link again (it may have been turned off meanwhile).
+      onScreen.forEach((_count, sessionId) => {
+        look(sessionId, LOOK_MS);
+        watch(sessionId);
+      });
     },
 
     progress(sessionId: string): ReceiveProgress {
       const session = deps.repo.getSession(sessionId);
       const received = session ? session.received : undefined;
       const total = received ? received.total : 0;
-      const done = Math.min(total, have(sessionId).size);
+      const clips = deps.repo.listClips(sessionId);
+      const present = new Set(clips.map((c) => (c.sharePosition === undefined ? -1 : c.sharePosition)));
+      const done = Math.min(total, present.size);
+      const saved = clips.filter((c) => c.remote === undefined).length;
       const expired = received !== undefined && received.expiresAt <= deps.now();
-      const over = received === undefined ? undefined : received.ended;
-      const state = states.get(sessionId) || over || (expired ? 'expired' : 'active');
+      const end = received === undefined ? undefined : received.ended;
+      const state = states.get(sessionId) || end || (expired ? 'expired' : 'active');
       const prefix = received ? `recv/${received.shareId}/` : undefined;
-      const mine = prefix === undefined ? [] : deps.native.state().filter((e) => e.id.startsWith(prefix));
-      const clipFiles = mine.filter((e) => {
-        const parsed = parseId(e.id);
-        return parsed !== undefined && parsed.kind !== 'thumb';
-      });
-      const waiting = clipFiles.some((e) => e.status === 'running' || e.status === 'paused');
-      const listed = received ? deps.meta.get(received.shareId) : undefined;
-      const download = session === undefined ? 'on' : modeOf(session);
-      const present = have(sessionId);
+      const videos = (prefix === undefined ? [] : deps.native.state().filter((e) => e.id.startsWith(prefix)))
+        .map((e) => ({ entry: e, parsed: parseId(e.id) }))
+        .filter((v) => v.parsed !== undefined && v.parsed.kind === 'video');
+      const known = received ? deps.meta.get(received.shareId) : undefined;
       const thumbs: Record<number, string> = {};
-      const known = received === undefined ? undefined : stills.get(received.shareId);
-      if (known !== undefined) known.forEach((uri, position) => {
+      const here = received === undefined ? undefined : stills.get(received.shareId);
+      if (here !== undefined) here.forEach((uri, position) => {
         if (!present.has(position)) thumbs[position] = uri;
       });
-      const bytes =
-        received !== undefined && received.bytes !== undefined
-          ? received.bytes
-          : (listed || []).reduce((total, c) => total + (typeof c.bytes === 'number' ? c.bytes : 0), 0);
-      const slots = (listed || [])
+      const slots = (known || [])
         .map((c) => ({ position: c.position, number: typeof c.edit.number === 'number' ? c.edit.number : c.position }))
         .sort((a, b) => a.position - b.position);
-      const running = held
-        ? []
-        : clipFiles
-            .filter((e) => e.status === 'running')
-            .map((e) => parseId(e.id))
-            .filter((p): p is { shareId: string; position: number; kind: Kind } => p !== undefined && p.kind === 'video')
-            .map((p) => p.position);
+      const waiting = videos.some((v) => v.entry.status === 'running' || v.entry.status === 'paused');
       return {
         done,
         total,
-        downloading: !held && clipFiles.some((e) => e.status === 'running'),
-        paused: held && download === 'on' && done < total && (waiting || clipFiles.length === 0),
+        saved,
+        paused: held && waiting,
         state,
         slots,
-        running,
-        download,
-        bytes,
+        running: held
+          ? []
+          : videos.filter((v) => v.entry.status === 'running').map((v) => (v.parsed as { position: number }).position),
         thumbs,
       };
     },

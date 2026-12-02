@@ -4,6 +4,7 @@ import type { Clip } from '../../data/schema';
 import { forgetAllExportsForTests } from '../exportCache';
 import { useBatchActions } from '../useBatchActions';
 
+jest.mock('../../cloud/receive', () => ({ saveReceivedClip: jest.fn(async () => true) }));
 jest.mock('expo-file-system', () => ({
   File: class {
     uri: string;

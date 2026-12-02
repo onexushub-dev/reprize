@@ -171,7 +171,7 @@ test('with a live link, the confirmation says the new clips stay out of it', asy
   const shared = { shareId: 'sh', url: 'u', createdAt: 0, expiresAt: Date.now() + 5 * 3_600_000, clips: 3, state: 'active' };
   await open(ended(20, { shared }));
   await menu('Continuar gravação');
-  expect(currentDialog()!.body).toBe('Ela tem um link ativo. Os clipes novos não entram nele: para enviá-los, desligue o link e crie um novo.');
+  expect(currentDialog()!.body).toBe('Ela tem um compartilhamento ativo. Os clipes novos não entram nele: para enviá-los, encerre o compartilhamento e crie um novo.');
 });
 
 test('ended 70 minutes ago, or unlocked with a Single Pass: no such option', async () => {

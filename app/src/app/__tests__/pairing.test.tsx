@@ -71,7 +71,7 @@ test('counts down the two minutes, and says when the code is no longer good', as
   await act(async () => {
     jest.advanceTimersByTime(60_000);
   });
-  expect(screen.getByText('Código vencido. Gere um novo.')).toBeTruthy();
+  expect(screen.getByText('Código expirado. Gere um novo.')).toBeTruthy();
   expect(screen.queryByText('Aguardando o outro celular…')).toBeNull();
 });
 

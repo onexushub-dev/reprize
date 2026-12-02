@@ -97,10 +97,13 @@ export type AnalyticsEvents = {
    * `recordings`: how many the link holds.
    */
   share_received: { clips: CountBucket; new_user: boolean; recordings: RecordingsBucket };
-  /** Baixar on a recording of a group link: its place in the link (does the recipient want their own match only?). */
-  share_group_download: { position: number; recordings: RecordingsBucket };
-  /** Every clip of a received recording is on the phone; `duration` from the first opening. */
-  share_downloaded: { clips: CountBucket; duration: DurationBucket };
+  /**
+   * A received clip watched online was saved or sent, its video now on the phone (2026-12-01); `clips`: how many the
+   * recording holds, `duration` from the first opening.
+   */
+  share_clip_saved: { clips: CountBucket; duration: DurationBucket };
+  /** A received clip started playing from the cloud; `wait`: from the tap to the first frame. */
+  share_clip_streamed: { wait: '<1s' | '1-3s' | '3-6s' | '>6s' };
   /** Someone who came by a link made their first own recording (once per phone). */
   received_user_first_recording: undefined;
   /** The server refused or the request failed; never the error text. */

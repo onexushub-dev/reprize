@@ -53,12 +53,11 @@ test('the first export of a recording opens the full sheet: the clip as free and
   let go: boolean | undefined;
   await act(async () => void gate.ask('s1', { focus: false, sound: true }, 'save').then((g) => (go = g)));
   expect(screen.getByText('Salve seus clipes com qualidade PRO')).toBeTruthy();
-  expect(screen.getByText('Seu clipe tem som')).toBeTruthy();
   expect(screen.getByLabelText('GRÁTIS: Sem som, Sem Modo Foco, HD')).toBeTruthy();
   // The free plan never has Modo Foco: "Sem Modo Foco" is crossed out even when this clip does not use it.
   expect(screen.getByText('Sem Modo Foco')).toBeTruthy();
   expect(screen.getByText('Com Modo Foco')).toBeTruthy();
-  expect(screen.getByLabelText('PRO: Com som, Com Modo Foco, Full HD')).toBeTruthy();
+  expect(screen.getByLabelText('PRO: Com som, Com Modo Foco, 4K/Full HD')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Assinar o PRO' })).toBeTruthy();
   expect(screen.getByText('Todas as gravações · mensal ou anual')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Só para esta gravação' })).toBeTruthy();
@@ -77,7 +76,7 @@ test('where the phone has no Modo Foco (Android) the sheet does not sell it', as
     await render(<Harness />);
     await act(async () => void gate.ask('s1', { focus: false, sound: true }, 'save'));
     expect(screen.getByLabelText('GRÁTIS: Sem som, HD')).toBeTruthy();
-    expect(screen.getByLabelText('PRO: Com som, Full HD')).toBeTruthy();
+    expect(screen.getByLabelText('PRO: Com som, 4K/Full HD')).toBeTruthy();
     expect(screen.queryByText(/Modo Foco/)).toBeNull();
   } finally {
     mockFocus.mockReturnValue(true);
@@ -148,15 +147,16 @@ test('the title follows the button: Enviar says "Envie…", Salvar says "Salve�
   expect(screen.queryByText('Salve seus clipes com qualidade PRO')).toBeNull();
 });
 
-test('a clip with neither sound nor Modo Foco shows no chip; a batch speaks of "Seus clipes"', async () => {
+test('PRO comes first and there is no line naming what the clip has (2026-12-02); Modo Foco first when that is what it uses', async () => {
   await render(<Harness />);
-  await act(async () => void gate.ask('s2', { focus: false, sound: false }, 'save'));
-  expect(screen.queryByText(/^Seu clipe tem/)).toBeNull();
+  await act(async () => void gate.ask('s2', { focus: true, sound: false }, 'save'));
+  expect(screen.queryByText(/^Seus? clipes? t[eê]m/)).toBeNull();
+  const cards = screen.getAllByLabelText(/^(PRO|GRÁTIS): /);
+  expect(cards.map((c) => c.props.accessibilityLabel)).toEqual([
+    'PRO: Com Modo Foco, Com som, 4K/Full HD',
+    'GRÁTIS: Sem Modo Foco, Sem som, HD',
+  ]);
   expect(screen.getByText('Pagamento único · todos os clipes inclusos')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
-  await settle();
-  await act(async () => void gate.ask('s1', { focus: true, sound: true }, 'share', { many: true }));
-  expect(screen.getByText('Seus clipes têm som e Modo Foco')).toBeTruthy();
 });
 
 test('a later Send of a recording that already showed the sheet goes on with nothing on screen', async () => {
@@ -192,7 +192,6 @@ test('offer() opens the sheet from the PRO card of a recording, even after its e
   await render(<Harness />);
   await act(async () => void gate.offer('s1', { focus: true, sound: true }));
   expect(screen.getByText('Libere a qualidade PRO nesta gravação')).toBeTruthy();
-  expect(screen.getByText('Seu clipe tem som e Modo Foco')).toBeTruthy();
   expect(screen.queryByText('Continuar no plano grátis')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Só para esta gravação' }));
   await act(async () => void jest.advanceTimersByTime(900));

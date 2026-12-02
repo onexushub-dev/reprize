@@ -1,5 +1,5 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
-import { router, useIsFocused } from "expo-router";
+import { router, useIsFocused, usePathname } from "expo-router";
 import {
   type ReactNode,
   useEffect,
@@ -81,7 +81,7 @@ import { showDialog } from "../components/dialog";
 import { sessionLabel } from "../components/format";
 import { canContinue } from "../session/continueRule";
 import { continueIntent, setContinueIntent, subscribeContinueIntent } from "../session/continueIntent";
-import { useSetupDiag } from "../diag/useSetupDiag"; // TEMP(diag)
+import { diagSetupCamera, useSetupDiag } from "../diag/useSetupDiag"; // TEMP(diag)
 import { UpdateCard } from "../components/UpdateCard";
 import { dismissUpdateNotice, openUpdateInStore, useUpdateNotice } from "../update/updateNotice";
 import { partnerOfferDue, subscribePartnerOffer } from "../partner";
@@ -167,7 +167,10 @@ export default function Setup() {
   const { t, locale } = useT();
   // This screen stays mounted under Minhas gravações, the editor and the save screen: only hold the camera,
   // the volume buttons and the screen awake while it is the visible one.
-  const focused = useIsFocused();
+  // The route in front must be this one too (2026-12-01, diagnostic 44): a shared link opened from outside the app over
+  // this screen left it "focused", so the camera ran under the received recording, heated the phone and held Modo Foco.
+  const onTop = usePathname() === "/setup";
+  const focused = useIsFocused() && onTop;
   // The Dispositivos sheet over this screen does not take the camera or the volume buttons away: this screen keeps both.
   const sheetOpen = useRemoteSheetOpen();
   const live = focused || sheetOpen;
@@ -406,6 +409,10 @@ export default function Setup() {
     if (live) void prepare(modeId, plan);
     else void release();
   }, [live, prepare, release, modeId, lens, plan]);
+  // TEMP(diag): 2026-12-01 diagnostic 44, the camera stayed on under a received recording opened from a link.
+  useEffect(() => {
+    diagSetupCamera(live, focused, onTop, sheetOpen);
+  }, [live, focused, onTop, sheetOpen]);
 
   // Back on the camera after a game (2026-11-22: Gravações has no "Nova gravação", the player just goes back): a game
   // that ended still holds the live session, so it starts clean, as that button did. Only on coming back: the moment a

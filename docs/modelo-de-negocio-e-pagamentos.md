@@ -82,12 +82,12 @@ Detalhes técnicos: `docs/superpowers/specs/2026-11-16-recording-sharing-design.
 ### Recebimento
 
 - A página do link, na web, mostra só o clipe de capa como prévia (HD, sem som, com marca d'água). O resto abre no app.
-- No app, **assistir é livre em qualquer plano**, na qualidade gravada, com som, Modo Foco e os ajustes de quem enviou. Abrir a gravação dentro das 24 horas baixa os vídeos para o aparelho; eles ficam dentro do app, fora da galeria.
+- No app, **assistir é livre em qualquer plano**, na qualidade gravada, com som, Modo Foco e os ajustes de quem enviou. Desde 01/12/2026 os clipes são assistidos online, direto da nuvem, enquanto o link durar: abrir o link baixa só as miniaturas e os arquivos de enquadramento. Só o clipe que a pessoa salva ou envia é baixado; ele vai para a galeria e fica na gravação recebida depois das 24 horas. Os clipes não salvos saem da gravação quando o link vence.
 - Toda gravação recebida leva o marcador "Compartilhada por <nome>".
 - **PRO que recebe:** tudo liberado, como numa gravação própria.
 - **Grátis que recebe:** **1 gravação de cortesia**, no total, sem renovação (eram 3 até 18/11/2026). A cortesia é gasta no primeiro Salvar ou Enviar de uma gravação, depois de uma confirmação, e libera todos os clipes daquela gravação: Full HD, som, Modo Foco (com a marca d'água, como todo clipe). Depois de usada, Salvar e Enviar de outra gravação recebida abrem o paywall. Compilar é sempre do PRO.
 - O contador de cortesias fica no servidor, ligado à conta; por isso exportar uma gravação recebida exige conta.
-- O **Passe Avulso não se aplica** a gravações recebidas.
+- Depois da cortesia, além do PRO, o **Passe Avulso** libera a gravação recebida inteira (todos os clipes dela), do mesmo jeito que a cortesia: Full HD, som, Modo Foco, com a marca d'água (decisão de 01/12/2026).
 - Quem recebe edita a própria cópia; nada volta para quem enviou. Quem recebe não cria link da gravação dos outros.
 
 ### Captura de tela
@@ -113,7 +113,7 @@ O momento da regra é `MARK_ON_EVERY_PLAN_SINCE`, em `payments/watermarkRule.ts`
   - é usado **só quando o jogador escolhe**, numa gravação grátis já feita; nunca é gasto sozinho ao começar uma gravação;
   - libera nessa gravação a exportação em Full HD, com som, com Modo Foco, e compilar os clipes dela;
   - não libera duração acima de 15 s nem 4K, porque a gravação foi feita em 15 s e Full HD;
-  - não se aplica a gravações recebidas: nelas valem as cortesias ou o PRO;
+  - numa gravação recebida, depois da cortesia, libera a gravação recebida inteira (decisão de 01/12/2026);
   - um Passe comprado e ainda não usado fica guardado para a próxima vez que o jogador escolher liberar uma gravação.
 - **Paywall** (RevenueCat): a oferta `default` tem só Anual (pré-selecionado, com preço mensal equivalente e selo de economia calculado pelo painel) e Mensal. O Passe fica numa oferta própria (`pass`), aberta por "Só para esta gravação", com o mesmo visual. Textos e prompts do painel: `docs/brand/paywall-reprize.md`.
 - Preço e moeda vêm sempre da loja; nenhum valor no código.

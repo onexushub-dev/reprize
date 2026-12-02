@@ -1,16 +1,17 @@
 import type { DownloadEntry, DownloadItem } from '../../../modules/replay-camera/src/ReplayCamera.types';
 import type { Clip, Session, SessionReceived } from '../../data/schema';
 import type { OpenedClip } from '../receivedClip';
-import { createReceiveQueue, downloadId, type OpenResult } from '../receiveQueue';
+import { CHECK_MS, createReceiveQueue, downloadId, LOOK_MS, type OpenResult } from '../receiveQueue';
 
-const clip = (position: number, ready = true): OpenedClip => ({
+const clip = (position: number, ready = true, url = `u/${position}.mp4`): OpenedClip => ({
   position,
   bytes: 10,
   durationMs: 30000,
   edit: { number: position },
   ready,
-  video: ready ? `u/${position}.mp4` : undefined,
+  video: ready ? url : undefined,
   focus: ready && position === 1 ? `u/${position}.focus.json` : undefined,
+  thumb: `u/${position}.jpg`,
 });
 
 const active = (clips: OpenedClip[]): OpenResult => ({
@@ -25,14 +26,18 @@ const active = (clips: OpenedClip[]): OpenResult => ({
   clips,
 });
 
-/** A stand-in for the system's background downloads: files stay `running` until the test finishes them. */
-function fakeNative() {
+/**
+ * A stand-in for the system's background downloads: files stay `running` until the test finishes them, but the stills,
+ * which come down at once unless `slowStills`.
+ */
+function fakeNative(slowStills = false) {
   const files = new Map<string, DownloadEntry>();
   const native = {
     available: () => true,
     start: jest.fn((items: DownloadItem[], paused: boolean) => {
       for (const i of items) {
-        files.set(i.id, { id: i.id, url: i.url, path: i.path, status: paused ? 'paused' : 'running', bytes: 0, received: 0, attempts: 0, queuedAt: 0 });
+        const status = paused ? 'paused' : !slowStills && i.id.endsWith('/thumb') ? 'done' : 'running';
+        files.set(i.id, { id: i.id, url: i.url, path: i.path, status, bytes: 0, received: 0, attempts: 0, queuedAt: 0 });
       }
     }),
     state: () => [...files.values()],
@@ -44,7 +49,7 @@ function fakeNative() {
     }),
     remove: jest.fn((ids: string[]) => ids.forEach((id) => files.delete(id))),
   };
-  const end = (position: number, kind: 'video' | 'focus' | 'ball', ok = true) => {
+  const end = (position: number, kind: 'video' | 'focus' | 'ball' | 'thumb' | 'copy', ok = true) => {
     const id = downloadId('sh', position, kind);
     const entry = files.get(id);
     if (entry !== undefined) entry.status = ok ? 'done' : 'failed';
@@ -53,7 +58,9 @@ function fakeNative() {
   return { native, files, end };
 }
 
-function setup(options: { opened?: OpenResult; now?: number; received?: Partial<SessionReceived>; others?: Session[] } = {}) {
+function setup(
+  options: { opened?: OpenResult; now?: () => number; received?: Partial<SessionReceived>; others?: Session[]; slowStills?: boolean } = {},
+) {
   const session: Session = {
     id: 's1',
     sport: 'quadra',
@@ -65,8 +72,8 @@ function setup(options: { opened?: OpenResult; now?: number; received?: Partial<
   let opened: OpenResult = options.opened || active([clip(1), clip(2), clip(3, false)]);
   const later: (() => void)[] = [];
   const stored = new Map<string, OpenedClip[]>();
-  const { native, files, end } = fakeNative();
-  const downloaded = jest.fn();
+  const { native, files, end } = fakeNative(options.slowStills);
+  const saved = jest.fn();
   const removeFile = jest.fn();
   const removeShareFiles = jest.fn();
   // Other received recordings (of the same group link, say): no clips of their own.
@@ -78,14 +85,17 @@ function setup(options: { opened?: OpenResult; now?: number; received?: Partial<
       receivedSessions: () => sessions,
       getSession: (id) => byId(id),
       listClips: (id) => (id === 's1' ? clips : []),
+      getClip: (id) => clips.find((c) => c.id === id),
       addReceivedClip: (input) => {
-        const made = { ...input, id: `k${clips.length}` };
+        const made = { ...input, id: `k${input.sharePosition}` };
         clips.push(made);
         return made;
       },
-      setReceivedDownload: (id, download) => {
-        const s = byId(id)!;
-        s.received = { ...s.received!, download };
+      updateClip: (id, patch) => {
+        const at = clips.findIndex((c) => c.id === id);
+        const next: Clip = { ...clips[at], ...patch };
+        if ('remote' in patch && patch.remote === undefined) delete next.remote;
+        clips[at] = next;
       },
       setReceivedEnded: (id, ended) => {
         const s = byId(id)!;
@@ -104,7 +114,7 @@ function setup(options: { opened?: OpenResult; now?: number; received?: Partial<
     native,
     meta: { get: (id) => stored.get(id), set: (id, value) => void stored.set(id, value) },
     paths: (_shareId, position) => ({ video: `/r/${position}.mp4`, focus: `/r/${position}.focus.json`, ball: `/r/${position}.ball.json` }),
-    now: () => (options.now === undefined ? 1000 : options.now),
+    now: options.now || (() => 1000),
     later: (fn) => {
       later.push(fn);
       return () => {};
@@ -112,7 +122,7 @@ function setup(options: { opened?: OpenResult; now?: number; received?: Partial<
     log: () => {},
     removeFile,
     removeShareFiles,
-    downloaded,
+    saved,
   });
   return {
     queue,
@@ -124,7 +134,7 @@ function setup(options: { opened?: OpenResult; now?: number; received?: Partial<
     later,
     open,
     stored,
-    downloaded,
+    saved,
     removeFile,
     removeShareFiles,
     sessions: () => sessions,
@@ -132,304 +142,367 @@ function setup(options: { opened?: OpenResult; now?: number; received?: Partial<
   };
 }
 
-test('the uploaded clips and their framing files are queued at once; the rest is asked for again later', async () => {
-  const { queue, native, later, stored } = setup();
+const startedIds = (native: { start: jest.Mock }) =>
+  native.start.mock.calls.flatMap(([items]: [DownloadItem[]]) => items.map((i) => i.id));
+
+test('opening a link brings down only the stills and framing files: no video comes down (2026-12-01)', async () => {
+  const { queue, native } = setup();
   await queue.run('s1');
-  expect(native.start).toHaveBeenCalledWith(
-    [
-      { id: 'recv/sh/1/video', url: 'u/1.mp4', path: '/r/1.mp4' },
-      { id: 'recv/sh/1/focus', url: 'u/1.focus.json', path: '/r/1.focus.json' },
-      { id: 'recv/sh/2/video', url: 'u/2.mp4', path: '/r/2.mp4' },
-    ],
-    false,
-  );
-  // The edit data is kept without the URLs (they expire; the files are on their way already).
-  expect(stored.get('sh')!.map((c) => [c.position, c.video])).toEqual([
-    [1, undefined],
-    [2, undefined],
-    [3, undefined],
+  expect(startedIds(native)).toEqual([
+    'recv/sh/1/thumb',
+    'recv/sh/1/focus',
+    'recv/sh/2/thumb',
+    'recv/sh/3/thumb',
   ]);
-  expect(queue.progress('s1')).toMatchObject({ done: 0, total: 3, downloading: true, paused: false });
-  expect(later).toHaveLength(1);
+  expect(startedIds(native).some((id) => id.endsWith('/video'))).toBe(false);
 });
 
-test('the progress lists every place of the share with its number, and which videos are downloading (2026-11-21)', async () => {
-  const { queue } = setup({ opened: active([clip(3, false), clip(1), clip(2)]) });
+test('a clip joins the recording in the cloud once its framing files settled, with its address', async () => {
+  const { queue, clips, end } = setup();
   await queue.run('s1');
-  const progress = queue.progress('s1');
-  expect(progress.slots).toEqual([
-    { position: 1, number: 1 },
-    { position: 2, number: 2 },
-    { position: 3, number: 3 },
-  ]);
-  expect(progress.running.sort()).toEqual([1, 2]);
-});
-
-test('a clip joins the recording once its video and its framing file have arrived', async () => {
-  const { queue, clips, end, native } = setup();
-  await queue.run('s1');
-  queue.handleDone(end(1, 'video'));
-  expect(clips).toHaveLength(0); // its framing file is still coming down
+  // Clip 2 has no framing file: it is listed at once. Clip 1 waits for its focus file.
+  expect(clips.map((c) => c.sharePosition)).toEqual([2]);
+  expect(clips[0]).toMatchObject({ path: '/r/2.mp4', remote: { url: 'u/2.mp4' } });
   queue.handleDone(end(1, 'focus'));
-  queue.handleDone(end(2, 'video'));
-  expect(clips.map((c) => [c.sharePosition, c.path, c.focus ? c.focus.file : undefined])).toEqual([
-    [1, '/r/1.mp4', '/r/1.focus.json'],
-    [2, '/r/2.mp4', undefined],
-  ]);
-  expect(native.remove).toHaveBeenCalledWith(['recv/sh/1/video', 'recv/sh/1/focus', 'recv/sh/1/ball', 'recv/sh/1/thumb']);
-  expect(queue.progress('s1')).toMatchObject({ done: 2, downloading: false });
+  expect(clips.map((c) => c.sharePosition)).toEqual([2, 1]);
+  expect(clips[1]).toMatchObject({ remote: { url: 'u/1.mp4' }, focus: { status: 'ready', file: '/r/1.focus.json' } });
 });
 
-test('a failed framing file does not hold the clip back; a failed video is asked for again with a fresh URL', async () => {
-  const { queue, clips, end, native } = setup();
+test('a clip waits for its still, so its card never shows dark (2026-12-01)', async () => {
+  const { queue, clips, end } = setup({ slowStills: true });
   await queue.run('s1');
-  queue.handleDone(end(1, 'video'));
+  expect(clips).toHaveLength(0);
+  queue.handleDone(end(2, 'thumb'));
+  expect(clips.map((c) => c.sharePosition)).toEqual([2]);
+});
+
+test('a still that failed does not hold the clip back', async () => {
+  const { queue, clips, end } = setup({ slowStills: true });
+  await queue.run('s1');
+  queue.handleDone(end(2, 'thumb', false));
+  expect(clips.map((c) => c.sharePosition)).toEqual([2]);
+});
+
+test('a failed framing file does not hold the clip back', async () => {
+  const { queue, clips, end } = setup();
+  await queue.run('s1');
   queue.handleDone(end(1, 'focus', false));
-  queue.handleDone(end(2, 'video', false));
-  expect(clips.map((c) => [c.sharePosition, c.focus])).toEqual([[1, undefined]]);
-  native.start.mockClear();
+  expect(clips.map((c) => c.sharePosition)).toContain(1);
+  expect(clips.find((c) => c.sharePosition === 1)!.focus).toBeUndefined();
+});
+
+test('the progress lists every place of the share, how many are listed and how many saved', async () => {
+  const { queue } = setup();
   await queue.run('s1');
+  expect(queue.progress('s1')).toMatchObject({
+    done: 1,
+    total: 3,
+    saved: 0,
+    slots: [
+      { position: 1, number: 1 },
+      { position: 2, number: 2 },
+      { position: 3, number: 3 },
+    ],
+    running: [],
+    state: 'active',
+  });
+});
+
+test('the sender still uploading: asked again later, and its clip joins then', async () => {
+  const { queue, clips, later, setOpened } = setup();
+  await queue.run('s1');
+  expect(later).toHaveLength(1);
+  setOpened(active([clip(1), clip(2), clip(3)]));
+  later[0]();
+  await new Promise((resolve) => setImmediate(resolve));
+  expect(clips.map((c) => c.sharePosition).sort()).toEqual([2, 3]);
+});
+
+test('Salvar brings the video down to its place; the clip becomes one of the phone\'s', async () => {
+  const { queue, clips, native, end, saved } = setup();
+  await queue.run('s1');
+  const saving = queue.save('k2');
+  expect(native.start).toHaveBeenLastCalledWith([{ id: 'recv/sh/2/video', url: 'u/2.mp4', path: '/r/2.mp4' }], false);
+  expect(queue.progress('s1').running).toEqual([2]);
+  queue.handleDone(end(2, 'video'));
+  await expect(saving).resolves.toBe(true);
+  expect(clips[0].remote).toBeUndefined();
+  expect(saved).toHaveBeenCalledTimes(1);
+  expect(queue.progress('s1').saved).toBe(1);
+  // Already on the phone: at once, nothing more comes down.
+  native.start.mockClear();
+  await expect(queue.save('k2')).resolves.toBe(true);
+  expect(native.start).not.toHaveBeenCalled();
+});
+
+test('a video that failed to come down answers false and is asked for again on the next Salvar', async () => {
+  const { queue, native, end } = setup();
+  await queue.run('s1');
+  const first = queue.save('k2');
+  queue.handleDone(end(2, 'video', false));
+  await expect(first).resolves.toBe(false);
+  native.start.mockClear();
+  void queue.save('k2');
   expect(native.start).toHaveBeenCalledWith([{ id: 'recv/sh/2/video', url: 'u/2.mp4', path: '/r/2.mp4' }], false);
 });
 
-test('files on their way are not queued twice', async () => {
-  const { queue, native } = setup();
+test('a video that arrived while the app was closed makes the clip saved at the next launch, without the network', async () => {
+  const { queue, clips, files, open } = setup();
   await queue.run('s1');
-  native.start.mockClear();
-  await queue.run('s1');
-  expect(native.start).not.toHaveBeenCalled();
-});
-
-test('files that arrived while the app was closed become clips without the network', async () => {
-  const { queue, clips, end, open, setOpened } = setup();
-  await queue.run('s1');
-  end(1, 'video');
-  end(1, 'focus');
-  setOpened({ state: 'error' }); // offline now
+  files.set('recv/sh/2/video', { id: 'recv/sh/2/video', url: 'u/2.mp4', path: '/r/2.mp4', status: 'done', bytes: 1, received: 1, attempts: 1, queuedAt: 0 });
   open.mockClear();
-  await queue.run('s1');
-  expect(clips.map((c) => c.sharePosition)).toEqual([1]);
+  queue.sync();
+  expect(clips.find((c) => c.sharePosition === 2)!.remote).toBeUndefined();
 });
 
-test('nothing downloads while a recording is on; the downloads pause and start again when it ends', async () => {
+test('a fresh address from the server replaces the one kept on a clip in the cloud', async () => {
+  const { queue, clips, setOpened } = setup();
+  await queue.run('s1');
+  setOpened(active([clip(1), clip(2, true, 'u/2-fresh.mp4'), clip(3, false)]));
+  await queue.run('s1');
+  expect(clips.find((c) => c.sharePosition === 2)!.remote).toEqual({ url: 'u/2-fresh.mp4' });
+});
+
+test('saving during a recording waits, paused, until it ends (decision 16)', async () => {
   const { queue, native, files } = setup();
   await queue.run('s1');
   queue.setHold(true);
-  expect(native.pause).toHaveBeenCalledTimes(1);
-  expect(queue.progress('s1')).toMatchObject({ paused: true, downloading: false });
+  void queue.save('k2');
+  expect(native.start).toHaveBeenLastCalledWith([{ id: 'recv/sh/2/video', url: 'u/2.mp4', path: '/r/2.mp4' }], true);
+  expect(queue.progress('s1').paused).toBe(true);
   queue.setHold(false);
-  expect(native.resume).toHaveBeenCalledTimes(1);
-  expect([...files.values()].every((e) => e.status === 'running')).toBe(true);
-  expect(queue.progress('s1')).toMatchObject({ paused: false, downloading: true });
+  expect(files.get('recv/sh/2/video')!.status).toBe('running');
 });
 
-test('a link opened during a recording is queued paused', async () => {
-  const { queue, native } = setup();
-  queue.setHold(true);
-  await queue.run('s1');
-  expect(native.start).toHaveBeenCalledWith(expect.any(Array), true);
+describe('Modo Foco on a clip in the cloud (2026-12-01)', () => {
+  test('its video comes down without saving it: the clip stays in the cloud, with its video here', async () => {
+    const { queue, clips, native, end, saved } = setup();
+    await queue.run('s1');
+    queue.study('k2');
+    expect(startedIds(native)).toContain('recv/sh/2/copy');
+    expect(native.start.mock.calls[native.start.mock.calls.length - 1][0][0]).toMatchObject({ url: 'u/2.mp4', path: '/r/2.mp4' });
+    queue.study('k2');
+    expect(startedIds(native).filter((id) => id === 'recv/sh/2/copy')).toHaveLength(1);
+    queue.handleDone(end(2, 'copy'));
+    expect(clips[0].remote).toEqual({ url: 'u/2.mp4', here: true });
+    expect(saved).not.toHaveBeenCalled();
+    expect(queue.progress('s1').saved).toBe(0);
+  });
+
+  test('how far its video came down, for the clip screen (nothing once it is here)', async () => {
+    const { queue, files, end } = setup();
+    await queue.run('s1');
+    expect(queue.copyPercent('k2')).toBeUndefined();
+    queue.study('k2');
+    expect(queue.copyPercent('k2')).toBe(0);
+    const copy = files.get('recv/sh/2/copy')!;
+    copy.bytes = 200;
+    copy.received = 80;
+    expect(queue.copyPercent('k2')).toBe(40);
+    copy.received = 200;
+    expect(queue.copyPercent('k2')).toBe(99);
+    queue.handleDone(end(2, 'copy'));
+    expect(queue.copyPercent('k2')).toBeUndefined();
+  });
+
+  test('saving a clip whose video is here answers at once, with no new download', async () => {
+    const { queue, clips, native, end, saved } = setup();
+    await queue.run('s1');
+    queue.study('k2');
+    queue.handleDone(end(2, 'copy'));
+    native.start.mockClear();
+    await expect(queue.save('k2')).resolves.toBe(true);
+    expect(native.start).not.toHaveBeenCalled();
+    expect(clips[0].remote).toBeUndefined();
+    expect(saved).toHaveBeenCalledTimes(1);
+  });
+
+  test('saving while its video comes down for Modo Foco waits for that copy', async () => {
+    const { queue, clips, native, end } = setup();
+    await queue.run('s1');
+    queue.study('k2');
+    native.start.mockClear();
+    const saving = queue.save('k2');
+    expect(native.start).not.toHaveBeenCalled();
+    queue.handleDone(end(2, 'copy'));
+    await expect(saving).resolves.toBe(true);
+    expect(clips[0].remote).toBeUndefined();
+  });
+
+  test('a fresh address keeps the video here', async () => {
+    const { queue, clips, end, setOpened } = setup();
+    await queue.run('s1');
+    queue.study('k2');
+    queue.handleDone(end(2, 'copy'));
+    setOpened(active([{ ...clip(1), video: 'u/1b.mp4' }, { ...clip(2), video: 'u/2b.mp4' }, clip(3, false)]));
+    await queue.run('s1');
+    expect(clips[0].remote).toEqual({ url: 'u/2b.mp4', here: true });
+  });
+
+  test('the link over: a clip not saved leaves with the video that came down for it', async () => {
+    let now = 1000;
+    const { queue, end, removeFile } = setup({ now: () => now });
+    await queue.run('s1');
+    queue.study('k2');
+    queue.handleDone(end(2, 'copy'));
+    now = 20_000;
+    queue.sync();
+    expect(removeFile).toHaveBeenCalledWith('/r/2.mp4');
+    expect(removeFile).toHaveBeenCalledWith('/r/2.people.json');
+  });
 });
 
-test('an expired link downloads nothing and says so', async () => {
-  const { queue, open, native } = setup({ now: 20_000 });
-  await queue.run('s1');
-  expect(open).not.toHaveBeenCalled();
-  expect(native.start).not.toHaveBeenCalled();
-  expect(queue.progress('s1').state).toBe('expired');
+describe('a link that is over', () => {
+  test('expired: the clips still in the cloud leave, the saved ones stay, and the recording with them', async () => {
+    let now = 1000;
+    const { queue, clips, end, sessions, removeFile } = setup({ now: () => now });
+    await queue.run('s1');
+    queue.handleDone(end(1, 'focus'));
+    const saving = queue.save('k2');
+    queue.handleDone(end(2, 'video'));
+    await saving;
+    now = 20_000;
+    queue.sync();
+    expect(clips.map((c) => c.sharePosition)).toEqual([2]);
+    expect(sessions()).toHaveLength(1);
+    // Clip 1's still and framing file left with it.
+    expect(removeFile).toHaveBeenCalledWith('/r/1.thumb.jpg');
+    expect(removeFile).toHaveBeenCalledWith('/r/1.focus.json');
+  });
+
+  test('expired with nothing saved: the recording leaves the phone', async () => {
+    let now = 1000;
+    const { queue, sessions, removeShareFiles } = setup({ now: () => now });
+    await queue.run('s1');
+    now = 20_000;
+    queue.sync();
+    expect(sessions()).toHaveLength(0);
+    expect(removeShareFiles).toHaveBeenCalledWith('sh');
+  });
+
+  test('on screen, the clips in the cloud leave at once; the recording leaves once it closes (2026-12-01)', async () => {
+    let now = 1000;
+    const { queue, clips, sessions } = setup({ now: () => now });
+    await queue.run('s1');
+    const close = queue.opened('s1');
+    now = 20_000;
+    queue.sync();
+    expect(clips).toHaveLength(0);
+    expect(sessions()).toHaveLength(1);
+    close();
+    expect(sessions()).toHaveLength(0);
+  });
+
+  test('the recording and one of its clips open: it stays until both close', async () => {
+    let now = 1000;
+    const { queue, sessions } = setup({ now: () => now });
+    await queue.run('s1');
+    const closeRecording = queue.opened('s1');
+    const closeClip = queue.opened('s1');
+    now = 20_000;
+    queue.sync();
+    closeClip();
+    closeClip();
+    expect(sessions()).toHaveLength(1);
+    closeRecording();
+    expect(sessions()).toHaveLength(0);
+  });
+
+  test('while open, the link is asked about every LOOK_MS: turned off, the clips not saved leave at once', async () => {
+    let now = 1000;
+    const { queue, open, clips, later, setOpened, sessions } = setup({ now: () => now, received: { expiresAt: 1_000_000 } });
+    await queue.run('s1');
+    expect(clips).toHaveLength(1);
+    const before = later.length;
+    const close = queue.opened('s1');
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(later).toHaveLength(before + 1);
+    open.mockClear();
+    setOpened({ state: 'off' });
+    now += LOOK_MS;
+    later[before]();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(clips).toHaveLength(0);
+    expect(sessions()).toHaveLength(1);
+    close();
+    expect(sessions()).toHaveLength(0);
+  });
+
+  test('a clip that would not play asks about its link, at most once per CHECK_MS', async () => {
+    let now = 1000;
+    const { queue, open, clips, setOpened } = setup({ now: () => now, received: { expiresAt: 1_000_000 } });
+    await queue.run('s1');
+    queue.opened('s1');
+    await new Promise((resolve) => setImmediate(resolve));
+    open.mockClear();
+    setOpened({ state: 'off' });
+    queue.check('s1');
+    expect(open).not.toHaveBeenCalled();
+    now += CHECK_MS;
+    queue.check('s1');
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(clips).toHaveLength(0);
+  });
+
+  test('Salvar on a clip of a link that is over answers false', async () => {
+    let now = 1000;
+    const { queue } = setup({ now: () => now });
+    await queue.run('s1');
+    queue.opened('s1');
+    now = 20_000;
+    await expect(queue.save('k2')).resolves.toBe(false);
+  });
+
+  test('turned off: every recording of the group learns it from one call', async () => {
+    const other: Session = {
+      id: 's2',
+      sport: 'quadra',
+      startedAt: 0,
+      received: { shareId: 'sh2', code: 'c', receivedAt: 0, expiresAt: 10_000, total: 2, groupId: 'g' },
+    };
+    const { queue, setOpened, sessions } = setup({ received: { groupId: 'g' }, others: [other] });
+    setOpened({ state: 'off' });
+    await queue.run('s1');
+    expect(sessions()).toHaveLength(0);
+  });
+
+  test('opening a recording with clips in the cloud asks about its link at most once per LOOK_MS', async () => {
+    let now = 1000;
+    const { queue, open } = setup({ now: () => now, received: { expiresAt: 1_000_000 } });
+    await queue.run('s1');
+    open.mockClear();
+    queue.opened('s1')();
+    queue.opened('s1')();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(open).toHaveBeenCalledTimes(1);
+    now += LOOK_MS;
+    queue.opened('s1')();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(open).toHaveBeenCalledTimes(2);
+  });
 });
 
-test('a link turned off is reported', async () => {
-  const { queue, native } = setup({ opened: { state: 'off' } });
-  // On screen: kept, saying why (closed, with nothing on the phone, it would leave: see "a link that is over").
-  queue.opened('s1');
+test('a still that arrived shows on its place until the clip is listed, and the downloader forgets it', async () => {
+  const { queue, native, end } = setup();
   await queue.run('s1');
-  expect(native.start).not.toHaveBeenCalled();
-  expect(queue.progress('s1').state).toBe('off');
-});
-
-test('the last clip on the phone is reported once, as the whole recording downloaded', async () => {
-  const { queue, end, setOpened, downloaded } = setup();
-  await queue.run('s1');
-  setOpened(active([clip(1), clip(2), clip(3)]));
-  await queue.run('s1');
-  queue.handleDone(end(1, 'video'));
-  queue.handleDone(end(1, 'focus'));
-  queue.handleDone(end(2, 'video'));
-  expect(downloaded).not.toHaveBeenCalled();
-  queue.handleDone(end(3, 'video'));
-  expect(downloaded).toHaveBeenCalledTimes(1);
-  await queue.run('s1');
-  expect(downloaded).toHaveBeenCalledTimes(1);
+  queue.handleDone(end(3, 'thumb'));
+  expect(queue.progress('s1').thumbs).toEqual({ 3: 'file:///r/3.thumb.jpg' });
+  expect(native.remove).toHaveBeenCalledWith(['recv/sh/3/thumb']);
 });
 
 test('files of a recording deleted on this phone are dropped', () => {
   const { queue, native, files } = setup();
-  files.set('recv/gone/1/video', { id: 'recv/gone/1/video', url: 'u', path: '/p', status: 'running', bytes: 0, received: 0, attempts: 0, queuedAt: 0 });
+  files.set('recv/gone/1/video', { id: 'recv/gone/1/video', url: 'u', path: 'p', status: 'running', bytes: 0, received: 0, attempts: 0, queuedAt: 0 });
   queue.sync();
   expect(native.remove).toHaveBeenCalledWith(['recv/gone/1/video']);
 });
 
-describe('the person chooses (multi-recording share design §5.4)', () => {
-  const withThumb = (c: OpenedClip): OpenedClip => ({ ...c, thumb: `u/${c.position}.jpg` });
-
-  test("a group's recording waits for Baixar: only the clips' stills come down, and it is opened with the group's code", async () => {
-    const { queue, native, open, later } = setup({
-      opened: active([withThumb(clip(1)), withThumb(clip(2)), clip(3, false)]),
-      received: { download: 'waiting', groupId: 'g1', bytes: 320_000_000 },
-    });
-    await queue.run('s1');
-    expect(open).toHaveBeenCalledWith('c', 'sh');
-    expect(native.start).toHaveBeenCalledWith(
-      [
-        { id: 'recv/sh/1/thumb', url: 'u/1.jpg', path: '/r/1.thumb.jpg' },
-        { id: 'recv/sh/2/thumb', url: 'u/2.jpg', path: '/r/2.thumb.jpg' },
-      ],
-      false,
-    );
-    // Nothing to wait for: the sender's upload matters only once it downloads.
-    expect(later).toHaveLength(0);
-    expect(queue.progress('s1')).toMatchObject({ download: 'waiting', bytes: 320_000_000, downloading: false, thumbs: {} });
-  });
-
-  test('a still that arrived shows on its place, and the downloader forgets it', async () => {
-    const { queue, native } = setup({ opened: active([withThumb(clip(1))]), received: { download: 'waiting' } });
-    await queue.run('s1');
-    queue.handleDone({ id: 'recv/sh/1/thumb', ok: true });
-    expect(native.remove).toHaveBeenLastCalledWith(['recv/sh/1/thumb']);
-    expect(queue.progress('s1').thumbs).toEqual({ 1: 'file:///r/1.thumb.jpg' });
-  });
-
-  test('once its clips are listed, a recording not downloading asks the server nothing more', async () => {
-    const { queue, open } = setup({ received: { download: 'waiting' } });
-    await queue.run('s1');
-    await queue.run('s1');
-    queue.sync();
-    expect(open).toHaveBeenCalledTimes(1);
-  });
-
-  test('Baixar asks for the clips; Pausar stops the files on their way and keeps what arrived; Continuar asks again', async () => {
-    const { queue, native, files, end, clips, open } = setup({ received: { download: 'waiting' } });
-    await queue.run('s1');
-    queue.setDownload('s1', 'on');
-    await Promise.resolve();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(open).toHaveBeenCalledTimes(2);
-    expect(files.has('recv/sh/1/video')).toBe(true);
-    expect(queue.progress('s1')).toMatchObject({ download: 'on', downloading: true });
-
-    end(1, 'video');
-    end(1, 'focus');
-    queue.setDownload('s1', 'paused');
-    // Clip 1 had arrived: it joined the recording before the rest stopped.
-    expect(clips.map((c) => c.sharePosition)).toEqual([1]);
-    expect(files.has('recv/sh/2/video')).toBe(false);
-    expect(queue.progress('s1')).toMatchObject({ download: 'paused', downloading: false, paused: false, done: 1 });
-
-    native.start.mockClear();
-    queue.setDownload('s1', 'on');
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(native.start).toHaveBeenCalledWith([{ id: 'recv/sh/2/video', url: 'u/2.mp4', path: '/r/2.mp4' }], false);
-  });
-
-  test('Cancelar stops the download and takes the clips already here off the phone; the recording waits again', async () => {
-    const { queue, session, end, clips, files, removeFile } = setup();
-    await queue.run('s1');
-    queue.handleDone(end(2, 'video'));
-    expect(clips).toHaveLength(1);
-    queue.cancel('s1');
-    expect(clips).toHaveLength(0);
-    expect(removeFile).toHaveBeenCalledWith('/r/2.mp4');
-    expect([...files.keys()].filter((id) => !id.endsWith('/thumb'))).toEqual([]);
-    expect(session.received!.download).toBe('waiting');
-    expect(queue.progress('s1')).toMatchObject({ download: 'waiting', done: 0 });
-  });
-
-  test('a group answer where a recording was expected downloads nothing', async () => {
-    const { queue, native } = setup({
-      opened: { state: 'active', kind: 'group', shareId: 'g1', from: 'Ana', expiresAt: 'x', total: 3, recordings: [] },
-    });
-    await queue.run('s1');
-    expect(native.start).not.toHaveBeenCalled();
-    expect(queue.progress('s1').state).toBe('error');
-  });
+test('a group answer where a recording was expected lists nothing', async () => {
+  const { queue, clips, setOpened } = setup();
+  setOpened({ state: 'active', kind: 'group', shareId: 'g', from: null, expiresAt: 'x', total: 1, recordings: [] });
+  await queue.run('s1');
+  expect(clips).toHaveLength(0);
+  expect(queue.progress('s1').state).toBe('error');
 });
-
-describe('a link that is over (2026-11-22: learnt without asking on its own)', () => {
-  const sibling = (id: string, shareId: string): Session => ({
-    id,
-    sport: 'quadra',
-    startedAt: 0,
-    endedAt: 0,
-    received: { shareId, code: 'c', receivedAt: 0, expiresAt: 10_000, total: 2, groupId: 'g1', download: 'waiting' },
-  });
-  const off: OpenResult = { state: 'off' };
-
-  test('opening a recording not downloading asks about its link once a minute per link, never on its own', async () => {
-    const { queue, open } = setup({ received: { download: 'waiting', groupId: 'g1' }, others: [sibling('s2', 'sh2')] });
-    // Each recording of the group answers with its own share.
-    open.mockImplementation(async (_code: string, shareId?: string) => ({ ...(active([clip(1)]) as object), shareId }) as OpenResult);
-    // The link opened: each recording lists its clips once.
-    await queue.run('s1');
-    await queue.run('s2');
-    expect(open).toHaveBeenCalledTimes(2);
-    // Back to the front: nothing asked.
-    queue.sync();
-    await flushAll();
-    expect(open).toHaveBeenCalledTimes(2);
-    const close = queue.opened('s1');
-    await flushAll();
-    expect(open).toHaveBeenCalledTimes(3);
-    close();
-    // The group's next recording, right after: the same link, no second call.
-    queue.opened('s2')();
-    await flushAll();
-    expect(open).toHaveBeenCalledTimes(3);
-  });
-
-  test('turned off: every recording of the group learns it from one call; the empty ones leave the phone, not the one on screen', async () => {
-    const { queue, open, sessions, removeShareFiles, setOpened } = setup({
-      received: { download: 'waiting', groupId: 'g1' },
-      others: [sibling('s2', 'sh2'), sibling('s3', 'sh3')],
-    });
-    setOpened(off);
-    const close = queue.opened('s1');
-    await flushAll();
-    expect(open).toHaveBeenCalledTimes(1);
-    expect(sessions().map((s) => s.id)).toEqual(['s1']);
-    expect(removeShareFiles.mock.calls.map((c: string[]) => c[0]).sort()).toEqual(['sh2', 'sh3']);
-    expect(queue.progress('s1').state).toBe('off');
-    expect(sessions()[0].received!.ended).toBe('off');
-    // Closed: it goes too, with nothing on the phone.
-    close();
-    expect(sessions()).toEqual([]);
-    expect(removeShareFiles).toHaveBeenCalledWith('sh');
-  });
-
-  test('a recording with clips on the phone stays when its link is over, and is never asked about again', async () => {
-    const { queue, open, end, sessions, setOpened } = setup();
-    await queue.run('s1');
-    queue.handleDone(end(1, 'video'));
-    queue.handleDone(end(1, 'focus'));
-    setOpened(off);
-    await queue.run('s1');
-    expect(sessions().map((s) => s.id)).toEqual(['s1']);
-    expect(sessions()[0].received!.ended).toBe('off');
-    open.mockClear();
-    await queue.run('s1');
-    queue.sync();
-    await flushAll();
-    expect(open).not.toHaveBeenCalled();
-    expect(queue.progress('s1').state).toBe('off');
-  });
-
-  test('at launch, empty recordings of expired links leave the phone (local only)', () => {
-    const { queue, open, sessions } = setup({ now: 20_000, received: { download: 'waiting' } });
-    queue.sync();
-    expect(sessions()).toEqual([]);
-    expect(open).not.toHaveBeenCalled();
-  });
-});
-
-async function flushAll() {
-  for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
-}

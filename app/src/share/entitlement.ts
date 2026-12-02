@@ -71,7 +71,8 @@ function receivedStateNow(sessionId: string | undefined): 'own' | 'courtesy' | '
   try {
     const session = repo.getSession(sessionId);
     if (session === undefined || session.received === undefined) return 'own';
-    return session.received.courtesy === true ? 'courtesy' : 'locked';
+    // A courtesy or a Single Pass (2026-12-01) unlocks it the same way: Full HD, with the mark.
+    return session.received.courtesy === true || session.received.pass !== undefined ? 'courtesy' : 'locked';
   } catch {
     return 'own';
   }

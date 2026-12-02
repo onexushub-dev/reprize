@@ -12,10 +12,10 @@ import { FreeExportSheet, type FreeExportChoice, type FreeExportKind } from './F
 
 const NONE: FreeLosses = { focus: false, sound: false };
 
-type Notice = { losses: FreeLosses; kind: FreeExportKind; preview: ExportPreview | null; many: boolean };
+type Notice = { losses: FreeLosses; kind: FreeExportKind; preview: ExportPreview | null };
 
-/** What the sheet shows of the clips: a frame for its previews, and whether more than one clip leaves at once. */
-export type FreeExportExtras = { preview?: ExportPreview; many?: boolean };
+/** What the sheet shows of the clips: a frame for its previews. */
+export type FreeExportExtras = { preview?: ExportPreview };
 type ExportPreview = { path: string; atMs: number };
 
 /** Longest wait for the sheet to finish closing on iOS before going on anyway. */
@@ -68,7 +68,7 @@ export function useFreeExportGate(): {
         }
         track('free_export_limit_hit');
         request.current = { sessionId, resolve, source: 'export_limit' };
-        setOpen({ losses, kind, preview: extras.preview ?? null, many: extras.many === true });
+        setOpen({ losses, kind, preview: extras.preview ?? null });
       }),
     [],
   );
@@ -79,7 +79,7 @@ export function useFreeExportGate(): {
    */
   const offer = useCallback((sessionId: string, losses: FreeLosses, extras: FreeExportExtras = {}) => {
     request.current = { sessionId, resolve: () => {}, source: 'upgrade_card' };
-    setOpen({ losses, kind: 'unlock', preview: extras.preview ?? null, many: extras.many === true });
+    setOpen({ losses, kind: 'unlock', preview: extras.preview ?? null });
   }, []);
 
   const choose = useCallback(
@@ -114,7 +114,6 @@ export function useFreeExportGate(): {
         kind={open !== null ? open.kind : 'save'}
         losses={open !== null ? open.losses : NONE}
         preview={open !== null ? open.preview : null}
-        many={open !== null && open.many}
         onChoose={choose}
         onDismissed={onDismissed}
       />

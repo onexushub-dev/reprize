@@ -4,6 +4,17 @@ import { useEffect, useRef } from 'react';
 import { diagPower } from '../../modules/replay-camera';
 import { DIAGNOSTICS_ENABLED, diag } from './diagLog';
 
+/** TEMP(diag) 2026-12-01, diagnostic 44: whether the setup screen holds the camera, and why. */
+export function diagSetupCamera(live: boolean, focused: boolean, onTop: boolean, sheetOpen: boolean): void {
+  const yes = (v: boolean) => (v ? 'sim' : 'não');
+  diag(`câmera: tela da câmera ${live ? 'na frente' : 'coberta, desligando'} (foco ${yes(focused)}, no topo ${yes(onTop)}, folha ${yes(sheetOpen)})`);
+}
+
+/** TEMP(diag) 2026-12-01, diagnostic 44: Modo Foco held or let go, with the camera's state at that moment. */
+export function diagFocusHold(held: boolean, camera: string, phase: string): void {
+  diag(`Modo Foco: ${held ? `em espera (câmera ${camera}, fase ${phase})` : 'liberado'}`);
+}
+
 /** One line a minute while the setup screen is the visible one. */
 export const SETUP_PULSE_MS = 60_000;
 

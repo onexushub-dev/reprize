@@ -165,7 +165,7 @@ test('a failed pairing by code says why', async () => {
     screen.getByText('Não encontrei o celular da câmera. Chegue mais perto e confira se o Reprize está aberto lá.'),
   ).toBeTruthy();
   await emit('onRemotePairing', { phase: 'failed', reason: 'expired' });
-  expect(screen.getByText('Código vencido. Peça um novo no celular da câmera.')).toBeTruthy();
+  expect(screen.getByText('Código expirado. Peça um novo no celular da câmera.')).toBeTruthy();
   await emit('onRemotePairing', { phase: 'failed', reason: 'locked' });
   expect(screen.getByText('Muitas tentativas. Gere um novo código.')).toBeTruthy();
 });

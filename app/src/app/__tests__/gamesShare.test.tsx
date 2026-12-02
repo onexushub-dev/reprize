@@ -66,7 +66,7 @@ test('one recording: asked first, then its own share sheet', async () => {
   expect(router.push).not.toHaveBeenCalled();
   const { title, body } = await confirm();
   expect(title).toBe('Compartilhar esta gravação?');
-  expect(body).toBe('Vamos criar um link com 2 clipes. Quem tiver o link pode ver e baixar por 24 horas.');
+  expect(body).toBe('Vamos criar um compartilhamento com 2 clipes. Quem receber pode ver e salvar por 24 horas.');
   expect(router.push).toHaveBeenCalledWith('/share/s1');
 });
 
@@ -77,7 +77,7 @@ test('two or more: asked first, then the group sheet with the picked recordings'
   await fireEvent.press(screen.getByRole('button', { name: 'Compartilhar' }));
   const { title, body } = await confirm();
   expect(title).toBe('Compartilhar 2 gravações?');
-  expect(body).toBe('Vamos criar um único link com as 2 gravações (4 clipes). Quem tiver o link pode ver e baixar por 24 horas.');
+  expect(body).toBe('Vamos criar um único compartilhamento com as 2 gravações (4 clipes). Quem receber pode ver e salvar por 24 horas.');
   expect(router.push).toHaveBeenCalledWith('/share/group?ids=s1,s3');
 });
 
@@ -109,7 +109,7 @@ test('more than 10 cannot be shared: the bar says the limit, Apagar still works'
   await fireEvent.press(screen.getByRole('button', { name: 'Selecionar' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Selecionar todos' }));
   expect(screen.getByRole('button', { name: 'Compartilhar' })).toBeDisabled();
-  expect(screen.getByText('Até 10 gravações por link')).toBeTruthy();
+  expect(screen.getByText('Até 10 gravações por compartilhamento')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Apagar 11 gravações' })).toBeEnabled();
 });
 
