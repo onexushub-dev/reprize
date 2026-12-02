@@ -287,7 +287,8 @@ export function useReplaySession(deps: SessionDeps) {
         } catch (e) {
           cameraError.current = errorCode(e);
           track('camera_failed', { stage: 'open', code: cameraError.current });
-          reportError('camera', e);
+          // A camera the person did not allow is their choice, not a fault: camera_failed counts it.
+          if (cameraError.current !== 'CAMERA_PERMISSION') reportError('camera', e);
           dispatch({ type: 'cameraFailed', code: cameraError.current });
           return undefined;
         }

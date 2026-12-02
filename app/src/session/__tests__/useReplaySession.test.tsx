@@ -184,6 +184,16 @@ test('a camera that does not open is reported with its code', async () => {
   expect(reportError).toHaveBeenCalledWith('camera', error);
 });
 
+test('a camera the person did not allow is counted, not reported as an error', async () => {
+  const f = fakeDeps();
+  f.camera.startSession.mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'CAMERA_PERMISSION' }));
+  (reportError as jest.Mock).mockClear();
+  const view = await renderHook(() => useReplaySession(f.deps));
+  await act(() => view.result.current.start('beachTennis'));
+  expect(track).toHaveBeenCalledWith('camera_failed', { stage: 'open', code: 'CAMERA_PERMISSION' });
+  expect(reportError).not.toHaveBeenCalled();
+});
+
 test('a camera that stops while open is reported, the heat is not', async () => {
   const broken = await started();
   (track as jest.Mock).mockClear();
