@@ -19,6 +19,7 @@ jest.mock('../../../modules/replay-camera', () => ({
   setScreenEconomy: jest.fn(),
   getWatchStatus: jest.fn(() => 'unsupported'),
   signalAction: jest.fn(),
+  setMicMuted: jest.fn(),
 }));
 jest.mock('../../session/SessionContext', () => ({ useSession: jest.fn() }));
 jest.mock('../../devices/bluetoothRemote', () => ({ useRemoteLink: jest.fn(() => undefined) }));

@@ -227,6 +227,14 @@ export const ptBR: Messages = {
     saveButton: 'Salvar os últimos %{seconds}s',
     economyTap: 'Toque para acender',
   },
+  mic: {
+    label: 'Microfone',
+    hint: 'Mutado, os clipes ficam sem som. O comando de voz continua funcionando.',
+    mutedTitle: 'Microfone mutado',
+    mutedBody: 'Os clipes ficam sem som a partir de agora. O comando de voz continua funcionando.',
+    onTitle: 'Microfone ligado',
+    onBody: 'Os clipes voltam a ter som.',
+  },
   prepare: {
     title: 'PREPARE O CELULAR',
     intro: 'Gravar um jogo inteiro em alta qualidade exige muito de qualquer iPhone. Três cuidados deixam a gravação estável do começo ao fim:',

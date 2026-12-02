@@ -20,6 +20,8 @@ import { Button } from './Button';
 import { ContinueBadge } from './ContinueBadge';
 import { sessionLabel } from './format';
 import { EconomyButton } from './EconomyButton';
+import { MicButton } from './MicButton';
+import { setMicMuted, useMicMuted } from '../session/micMute';
 import { HoldButton } from './HoldButton';
 import { MicIcon, RemoteIcon, WatchIcon, WaveIcon } from './icons';
 import { SaveClipButton } from './SaveClipButton';
@@ -172,7 +174,28 @@ export function RecordingPanel({ clipSeconds = 30, gesture = true, voice = false
       : showEconomyNotice
         ? 'on'
         : undefined;
+  // The microphone mute, mid-game (2026-12-02): the same switch as the setup screen's. A tap says what it did where the
+  // battery-saving notice goes, and takes its place.
+  const micMuted = useMicMuted();
+  const [micTaps, setMicTaps] = useState(0);
+  useEffect(() => {
+    if (micTaps === 0) return;
+    const hide = setTimeout(() => setMicTaps(0), ECONOMY_NOTICE_MS);
+    return () => clearTimeout(hide);
+  }, [micTaps]);
+  const micNotice: 'muted' | 'on' | undefined = economy.asleep || micTaps === 0 ? undefined : micMuted ? 'muted' : 'on';
+  function toggleMic() {
+    setMicMuted(!micMuted);
+    setEconomyTaps(0);
+    if (state.sessionId !== undefined) {
+      setNoticeFor(state.sessionId);
+      setNoticeGone(state.sessionId);
+    }
+    setMicTaps((n) => n + 1);
+  }
+
   function toggleEconomy() {
+    setMicTaps(0);
     const next = !economyPref;
     setEconomyPref(next);
     repo.setPrefs({ screenEconomy: next });
@@ -364,6 +387,7 @@ export function RecordingPanel({ clipSeconds = 30, gesture = true, voice = false
               <Text style={styles.countText}>{clips}</Text>
             </View>
             {/* Hidden while dark: the tap that wakes the screen must not flip it. */}
+            {economy.asleep ? null : <MicButton muted={micMuted} onPress={toggleMic} size={48} />}
             {economy.asleep ? null : <EconomyButton on={economyPref} onPress={toggleEconomy} size={48} />}
           </View>
         </View>
@@ -405,7 +429,15 @@ export function RecordingPanel({ clipSeconds = 30, gesture = true, voice = false
 
         {/* Turning battery saving on or off says so where the dimmed screen's note will be, in the same letters
             (2026-11-22): centred, what happened in bold, then the detail. Never with the screen dark (no notice then). */}
-        {economyNotice !== undefined ? (
+        {micNotice !== undefined ? (
+          <View pointerEvents="none" style={styles.economy}>
+            <View accessibilityRole="alert" testID="mic-notice" style={styles.economyNote}>
+              <Text style={styles.economyText}>{t(micNotice === 'muted' ? 'mic.mutedTitle' : 'mic.onTitle')}</Text>
+              <Text style={styles.economyTap}>{t(micNotice === 'muted' ? 'mic.mutedBody' : 'mic.onBody')}</Text>
+            </View>
+          </View>
+        ) : null}
+        {economyNotice !== undefined && micNotice === undefined ? (
           <View pointerEvents="none" style={styles.economy}>
             <View accessibilityRole="alert" testID="economy-notice" style={styles.economyNote}>
               <Text style={styles.economyText}>
