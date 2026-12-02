@@ -78,6 +78,9 @@ object ReplayEngine {
 
   fun setVoiceEnabled(enabled: Boolean, locale: String) = voice.setEnabled(enabled, locale)
 
+  /** The microphone mute, before or during a game (2026-12-02): the recording gets silence, the voice command still hears. */
+  @Volatile var micMuted = false
+
   fun signalSaved(sound: Boolean, flash: Boolean) = post {
     val cap = capture
     feedback.saved(sound, flash, if (encoder != null && cap != null) cap::setTorch else null)
@@ -201,6 +204,7 @@ object ReplayEngine {
         onSegment = { segment -> post { onSegment(segment) } },
         onFailure = { error -> post { fail(ReplayException("ENCODER_FAILED", "$error")) } },
         onPcm = { buf, bytes, rate -> voice.consider(buf, bytes, rate) },
+        micMuted = { micMuted },
       )
       val rdr = gest.createReader(cap.handler)
       encoder = enc

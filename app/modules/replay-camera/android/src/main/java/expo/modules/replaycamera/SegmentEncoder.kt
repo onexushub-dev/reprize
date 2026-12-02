@@ -12,6 +12,7 @@ import android.media.MediaRecorder
 import android.os.Bundle
 import android.view.Surface
 import expo.modules.replaycamera.core.AudioClock
+import expo.modules.replaycamera.core.MicGate
 import expo.modules.replaycamera.core.Segment
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
@@ -35,6 +36,8 @@ class SegmentEncoder(
   private val onFailure: (Throwable) -> Unit,
   /** Each PCM chunk the microphone gave (16-bit mono at [SAMPLE_RATE]), before it is encoded: the voice command. */
   private val onPcm: ((java.nio.ByteBuffer, Int, Int) -> Unit)? = null,
+  /** Whether the microphone is muted now (2026-12-02): read per chunk, after [onPcm] heard it. */
+  private val micMuted: () -> Boolean = { false },
 ) {
   companion object {
     const val SEGMENT_US = 2_000_000L
@@ -59,6 +62,8 @@ class SegmentEncoder(
   private var index = 0
   private var audioRecord: AudioRecord? = null
   private val threads = mutableListOf<Thread>()
+  /** Silence in place of the sound while muted, with a short fade (core/MicGate.kt). */
+  private val micGate = MicGate(SAMPLE_RATE)
 
   init {
     val video = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
@@ -159,6 +164,11 @@ class SegmentEncoder(
         val buf = audioCodec.getInputBuffer(inIdx)!!
         val read = record.read(buf, buf.capacity()).coerceAtLeast(0)
         if (read > 0) onPcm?.invoke(buf, read, SAMPLE_RATE)
+        // After the voice command heard it: only the recording is muted. Already silent at the start of a muted game.
+        val mute = micMuted()
+        if (framesRead == 0L && mute) micGate.closeNow()
+        micGate.muted = mute
+        if (read > 0) micGate.apply(buf, read)
         val frames = read / 2L // 16-bit mono
         if (record.getTimestamp(stamp, timebase) == AudioRecord.SUCCESS) {
           anchorNanos = stamp.nanoTime

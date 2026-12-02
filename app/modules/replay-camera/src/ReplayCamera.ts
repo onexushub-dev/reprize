@@ -65,6 +65,14 @@ export function setGestureEnabled(enabled: boolean): void {
   ReplayCameraModule.setGestureEnabled(enabled);
 }
 
+/**
+ * The microphone mute, before or during a game (2026-12-02): muted, the recording gets silence (the audio track goes on,
+ * so clips cut and join as before) and the voice command still hears. No-op in builds without it.
+ */
+export function setMicMuted(muted: boolean): void {
+  if (typeof ReplayCameraModule.setMicMuted === 'function') ReplayCameraModule.setMicMuted(muted);
+}
+
 /** Gesture test (spike screen): every gesture sample arrives as onGestureTrace while on. No-op where unsupported. */
 export function setGestureTrace(enabled: boolean): void {
   if (typeof ReplayCameraModule.setGestureTrace === 'function') ReplayCameraModule.setGestureTrace(enabled);

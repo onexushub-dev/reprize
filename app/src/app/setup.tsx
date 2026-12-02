@@ -75,6 +75,8 @@ import {
   WaveIcon,
 } from "../components/icons";
 import { ZoomButton } from "../components/ZoomButton";
+import { MicButton } from "../components/MicButton";
+import { setMicMuted, useMicMuted } from "../session/micMute";
 import { repo } from "../data/mmkv";
 import { ContinueBadge } from "../components/ContinueBadge";
 import { showDialog } from "../components/dialog";
@@ -610,6 +612,8 @@ export default function Setup() {
     return () => clearTimeout(timer);
   }, [turn, settledTurn]);
   const screen = useWindowDimensions();
+  // The microphone mute: the button at the top, the same switch as the recording's (2026-12-02).
+  const micMuted = useMicMuted();
 
   // What the triggers' button draws: the ones on right now (a remote only once a press proved it works).
   const triggersOn: TriggerKey[] = [
@@ -741,13 +745,22 @@ export default function Setup() {
         <SafeAreaView edges={["top"]} pointerEvents="box-none" style={styles.top}>
           {/* The zoom at the top of the screen (2026-11-22), upright and on its side in the same place: on its side
               only its text turns to stand upright. */}
-          {showZoom ? (
-            <View testID="zoom-dock" pointerEvents="box-none" style={styles.zoomTop}>
+          {/* The zoom in the middle; the microphone mute on the right (2026-12-02), before the game starts too. */}
+          <View pointerEvents="box-none" style={styles.topRow}>
+            <View pointerEvents="none" style={styles.topSide} />
+            {showZoom ? (
+              <View testID="zoom-dock" pointerEvents="box-none" style={styles.zoomTop}>
+                <Animated.View style={{ transform: [{ rotate: spinDeg }] }}>
+                  <ZoomButton value={zoom} onPress={cycleZoom} lit={liveZoom !== null || zoomLit} />
+                </Animated.View>
+              </View>
+            ) : null}
+            <View pointerEvents="box-none" style={[styles.topSide, styles.topSideEnd]}>
               <Animated.View style={{ transform: [{ rotate: spinDeg }] }}>
-                <ZoomButton value={zoom} onPress={cycleZoom} lit={liveZoom !== null || zoomLit} />
+                <MicButton muted={micMuted} onPress={() => setMicMuted(!micMuted)} />
               </Animated.View>
             </View>
-          ) : null}
+          </View>
           {mode.tip && !landscape ? (
             <View style={styles.tip}>
               <Text style={styles.tipText}>{modeTip(mode.group, locale)}</Text>
@@ -1140,7 +1153,10 @@ const styles = StyleSheet.create({
   },
   alertLabel: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 13.5, color: colors.muted },
   alertOptions: { flexDirection: "row", gap: 6, width: 190 },
-  zoomTop: { alignItems: "center", marginTop: 8 },
+  topRow: { flexDirection: "row", alignItems: "center", marginTop: 8 },
+  topSide: { flex: 1 },
+  topSideEnd: { alignItems: "flex-end" },
+  zoomTop: { alignItems: "center" },
   landscapeFrame: { position: "absolute" },
   tip: {
     alignSelf: "flex-start",
