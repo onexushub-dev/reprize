@@ -40,6 +40,22 @@ object ReplayEngine {
   /** Set by the mounted ReplayCameraView. Mount the view before starting a session. */
   @Volatile var previewSurface: Surface? = null
   @Volatile var previewBitmap: (() -> Bitmap?)? = null
+  /** Engine thread. The preview the running pipeline streams into: [previewSurface] when it was built. */
+  private var pipelinePreview: Surface? = null
+
+  /**
+   * The mounted view has a new surface. After an Android Activity relaunch (font or display size changed) the camera
+   * comes back before the new screen's surface exists and keeps streaming into the old, dead one (black preview until
+   * the screen was left and opened again): a running camera moves to the new surface.
+   */
+  fun previewChanged() = post { movePreviewIfStale() }
+
+  /** Engine thread. */
+  private fun movePreviewIfStale() {
+    if (!wanted || encoder == null || starting || pipelinePreview === previewSurface) return
+    stopPipeline(ReplayException("NO_SESSION", "Preview moved to a new screen"))
+    startPipeline(onReady = {}) { fail(it) }
+  }
 
   private val engineThread = HandlerThread("replay-engine").apply { start() }
   private val engine = Handler(engineThread.looper)
@@ -187,7 +203,7 @@ object ReplayEngine {
     val cap = capture ?: return
     val gest = gesture ?: return
     starting = true
-    val ready = { post { starting = false; onReady() } }
+    val ready = { post { starting = false; onReady(); movePreviewIfStale() } }
     val openFailed = { message: String ->
       post {
         starting = false
@@ -211,7 +227,9 @@ object ReplayEngine {
       reader = rdr
       gest.start(mode.sensorOrientation)
       enc.start()
-      val base = listOfNotNull(enc.inputSurface, previewSurface)
+      val preview = previewSurface
+      pipelinePreview = preview
+      val base = listOfNotNull(enc.inputSurface, preview)
       cap.open(mode, base + rdr.surface, ready, onOpenError = {
         // Some devices can't add a third stream at this size: retry without it and sample the preview.
         post {
@@ -239,6 +257,7 @@ object ReplayEngine {
     reader?.close()
     encoder = null
     reader = null
+    pipelinePreview = null
     val waiting = pendingSaves
     pendingSaves = mutableListOf()
     waiting.forEach { it.fail(reason) }
