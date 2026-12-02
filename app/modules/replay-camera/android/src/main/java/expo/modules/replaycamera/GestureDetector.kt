@@ -36,6 +36,18 @@ class GestureDetector(context: Context, private val onGesture: () -> Unit) {
     private const val RAISED_FAST_MS = 1500L
     /** At most this often to JS, unless the arms just went up (the practice screen's cue). */
     private const val DEBUG_EVERY_MS = 500L
+
+    /**
+     * CPU only. ML Kit's default (CPU and CPU_GPU) makes it pick one with a "mini benchmark" run in the process
+     * :mlkit_acceleration_mini_benchmark, and mediapipe-internal 17.0.0-beta10 (the latest) aborts there: its native
+     * code reads a byte[] field its own Java build removed (JNI "fid == null" in zzhx.zzj). The benchmark never
+     * finished, so the detector already ran on the CPU; this only stops the crash.
+     */
+    fun poseOptions(): PoseDetectorOptions =
+      PoseDetectorOptions.Builder()
+        .setDetectorMode(PoseDetectorOptions.STREAM_MODE)
+        .setPreferredHardwareConfigs(PoseDetectorOptions.CPU)
+        .build()
   }
 
   /** What the detector saw, for the practice screen (onGestureDebug); set by the engine. */
@@ -48,9 +60,7 @@ class GestureDetector(context: Context, private val onGesture: () -> Unit) {
   private fun sampleMs(now: Long) = if (now - lastRaisedMs < RAISED_FAST_MS) RAISED_SAMPLE_MS else SAMPLE_MS
 
   @Volatile var enabled = true
-  private val detector = PoseDetection.getClient(
-    PoseDetectorOptions.Builder().setDetectorMode(PoseDetectorOptions.STREAM_MODE).build()
-  )
+  private val detector = PoseDetection.getClient(poseOptions())
   private val tracker = WaveTracker()
   private val busy = AtomicBoolean(false)
   private var lastSample = 0L
