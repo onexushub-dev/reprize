@@ -217,7 +217,10 @@ class BallParityBeachTennisTest {
       val z = BallZoom.zoom(trusted, today, rows(c.getJSONArray("todayNative")), w, h, s.zoom, cameraBall = followed)
       assertEquals(clip, e.getDouble("zoom"), z.zoom, 1e-9)
       val wantAim = e.getJSONArray("aim").let { a -> (0 until a.length()).map { if (a.isNull(it)) null else a.getDouble(it) } }
-      val rects = BallCamera.rects(followed, today, w, h, e.getDouble("zoom"), s.camera, wantAim)
+      // 2026-12-01: the calm end after the last row of play
+      val end = BallCamera.playEnd(followed, grid(c), w, h, c.getInt("step"), s.camera)
+      assertEquals("$clip play end", if (e.isNull("playEnd")) null else e.getInt("playEnd"), end)
+      val rects = BallCamera.rects(followed, today, w, h, e.getDouble("zoom"), s.camera, wantAim, playEnd = end)
       val want = rows(e.getJSONArray("rects"))
       assertEquals(clip, want.size, rects.size)
       var worst = 0.0

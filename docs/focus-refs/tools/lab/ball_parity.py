@@ -28,6 +28,7 @@ import sg_framing as sg  # noqa: E402
 import sg_lazy3 as l3  # noqa: E402
 import story  # noqa: E402
 import cam_bt  # noqa: E402
+import calm_end  # noqa: E402
 
 # (clip, detections tag): our gym (held-out half-models), another court, a web clip
 CLIPS = [("basket-app-1107-a", "bgym-n5"), ("basket-app-1107-d", "bgym-n5"), ("basket-ext-1109-b", "bgymall-n5"),
@@ -57,9 +58,10 @@ BT_CLIPS = [("bt-own-a-02", "btplA-n5"), ("bt-own-b-02", "btplB-n5"), ("yt-bt-06
             ("bt-campo-1112-a", "btpl-campo"), ("bt-campo-1112-b", "btpl-campo")]
 
 
-def camera_rects(tr, today, W, H, zoom, smooth=None, aim=None):
+def camera_rects(tr, today, W, H, zoom, smooth=None, aim=None, play_end=None):
     """story.camera for camera C on a trusted track `tr` (per 100 ms: (x, y) or None) and today's portrait rows.
-    `smooth`: (a, b) instead of camera C's; `aim`: the target x per frame instead of the ball's (test 49)."""
+    `smooth`: (a, b) instead of camera C's; `aim`: the target x per frame instead of the ball's (test 49);
+    `play_end`: the last row of play (calm_end, 2026-12-01): after it the camera holds and glides toward the centre."""
     n = len(tr)
     wmax = min(1.0, (9 / 16) * H / W)
     hmax = min(1.0, (16 / 9) * W / H)
@@ -74,7 +76,9 @@ def camera_rects(tr, today, W, H, zoom, smooth=None, aim=None):
     rects[:, 2], rects[:, 3] = w, h
     tx = sg.target_x([None if p is None else p[0] for p in tr] if aim is None else aim, cx0, 10, "hold")
     if w < 0.999:
-        cx = l3.band_path(tx - dz * w, tx + dz * w, np.where(isball, 1.0, l3.WFB), cx0, 0.0, a, b)
+        lo, hi, wt = tx - dz * w, tx + dz * w, np.where(isball, 1.0, l3.WFB).astype(float)
+        # 2026-12-02: the calm end only when the camera jolts there (calm_end.calm_path, jolt >= 20% of the crop)
+        cx, _ = calm_end.calm_path(lo, hi, wt, play_end, w, lambda l, h, t: l3.band_path(l, h, t, cx0, 0.0, a, b))
     else:
         cx = np.full(n, 0.5)
     rects[:, 0] = np.clip(cx, w / 2, 1 - w / 2) - w / 2
@@ -168,7 +172,8 @@ def case(name, tag):
         off, native = 0, np.array([[0.0, 0.0, 1.0, 1.0]])
     assert n2 == n, (name, n2, n)
     zoom, parts = auto_zoom(tr, today, native, W, H, orient == "landscape")
-    rects = camera_rects(tr, today, W, H, zoom, smooth=BASKET_SMOOTH)
+    play_end = calm_end.play_end(tr, det["frames"][:n], n, W, H, det.get("step", 2))
+    rects = camera_rects(tr, today, W, H, zoom, smooth=BASKET_SMOOTH, play_end=play_end)
     r = lambda v: round(float(v), 7)  # noqa: E731
     return {
         "clip": name, "detTag": tag, "params": {k: P[k] for k in sorted(P)},
@@ -182,6 +187,7 @@ def case(name, tag):
             "trusted": [None if p is None else [r(p[0]), r(p[1])] for p in tr],
             "zoom": zoom, "zoomParts": {k: r(v) for k, v in parts.items()},
             "rects": [[r(x) for x in row] for row in rects.tolist()],
+            "playEnd": play_end,
         },
     }
 
@@ -259,7 +265,8 @@ def bt_case(name, tag):
         aim = cam_bt.keep_box(aim, fol, boxes, crop_w, T["hitpad"], ball_first=T["hitbox"] < 2)
     if T.get("nearfb"):
         aim = cam_bt.near_fallback(aim, main, int(T["nearfb"]), crop_w)
-    rects = camera_rects(fol, today, W, H, zoom, smooth=(T["a"], T["b"]), aim=aim)
+    play_end = calm_end.play_end(fol, det["frames"][:n], n, W, H, det.get("step", 2))
+    rects = camera_rects(fol, today, W, H, zoom, smooth=(T["a"], T["b"]), aim=aim, play_end=play_end)
     # the verdict on these arrays (ball_verdict.verdict)
     lim = bv.VERDICT[sport]
     h = bv.players_height(name)
@@ -305,6 +312,7 @@ def bt_case(name, tag):
             "aim": [None if x is None else r(x) for x in aim],
             "zoom": zoom, "zoomParts": {k: r(v) for k, v in parts.items()},
             "rects": [[r(x) for x in row] for row in rects.tolist()],
+            "playEnd": play_end,
             "verdict": {"reason": reason, "players": None if players is None else r(players), "share": r(share),
                         "ballPx": r(ball_px), "pan": r(pan)},
         },

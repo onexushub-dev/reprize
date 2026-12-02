@@ -108,6 +108,10 @@ struct AnalyzeBallOptions: Record {
   @Field var sequential: Bool = false
   /// TEMP(lab-motion): only the tiles where the picture changed go to the ball model (lab tests 53 and 54).
   @Field var motionTiles: Bool = false
+  /// Tennis: search the far band again enlarged (Bola's framing; false when only Jogadores is wanted).
+  @Field var farBand: Bool = true
+  /// Tennis: where Jogadores' framing (the câmera de tênis) is written, in Bola's format ("" = not written).
+  @Field var playersOutPath: String = ""
 }
 
 /// Seguir a Bola, kept out of `definition()` like the other do/catch helpers.
@@ -121,13 +125,14 @@ private func analyzeBallResult(_ o: AnalyzeBallOptions) async throws -> [String:
     let r = try await BallAnalyzer.analyze(clipPath: o.clipPath, startMs: o.startMs, endMs: o.endMs, detPath: o.detPath,
                                            outPath: o.outPath, focusPath: o.focusPath, sport: sport,
                                            maxWidth: o.maxWidth, players: players, sideBySide: !o.sequential,
-                                           motionTiles: o.motionTiles)
+                                           motionTiles: o.motionTiles, farBand: o.farBand,
+                                           playersPath: o.playersOutPath)
     // Test 47a: "unsuitable" = analysed (or judged before), but the mode would not look good: reason says why
     return ["status": r.verdict.isEmpty ? "ready" : "unsuitable", "reason": r.verdict, "analysed": r.analysed,
             "reused": r.reused, "ballFrames": r.ballFrames, "trustedFrames": r.trustedFrames,
             "ballShare": r.ballShare, "zoom": r.zoom, "elapsedMs": r.elapsedMs, "focus": r.focus,
             "stages": r.stages.json, "panP95": r.panP95, "turnsPer10s": r.turnsPer10s,
-            "playSeconds": r.playSeconds]
+            "playSeconds": r.playSeconds, "farBand": r.farBand]
   } catch BallAnalyzer.Failure.cancelled {
     throw ReplayException("CANCELLED", "Ball analysis cancelled")
   } catch BallAnalyzer.Failure.interrupted {

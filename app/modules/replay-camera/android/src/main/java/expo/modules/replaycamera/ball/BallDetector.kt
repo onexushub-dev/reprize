@@ -83,14 +83,14 @@ class BallDetector(context: Context, val modelId: String, private val force: Bac
    * region and decodes the last one meanwhile, into two alternating buffers. The candidates come out in region order, as
    * they did one region at a time. `lastPrepMs` is the time this thread waited for the helper.
    */
-  fun detect(frame: IntArray, width: Int, height: Int, regions: List<BallDetect.Region>): List<BallDetect.Box> {
+  fun detect(frame: IntArray, width: Int, height: Int, regions: List<BallDetect.Region>, bottom: Int = height): List<BallDetect.Box> {
     var waitNs = 0L
     var modelNs = 0L
     val found = arrayOfNulls<List<BallDetect.Box>>(regions.size)
     // the helper runs in submission order: fill(i + 1), decode(i), fill(i + 2), ... so fill(i + 2) (which reuses the
     // buffers of region i) starts only after decode(i) is done
     fun fill(i: Int) = helper.submit {
-      RegionRender.fill(frame, width, height, regions[i], TILE, SIDE, floats[i % 2])
+      RegionRender.fill(frame, width, height, regions[i], TILE, SIDE, floats[i % 2], bottom)
     }
     var next = if (regions.isNotEmpty()) fill(0) else null
     for (i in regions.indices) {

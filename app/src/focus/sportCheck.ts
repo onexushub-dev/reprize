@@ -13,8 +13,11 @@ export function sportVerdict(labels: Record<string, number>): 'other' | 'allow' 
   return other >= OTHER_SPORT_MIN && basketball < BASKETBALL_MAX ? 'other' : 'allow';
 }
 
-/** Spec 2026-11-11: the sports with a Seguir a Bola model (the Bola card shows only for them). */
-export const BALL_SPORTS: BallSportId[] = ['basquete', 'beachTennis'];
+/**
+ * Spec 2026-11-11: the sports with a Seguir a Bola model (the Bola card shows only for them). Tennis (2026-11-30): its
+ * Jogadores is made from the ball too (`tennisPlayers`).
+ */
+export const BALL_SPORTS: BallSportId[] = ['basquete', 'beachTennis', 'tenis'];
 
 /** The sport sheet's sports, in its order (spec 2026-11-11 §3). */
 export const RECORDING_SPORTS: RecordingSportId[] = [

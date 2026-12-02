@@ -17,14 +17,19 @@ object RegionRender {
   /** One scratch array per thread: the square is built here and copied to the model's buffer in one call. */
   private val scratch = ThreadLocal<FloatArray>()
 
-  /** `frame`: the upright frame's ARGB pixels, `width` × `height`, row by row. */
-  fun fill(frame: IntArray, width: Int, height: Int, region: BallDetect.Region, tile: Int, side: Int, out: FloatBuffer) {
+  /**
+   * `frame`: the upright frame's ARGB pixels, `width` × `height`, row by row. A tile is `side / scale` frame px (`tile` at
+   * scale side / tile; tennis' far band: 277 px at 1.5), cut at `bottom` (frame px).
+   */
+  fun fill(frame: IntArray, width: Int, height: Int, region: BallDetect.Region, tile: Int, side: Int, out: FloatBuffer,
+           bottom: Int = height) {
     val n = side * side * 3
     val a = scratch.get()?.takeIf { it.size == n } ?: FloatArray(n).also { scratch.set(it) }
     val s = region.scale
+    val t = if (s == side.toDouble() / tile) tile else Math.round(side / s).toInt()
     // the source rectangle: the whole frame (region 0) or the tile, cut at the frame's edges
-    val srcW = if (isWhole(region, width, height, side)) width else min(tile, width - region.x0)
-    val srcH = if (isWhole(region, width, height, side)) height else min(tile, height - region.y0)
+    val srcW = if (isWhole(region, width, height, side)) width else min(t, width - region.x0)
+    val srcH = if (isWhole(region, width, height, side)) height else min(t, min(height, bottom) - region.y0)
     java.util.Arrays.fill(a, GREY)
     if (s == 1.0) {
       for (v in 0 until min(side, srcH)) {

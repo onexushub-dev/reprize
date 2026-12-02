@@ -20,6 +20,8 @@ data class BallSport(
   val verdict: BallVerdictParams?,
   val camera: BallCameraParams = BallCameraParams(),
   val follow: BallFollowParams? = null,
+  /** Tennis (2026-11-30): the far band, the main court and Jogadores' câmera de tênis; null = not tennis. */
+  val tennis: BallTennisParams? = null,
 ) {
   companion object {
     val basketball = BallSport("basquete", "ball_tiny_gym", "ball-t50", BallPathParams.basketball, 0, 4, BallZoomParams(),
@@ -28,10 +30,15 @@ data class BallSport(
     val beachTennis = BallSport("beachTennis", "ball_tiny_btpl", "ball-bt-t60", BallPathParams.beachTennis, 10, 4,
       BallZoomParams.beachTennis, true, BallVerdictParams.beachTennis, BallCameraParams.beachTennis, BallFollowParams.beachTennis)
 
+    /** Tennis (2026-11-30): see `BallSport.tenis` in Swift. */
+    val tenis = BallSport("tenis", "ball_tiny_tenis6", "ball-tn-1", BallPathParams.tenis, 0, 4, BallZoomParams.beachTennis,
+      false, null, BallCameraParams.beachTennis, null, BallTennisParams())
+
     /** The profile for a sport id; null = no Seguir a Bola for it yet. */
     fun of(id: String): BallSport? = when (id) {
       basketball.id -> basketball
       beachTennis.id -> beachTennis
+      tenis.id -> tenis
       else -> null
     }
   }

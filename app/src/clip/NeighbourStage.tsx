@@ -4,7 +4,7 @@ import { Image, StyleSheet, View } from 'react-native';
 
 import { knownShape, rememberShape } from '../components/clipShape';
 import { useClipThumbnail } from '../components/useClipThumbnail';
-import { readyBallFile } from '../data/ballFile';
+import { isBallPlayersFile, readyBallFile } from '../data/ballFile';
 import { readFocusFile } from '../data/focusFile';
 import type { Clip } from '../data/schema';
 import { readEdit, turnedSize } from '../share/editing';
@@ -52,7 +52,10 @@ export function NeighbourStage({ clip, tier, area }: Props) {
     () => (focusFile && size ? readFocusFile(focusFile, landscape ? 'landscape' : 'portrait') : undefined),
     [focusFile, size, landscape],
   );
-  const ballFile = clip.trim ? readyBallFile({ ball: clip.ball, trim: clip.trim, sharePosition: clip.sharePosition }) : undefined;
+  // (tennis on Jogadores: the câmera de tênis file, shown like Bola's)
+  const ballFile = clip.trim
+    ? readyBallFile({ ball: clip.ball, trim: clip.trim, sharePosition: clip.sharePosition, edit: clip.edit })
+    : undefined;
   const ballTrack = useMemo(() => (ballFile && size ? readFocusFile(ballFile, 'portrait') : undefined), [ballFile, size]);
 
   if (!uri) return null;
@@ -61,7 +64,7 @@ export function NeighbourStage({ clip, tier, area }: Props) {
   const stage = clipStage(tier, clip.edit, clip.trim, size, track ? focusFile : undefined, undefined, undefined, ballTrack ? ballFile : undefined);
   const { frame, layout } = stage.preview;
   const box = previewBox(frame, layout, area);
-  const zoom = openingZoom(clip.edit, track, startMs, stage.ball ? ballTrack : undefined);
+  const zoom = openingZoom(clip.edit, track, startMs, stage.ball ? ballTrack : undefined, stage.ball ? isBallPlayersFile(ballFile ?? '') : false);
   // Seguir a Bola: the still at its own shape, as tall as the 9:16 box, moved to the ball.
   const content = stage.ball ? ballContent(stage.shape, box.video) : box.video;
   const place = stage.ball

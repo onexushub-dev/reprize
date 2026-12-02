@@ -40,6 +40,8 @@ final class BallParityBeachTennisTests: XCTestCase {
     let zoom: Double
     let rects: [[Double]]
     let verdict: Verdict
+    /// 2026-12-01: the last row of play (`calm_end.py`), nil = none
+    let playEnd: Int?
   }
   private struct Verdict: Decodable {
     let reason: String?
@@ -265,8 +267,13 @@ final class BallParityBeachTennisTests: XCTestCase {
       let z = BallZoom.zoom(ball: trusted, today: c.todayPortrait, native: c.todayNative, width: W, height: H,
                             params: s.zoom, cameraBall: followed)
       XCTAssertEqual(z.zoom, c.expect.zoom, accuracy: 1e-9, c.clip)
+      let grid = c.frames.map { f in
+        f.map { $0.map { BallCandidate(cx: $0[0], cy: $0[1], width: $0[2], height: $0[3], score: $0[4]) } }
+      }
+      let end = BallCamera.playEnd(ball: followed, grid: grid, width: W, height: H, step: c.step, params: s.camera)
+      XCTAssertEqual(end, c.expect.playEnd, "\(c.clip) play end")
       let rects = BallCamera.rects(ball: followed, today: c.todayPortrait, width: W, height: H, zoom: c.expect.zoom,
-                                   params: s.camera, aim: c.expect.aim)
+                                   params: s.camera, aim: c.expect.aim, playEnd: end)
       XCTAssertEqual(rects.count, c.expect.rects.count, c.clip)
       var worst = 0.0
       for (g, e) in zip(rects, c.expect.rects) {

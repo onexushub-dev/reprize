@@ -54,7 +54,7 @@ import { VolumeHud } from '../../components/VolumeHud';
 import { reportError, sessionSummary, track as trackEvent } from '../../analytics';
 import { exportPlanOf } from '../../analytics/plans';
 import { askPhotos } from '../../share/askPhotos';
-import { ballForCut, ballRulesCurrent, readyBallFile } from '../../data/ballFile';
+import { ballForCut, ballRulesCurrent, readyBallFile, tennisPlayers } from '../../data/ballFile';
 import type { RecordingSportId } from '../../data/schema';
 import { readFocusFile } from '../../data/focusFile';
 import { removeFile, repo } from '../../data/mmkv';
@@ -285,16 +285,19 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
     if (here !== undefined) return { focus: false, ball: false, toPlayers: true, framing: here };
     const sport = ballSportIdOf(repo.getSession(c.sessionId));
     const b = c.ball;
+    // tennis: Jogadores is framed from the ball too; Bola also needs the far band searched again
+    const tennisP = !received && tennisPlayers(e.framing, sport) && ballAvailable();
     const ballDone =
       (received && receivedBallOf(c) !== undefined) ||
       (b !== undefined &&
         sport !== undefined &&
         ballForCut(b, c.trim, sport) &&
         ballRulesCurrent(b) &&
-        (b.status === 'ready' || b.status === 'unsuitable'));
+        (b.status === 'ready' || b.status === 'unsuitable') &&
+        !(sport === 'tenis' && e.framing === 'ball' && b.farBand === false));
     return {
-      focus: e.framing === 'focus' && !focusDone,
-      ball: e.framing === 'ball' && !ballDone,
+      focus: e.framing === 'focus' && !tennisP && !focusDone,
+      ball: (e.framing === 'ball' || tennisP) && !ballDone,
       toPlayers: false,
       framing: undefined as 'focus' | 'none' | undefined,
     };
@@ -431,7 +434,8 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
   );
   const handZoom = edit.zoom !== undefined && edit.zoom.scale > 1;
   // Modo Foco works in the app for every plan, to be tried and wanted; a free export leaves without it (see the notice in `run`).
-  const focusActive = track !== undefined && edit.focus && edit.rotation === 0 && !handZoom;
+  // (tennis' Jogadores is framed from the ball: `tennisP` below)
+  const focusOn = track !== undefined && edit.focus && edit.rotation === 0 && !handZoom;
 
   // Seguir a Bola (spec 2026-11-09): the 9:16 framing of the current cut, once its analysis is ready. Until then the
   // preview keeps Modo Foco's framing (A3: the video keeps playing the current picture) and the chip shows the progress.
@@ -451,16 +455,27 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
   // Bola only for a sport with a ball model: a clip stored on Bola whose recording's sport is not known (or has no model)
   // shows as the Original it is, nothing queued, until the player says the sport (spec 2026-11-11 decision 5). The same
   // for a clip recorded upright, received ones too.
-  const ballChosen = edit.framing === 'ball' && ballSport !== undefined && !vertical;
-  // The sender's Bola while the cut stays inside it, else this phone's own analysis of the cut.
+  // Tennis (2026-11-30): Jogadores is the câmera de tênis, framed from the ball by the same analysis as Bola, 9:16 like
+  // it; where Bola cannot run (a slow phone, a clip recorded upright, a received clip) Jogadores is today's.
+  const tennisP =
+    tennisPlayers(edit.framing, ballSport) && !vertical && receivedBall === undefined && ballAvailable();
+  const ballChosen = (edit.framing === 'ball' || tennisP) && ballSport !== undefined && !vertical;
+  // The sender's Bola while the cut stays inside it, else this phone's own analysis of the cut (tennis' Jogadores: its
+  // own file from that analysis).
   const ballFile =
-    receivedBall !== undefined ? receivedBall.file : clip && ballSport !== undefined ? readyBallFile(clip) : undefined;
+    receivedBall !== undefined && !tennisP
+      ? receivedBall.file
+      : clip && ballSport !== undefined && (edit.framing === 'ball' || tennisP)
+        ? readyBallFile(clip)
+        : undefined;
   const ballTrack = useMemo(
     () => (ballFile && sizeKnown ? readFocusFile(ballFile, 'portrait') : undefined),
     [ballFile, sizeKnown],
   );
   const ballOn = ballChosen && ballTrack !== undefined && edit.rotation === 0 && !handZoom;
-  const focusPreview = track !== undefined && edit.rotation === 0 && !handZoom && (edit.focus || (ballChosen && !ballOn));
+  const focusActive = focusOn && !tennisP;
+  const focusPreview =
+    track !== undefined && edit.rotation === 0 && !handZoom && ((edit.focus && !tennisP) || (ballChosen && !ballOn));
   const ballProgress = useSyncExternalStore(ballQueue.subscribe, () => ballQueue.progress(id));
   const cutKey = clip ? `${clip.trim.startMs}:${clip.trim.endMs}` : '';
   // On, with the cut or the sport changed or never analysed: the queue analyses it (the frames already found are reused).
@@ -468,7 +483,8 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
     // Not before the shape is known: a clip recorded upright never analyses Bola.
     if (!ballChosen || !sizeKnown || leaving || blockedAuto.current.ball || receivedBall !== undefined) return;
     ballQueue.request(id);
-  }, [ballChosen, sizeKnown, cutKey, ballSport, id, leaving, receivedBall]);
+    // the framing too: tennis' Bola and Jogadores are both made by this analysis (Bola with the far band)
+  }, [ballChosen, sizeKnown, cutKey, ballSport, id, leaving, receivedBall, edit.framing]);
   // Test 47a: no ball in play on this cut and sport: back to the framing before the tap (spec 2026-11-11 decision 6),
   // the chip says so for a few seconds and the Bola card is dimmed.
   const unsuitable =
@@ -524,11 +540,18 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
     const timer = setTimeout(() => setBallFoundKey(undefined), FOUND_MS);
     return () => clearTimeout(timer);
   }, [ballKind, cutKey]);
-  if (ballChip && ballChip.kind === 'ready' && ballFoundKey === cutKey) ballChip = { kind: 'found' };
+  if (ballChip && ballChip.kind === 'ready' && ballFoundKey === cutKey && !tennisP) ballChip = { kind: 'found' };
   let focusChip: 'preparing' | 'on' | 'off' | undefined;
-  if (edit.rotation === 0) {
+  if (edit.rotation === 0 && !tennisP) {
     if (track) focusChip = focusActive ? 'on' : 'off';
     else if (focusSupported && (!focusState || focusState.status === 'pending')) focusChip = 'preparing';
+  }
+  // Tennis' Jogadores comes from the ball analysis but reads as Jogadores: "Rastreando os jogadores", then
+  // "Modo Foco: Jogadores" (only a failed analysis keeps the ball's chip, to try again).
+  const tennisTracking = tennisP && ballChip !== undefined && ballChip.kind === 'working';
+  if (tennisP && ballChip && ballChip.kind !== 'failed') {
+    focusChip = ballChip.kind === 'working' ? 'preparing' : 'on';
+    ballChip = undefined;
   }
   // "✓ Jogadores encontrados" for a moment when Jogadores was being tracked on screen and got ready.
   const lastFocusChip = useRef<string | undefined>(undefined);
@@ -556,11 +579,12 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
   // analysed part (the cut ± 2 s, lab test 56) asks again: only the new seconds are analysed.
   const playersChosen = edit.framing === 'focus';
   useEffect(() => {
-    if (!sizeKnown || !playersChosen || blockedAuto.current.focus) return;
+    // tennis: the ball analysis frames Jogadores (and finds the people in the same pass)
+    if (!sizeKnown || !playersChosen || tennisP || blockedAuto.current.focus) return;
     const current = repo.getClip(id);
     if (current && focusSupported) focusQueue.ensure(current);
     // the recording's sport too: on Android a beach tennis clip is framed without the next court's people
-  }, [id, focusSupported, sizeKnown, playersChosen, cutKey, recSport?.sport]);
+  }, [id, focusSupported, sizeKnown, playersChosen, cutKey, recSport?.sport, tennisP]);
   // TEMP(diag-sharing): what a received clip has to frame with, once its shape is known (2026-11-22: a clip sent on Bola
   // opened on Jogadores).
   useEffect(() => {
@@ -882,7 +906,8 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
       turnBallOn();
       return;
     }
-    if (ballChosen) ballQueue.cancel(id);
+    // (tennis' Bola to Jogadores: the same analysis makes both, it goes on)
+    if (ballChosen && !(ballSport === 'tenis' && framing === 'focus')) ballQueue.cancel(id);
     if (framing === 'focus') trackEvent('focus_mode_used');
     setEdit({ framing, zoom: undefined });
     setZoomKey((k) => k + 1);
@@ -903,7 +928,7 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
   /** ✕ on the chip: Seguir a Bola off, back to the framing before it; the frames found so far stay for next time. */
   function cancelBall() {
     ballQueue.cancel(id);
-    setEdit({ framing: beforeBall.current });
+    setEdit({ framing: tennisP ? 'none' : beforeBall.current });
     setZoomKey((k) => k + 1);
   }
 
@@ -916,7 +941,11 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
     repo.setBallSport(session.id, { ...base, v: 1, sport });
     if (ballChosen && !hasBallModel(sport)) {
       ballQueue.cancel(id);
-      setEdit({ framing: 'none' });
+      setEdit({ framing: tennisP ? 'focus' : 'none' });
+      setZoomKey((k) => k + 1);
+    } else if (tennisP && sport !== 'tenis') {
+      // tennis' Jogadores becomes today's Jogadores
+      ballQueue.cancel(id);
       setZoomKey((k) => k + 1);
     }
     setSportTick((k) => k + 1);
@@ -1281,7 +1310,8 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
   const editing = mode === 'edit';
 
   let focusUi: FocusUi = 'unavailable';
-  if (focusChip === 'on' || focusChip === 'off' || focusChip === 'preparing') focusUi = focusChip;
+  if (tennisP && edit.rotation === 0 && !handZoom) focusUi = ballOn ? 'on' : 'preparing';
+  else if (focusChip === 'on' || focusChip === 'off' || focusChip === 'preparing') focusUi = focusChip;
   // A ready framing is read once the video's shape is known: until then it is still on its way, not impossible.
   else if (focusFile && !sizeKnown && edit.rotation === 0) focusUi = 'preparing';
   // A received clip whose framing came with it shows the Foco tool even where this phone cannot analyse.
@@ -1289,17 +1319,19 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
   const tools = focusSupported || framingSent ? EDIT_TOOLS : EDIT_TOOLS.filter((t) => t.id !== 'focus');
   // Spec 2026-11-11 (P1): while Bola is still being tracked, Salvar and Enviar wait (with a note). Jogadores does not
   // hold them: it is ready in seconds, and older clips have it on by default.
-  const tracking = ballChip !== undefined && ballChip.kind === 'working';
+  const tracking = (ballChip !== undefined && ballChip.kind === 'working') || tennisTracking;
   let ballUi: BallUi = 'hidden';
   if (receivedBall !== undefined || (ballAvailable() && ballSport !== undefined)) {
     if (vertical) ballUi = 'vertical';
+    else if (tennisP) ballUi = 'off';
     else if (ballChosen) ballUi = ballOn ? 'on' : 'analysing';
     else ballUi = unsuitable !== undefined ? 'unsuitable' : 'off';
   }
   // The percent only once frames are being analysed; waiting for the phone to cool down is said as such.
-  const ballCooling = ballUi === 'analysing' && ballProgress !== undefined && ballProgress.state === 'cooling';
+  const ballWorks = ballUi === 'analysing' || (tennisP && !ballOn);
+  const ballCooling = ballWorks && ballProgress !== undefined && ballProgress.state === 'cooling';
   const ballPercent =
-    ballUi === 'analysing' && ballProgress && ballProgress.state === 'running' && ballProgress.total > 0 && ballProgress.done > 0
+    ballWorks && ballProgress && ballProgress.state === 'running' && ballProgress.total > 0 && ballProgress.done > 0
       ? ballEstimate(ballProgress, Date.now()).percent
       : undefined;
   const ctx: ToolContext = {
@@ -1309,7 +1341,7 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
     unlock: () => void (clip && unlockRecording(clip.sessionId, t)),
     setEdit,
     focus: focusUi,
-    focusPercent: focusUi === 'preparing' ? focusPercent : undefined,
+    focusPercent: focusUi === 'preparing' ? (tennisP ? ballPercent : focusPercent) : undefined,
     ball: ballUi,
     ballPercent,
     ballCooling,
@@ -1487,7 +1519,7 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
           onBack={leave}
           onDelete={confirmDelete}
           focusTag={edit.framing !== 'focus' ? undefined : focusChip === 'on' ? (playersFound ? 'found' : 'on') : focusChip === 'preparing' ? 'preparing' : undefined}
-          focusPercent={focusChip === 'preparing' ? focusPercent : undefined}
+          focusPercent={focusChip === 'preparing' ? (tennisP ? ballPercent : focusPercent) : undefined}
           ballTag={
             ballChip ? (
               <BallChip inline state={ballChip} onCancel={cancelBall} onRetry={() => ballQueue.request(id)} onPress={() => enterEdit('focus')} />

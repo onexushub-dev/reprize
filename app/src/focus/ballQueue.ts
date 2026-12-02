@@ -1,5 +1,13 @@
 import type { AnalyzeBallOptions, BallAnalysis } from '../../modules/replay-camera/src/ReplayCamera.types';
-import { ballDetPath, ballForCut, ballPath, ballRules, ballRulesCurrent } from '../data/ballFile';
+import {
+  ballDetPath,
+  ballForCut,
+  ballPath,
+  ballPlayersPath,
+  ballRules,
+  ballRulesCurrent,
+  tennisPlayers,
+} from '../data/ballFile';
 import { focusPath, focusRange, peoplePath } from '../data/focusFile';
 import type { Repo } from '../data/repo';
 import type { BallSportId, BallUnsuitable, Clip } from '../data/schema';
@@ -130,6 +138,11 @@ export function createBallQueue(deps: BallQueueDeps): BallQueue {
     progress.set(clip.id, { state: 'running', done: 0, total: 0, cutMs: cut.endMs - cut.startMs });
     notify();
     const outPath = ballPath(clip.path);
+    // Tennis: Jogadores' framing comes from the same analysis; Bola's also searches the far band again (Jogadores alone
+    // does not need it: about a third less work).
+    const tennis = sport === 'tenis';
+    const farBand = !tennis || clip.ball === undefined || clip.ball.farBand !== false;
+    const playersOut = ballPlayersPath(clip.path);
     // The result is written only while the clip still waits for this cut (a new cut or a cancel may have come meanwhile).
     const wanted = () => {
       const now = deps.repo.getClip(clip.id);
@@ -154,6 +167,7 @@ export function createBallQueue(deps: BallQueueDeps): BallQueue {
         focusEndMs: players.endMs,
         peoplePath: peoplePath(clip.path),
         ...(every !== 100 ? { focusEveryMs: every } : {}),
+        ...(tennis ? { farBand, playersOutPath: playersOut } : {}),
       })
       .then((result) => {
         try {
@@ -190,8 +204,19 @@ export function createBallQueue(deps: BallQueueDeps): BallQueue {
           });
           return;
         }
+        // tennis: a Bola asked for meanwhile (the record went back to wanting the far band) is made next
+        const upgraded = tennis && !farBand && deps.repo.getClip(clip.id)?.ball?.farBand !== false;
         deps.repo.updateClip(clip.id, {
-          ball: { v: 1, status: 'ready', ...cut, sport, rules: ballRules(sport), file: outPath, share: result.ballShare },
+          ball: {
+            v: 1,
+            status: upgraded ? 'pending' : 'ready',
+            ...cut,
+            sport,
+            rules: ballRules(sport),
+            file: outPath,
+            share: result.ballShare,
+            ...(tennis ? { players: playersOut, farBand: upgraded ? true : result.farBand === true } : {}),
+          },
         });
       })
       .catch((e: unknown) => {
@@ -233,7 +258,30 @@ export function createBallQueue(deps: BallQueueDeps): BallQueue {
     // Asked for on screen: the app is in front (an earlier interruption must not keep it waiting until the next return).
     foreground = true;
     const cut = cutOf(clip);
-    if (clip.ball && ballForCut(clip.ball, clip.trim, sport) && clip.ball.status !== 'failed' && ballRulesCurrent(clip.ball)) {
+    // Tennis: Bola wants the far band searched again; Jogadores alone does not (any record serves it).
+    const tennis = sport === 'tenis';
+    const wantFar = tennis && !tennisPlayers(clip.edit ? clip.edit.framing : undefined, sport);
+    const lacksFar = wantFar && clip.ball !== undefined && clip.ball.farBand === false;
+    if (
+      clip.ball &&
+      ballForCut(clip.ball, clip.trim, sport) &&
+      clip.ball.status !== 'failed' &&
+      ballRulesCurrent(clip.ball) &&
+      lacksFar &&
+      clip.ball.status === 'pending'
+    ) {
+      // Jogadores' analysis is queued or running: it is made with the far band (queued) or followed by it (running)
+      deps.repo.updateClip(clipId, { ball: { ...clip.ball, farBand: true } });
+      if (running && running.id === clipId) return;
+      if (waiting.includes(clipId)) return;
+    }
+    if (
+      clip.ball &&
+      ballForCut(clip.ball, clip.trim, sport) &&
+      clip.ball.status !== 'failed' &&
+      ballRulesCurrent(clip.ball) &&
+      !lacksFar
+    ) {
       // ready or judged unsuitable for this cut, sport and rules, or already pending for them (a result made with older
       // rules is analysed again: the detections are cached, so only the path and the camera run)
       // A done result whose Modo Foco file still has no person boxes was made without them (test 50: the shirt rule could
@@ -246,7 +294,9 @@ export function createBallQueue(deps: BallQueueDeps): BallQueue {
     if (deps.note && clip.ball && clip.ball.status !== 'pending' && ballForCut(clip.ball, clip.trim, sport)) {
       deps.note({ redo: true, from: clip.ball.rules, to: ballRules(sport) });
     }
-    deps.repo.updateClip(clipId, { ball: { v: 1, status: 'pending', ...cut, sport, rules: ballRules(sport) } });
+    deps.repo.updateClip(clipId, {
+      ball: { v: 1, status: 'pending', ...cut, sport, rules: ballRules(sport), ...(tennis ? { farBand: wantFar } : {}) },
+    });
     if (running && running.id === clipId) {
       // another cut is being analysed: stop it, then this one (the frames found so far are kept)
       restart = true;

@@ -167,3 +167,14 @@ describe('a courtesy (a received recording exported without Pro)', () => {
     expect(exportOptions('courtesy', { muted: false }, trim, false, ready).focus).toEqual({ path: '/c/1.focus.json', aspect: 'portrait' });
   });
 });
+
+test('tennis (2026-11-30): Jogadores framed from the ball exports 9:16 like Bola, with its own file', () => {
+  const players = { path: '/c/1.ballj.json', ready: true, players: true };
+  const onPlayers: Clip['edit'] = { muted: false, framing: 'focus' };
+  const focusReady = { path: '/c/1.focus.json', ready: true };
+  const o = exportOptions('pro', onPlayers, trim, true, focusReady, 1080, players);
+  expect(o).toMatchObject({ width: 1080, height: 1920 });
+  expect(o.focus).toEqual({ path: '/c/1.ballj.json', aspect: 'portrait', fill: true });
+  // the câmera de tênis file is Jogadores': on Bola it does nothing
+  expect(exportOptions('pro', { muted: false, framing: 'ball' }, trim, true, undefined, 1080, players).focus).toBeUndefined();
+});

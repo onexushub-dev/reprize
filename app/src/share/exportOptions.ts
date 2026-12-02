@@ -1,6 +1,6 @@
 import type { Clip } from '../data/schema';
 import type { Plan } from '../payments/types';
-import { readyBallFile } from '../data/ballFile';
+import { isBallPlayersFile, readyBallFile } from '../data/ballFile';
 import { cropRect, readEdit } from './editing';
 import { accessPlan } from '../payments/rules';
 import { FREE_SIDE, type ShortSide, sideSize } from './exportSize';
@@ -53,7 +53,7 @@ export function exportOptions(
   /** A paid export's resolution (short side): Full HD unless a 4K clip is exported as 4K or 2K. Free is always HD. */
   side: ShortSide = 1080,
   /** Seguir a Bola's framing file for the current cut, when ready. */
-  ball?: { path: string; ready: boolean },
+  ball?: { path: string; ready: boolean; players?: boolean },
 ): ExportOptions {
   // What the export may carry (the field test unlocks it all); the screens still label the plan as it is.
   const paid = tier !== 'free' || accessPlan('free') === 'paid';
@@ -84,14 +84,18 @@ export function exportOptions(
   };
 }
 
-/** Seguir a Bola shows: chosen, its framing ready for the cut, the video not turned nor zoomed by hand. */
+/**
+ * Seguir a Bola shows: chosen, its framing ready for the cut, the video not turned nor zoomed by hand. Tennis' Jogadores
+ * (`players`: the câmera de tênis file, 2026-11-30) shows the same way, 9:16, on Jogadores.
+ */
 export function ballActive(
   framing: ReturnType<typeof readEdit>['framing'],
   rotation: number,
   manualZoom: boolean,
-  ball: { ready: boolean } | undefined,
+  ball: { ready: boolean; players?: boolean } | undefined,
 ): boolean {
-  return framing === 'ball' && ball !== undefined && ball.ready && rotation === 0 && !manualZoom;
+  if (ball === undefined || !ball.ready || rotation !== 0 || manualZoom) return false;
+  return ball.players === true ? framing === 'focus' : framing === 'ball';
 }
 
 /** What this clip uses that a free export drops: shown first in the free-export notice (it always lists every loss). */
@@ -100,12 +104,14 @@ export type FreeLosses = { focus: boolean; sound: boolean };
 export function freeLosses(clip: Pick<Clip, 'edit' | 'focus'> & Partial<Pick<Clip, 'ball' | 'trim' | 'sharePosition'>>): FreeLosses {
   const { focus, rotation, zoom, speed, muted, framing } = readEdit(clip.edit);
   const manualZoom = zoom !== undefined && zoom.scale > 1;
-  const ballFile = clip.trim ? readyBallFile({ ball: clip.ball, trim: clip.trim, sharePosition: clip.sharePosition }) : undefined;
+  const ballFile = clip.trim
+    ? readyBallFile({ ball: clip.ball, trim: clip.trim, sharePosition: clip.sharePosition, edit: clip.edit })
+    : undefined;
   return {
     // Seguir a Bola is a framing too: a free export leaves without it, as without Modo Foco.
     focus:
       (clip.focus !== undefined && clip.focus.status === 'ready' && focus && rotation === 0 && !manualZoom) ||
-      ballActive(framing, rotation, manualZoom, ballFile ? { ready: true } : undefined),
+      ballActive(framing, rotation, manualZoom, ballFile ? { ready: true, players: isBallPlayersFile(ballFile) } : undefined),
     // Away from 1x the video is silent anyway, so there is no sound to lose.
     sound: !muted && speed === 1,
   };

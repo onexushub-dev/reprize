@@ -16,6 +16,22 @@ public struct BallCameraParams: Equatable {
   public var bottom = 0.10
   /// Gaps up to this many frames are bridged with a straight line.
   public var bridge = 10
+  /// The end of the clip (2026-12-01, every sport; the lab's `calm_end.py`): the play ends at the last analysed picture
+  /// where the ball is seen moving (seen there and in the analysed picture before, `calmMove` of the height apart or
+  /// more). With `calmTail` rows or more left after it, the camera holds the x it had there for `calmHold` rows, then
+  /// glides `calmPull` of the way toward the picture's centre over `calmDrift` rows (smoothstep), without a dead zone:
+  /// a ball held, rolling or another court's is not followed once the play is over.
+  public var calmMove = 0.02
+  public var calmTail = 10
+  public var calmHold = 5
+  public var calmDrift = 40
+  public var calmPull = 0.5
+  /// 2026-12-02 (Victor): the calm end starts no earlier than `calmLast` rows (2 s) before the clip's end (a rally the
+  /// tracker lost earlier keeps its camera), and only when the camera jolts there: its centre moves `calmJolt` of the
+  /// crop's width or more within `calmJoltWindow` rows (0.5 s) after that row (`calm_end.jolt` / `calm_path`).
+  public var calmLast = 20
+  public var calmJoltWindow = 5
+  public var calmJolt = 0.20
   public init() {}
 
   /// Basketball (test 50): the beach tennis speed — on a long pass the calmer camera C reached the receiver late; never
@@ -41,20 +57,48 @@ public struct BallCameraParams: Equatable {
 public enum BallCamera {
   /// `ball`: trusted points; `today`: today's 9:16 Modo Foco rects (same frames); `width`, `height`: the upright video.
   /// `aim`: the target x per frame instead of the ball's (test 49b: between the ball and the hitter; nil = the ball).
+  /// `center`: the x where there is no target yet, instead of today's framing (tennis: the near player). `keep`: per
+  /// frame, the range [lo, hi] the crop's centre x should stay in (tennis' Jogadores: the near player whole), nil = free;
+  /// where it does not meet the dead zone, the target clipped to it (`tcam.run`, near_target).
   public static func rects(ball: [BallXY?], today: [[Double]], width W: Double, height H: Double, zoom: Double,
-                           params P: BallCameraParams = BallCameraParams(), aim: [Double?]? = nil) -> [[Double]] {
+                           params P: BallCameraParams = BallCameraParams(), aim: [Double?]? = nil,
+                           center: [Double]? = nil, keep: [[Double]?]? = nil, playEnd: Int? = nil) -> [[Double]] {
     let n = ball.count
     let wmax = min(1.0, (9.0 / 16.0) * H / W)
     let hmax = min(1.0, (16.0 / 9.0) * W / H)
     let w = wmax / zoom, h = hmax / zoom
-    let cx0 = (0..<n).map { today[$0][0] + today[$0][2] / 2 }
+    let cx0 = center ?? (0..<n).map { today[$0][0] + today[$0][2] / 2 }
     let cy0 = (0..<n).map { today[$0][1] + today[$0][3] / 2 }
     var cx: [Double]
     if w < 0.999 {
       let tx = targetX(aim ?? ball.map { $0.map { $0.x } }, fallback: cx0, bridge: P.bridge)
-      let wt = ball.map { $0 == nil ? P.weightNoBall : 1.0 }
-      cx = bandPath(lo: tx.map { $0 - P.deadZone * w }, hi: tx.map { $0 + P.deadZone * w }, weight: wt,
-                    anchor: cx0, anchorWeight: 0, a: P.smoothA, b: P.smoothB)
+      var wt = ball.map { $0 == nil ? P.weightNoBall : 1.0 }
+      var lo = tx.map { $0 - P.deadZone * w }, hi = tx.map { $0 + P.deadZone * w }
+      if let kb = keep {
+        for k in 0..<min(n, kb.count) {
+          guard let r = kb[k] else { continue }
+          var l2 = max(lo[k], r[0]), h2 = min(hi[k], r[1])
+          if l2 > h2 {
+            l2 = min(max(tx[k], r[0]), r[1])
+            h2 = l2
+          }
+          lo[k] = l2
+          hi[k] = h2
+        }
+      }
+      cx = bandPath(lo: lo, hi: hi, weight: wt, anchor: cx0, anchorWeight: 0, a: P.smoothA, b: P.smoothB)
+      if let L = playEnd, L >= 0, L < n - 1, jolt(cx, from: L, cropWidth: w, window: P.calmJoltWindow) >= P.calmJolt {
+        // the end of the clip jolts: held, then a glide toward the centre (`calm_end.calm_path`)
+        let x0 = (lo[L] + hi[L]) / 2
+        for k in (L + 1)..<n {
+          let u = min(1, max(0, Double(k - L - P.calmHold) / Double(P.calmDrift)))
+          let x = x0 + P.calmPull * (0.5 - x0) * (u * u * (3 - 2 * u))
+          lo[k] = x
+          hi[k] = x
+          wt[k] = 1
+        }
+        cx = bandPath(lo: lo, hi: hi, weight: wt, anchor: cx0, anchorWeight: 0, a: P.smoothA, b: P.smoothB)
+      }
     } else {
       cx = [Double](repeating: 0.5, count: n)
     }
@@ -73,6 +117,39 @@ public enum BallCamera {
       let y = min(max(cy[i], h / 2), 1 - h / 2) - h / 2
       return [x, y, w, h]
     }
+  }
+
+  /// `calm_end.play_end`: where the calm end may start — the last row where the ball is seen moving — one of the analysed picture's own candidates
+  /// (not bridged or filled) there and `step` rows before, `calmMove` of the height apart or more (x scaled by the
+  /// width / height), or `calmLast` rows before the end when later; nil when there is none or fewer than `calmTail`
+  /// rows are left after it. `grid`: the candidates
+  /// per row (nil = not analysed).
+  public static func playEnd(ball: [BallXY?], grid: [[BallCandidate]?], width W: Double, height H: Double, step: Int,
+                             params P: BallCameraParams) -> Int? {
+    let n = ball.count
+    func real(_ k: Int) -> Bool {
+      guard k < grid.count, let p = ball[k], let f = grid[k], !f.isEmpty else { return false }
+      return f.contains { abs($0.cx - p.x) + abs($0.cy - p.y) < 1e-4 }
+    }
+    var last: Int? = nil
+    if step > 0 && n > step {
+      for k in step..<n where real(k) && real(k - step) {
+        let dx = (ball[k]!.x - ball[k - step]!.x) * W / H, dy = ball[k]!.y - ball[k - step]!.y
+        if (dx * dx + dy * dy).squareRoot() >= P.calmMove { last = k }
+      }
+    }
+    guard let l = last, n - 1 - l >= P.calmTail else { return nil }
+    return max(l, n - 1 - P.calmLast)
+  }
+
+  /// `calm_end.jolt`: the biggest move of the path over `window` rows from row L on, in crop widths.
+  static func jolt(_ x: [Double], from L: Int, cropWidth w: Double, window: Int) -> Double {
+    let t = Array(x[L...])
+    guard !t.isEmpty, w > 0 else { return 0 }
+    if t.count <= window { return t.map { abs($0 - t[0]) }.max()! / w }
+    var m = 0.0
+    for k in 0..<(t.count - window) { m = max(m, abs(t[k + window] - t[k])) }
+    return m / w
   }
 
   /// `sg_framing.target_x` "hold": the ball's x; gaps up to `bridge` frames as a straight line; longer gaps and the

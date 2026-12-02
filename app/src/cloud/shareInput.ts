@@ -62,7 +62,8 @@ export function recordingShareInput(
     const length = Math.max(1, Math.round(cut.endMs - cut.startMs));
     const thumb = thumbnailPath(clip.path);
     const focus = clip.focus && clip.focus.status === 'ready' && focusCovers(clip.focus, clip.trim) ? clip.focus.file : undefined;
-    const ball = readyBallFile(clip);
+    // Bola's file whatever the clip is on (tennis' Jogadores file stays here: the recipient frames Jogadores itself)
+    const ball = readyBallFile({ ball: clip.ball, trim: clip.trim, sharePosition: clip.sharePosition });
     const hasThumb = files.exists(thumb);
     const hasFocus = focus !== undefined && files.exists(focus);
     const hasBall = ball !== undefined && files.exists(ball);

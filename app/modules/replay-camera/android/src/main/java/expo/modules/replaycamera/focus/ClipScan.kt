@@ -69,7 +69,9 @@ object ClipScan {
   }
 
   /** What Bola wants from the pass: its ticks, the model, and the size the tiles are cut from. */
-  class BallJob(val ticks: List<Double>, val detector: BallDetector, val width: Int, val height: Int, val thumbnails: Boolean)
+  /** `regions`: tennis' far band (`BallTennis.zoomRegions`) instead of the frame's own, cut at `bottom`; null = the frame's. */
+  class BallJob(val ticks: List<Double>, val detector: BallDetector, val width: Int, val height: Int, val thumbnails: Boolean,
+                val regions: List<BallDetect.Region>? = null, val bottom: Int? = null)
 
   /** What one kept frame gave. */
   class Found(val people: FocusSample? = null, val ball: BallFraming.Detection? = null, val thumbnail: Pixels.Grey? = null)
@@ -99,7 +101,7 @@ object ClipScan {
     val side = if (peopleDetector != null && ball != null && sideBySide) Executors.newSingleThreadExecutor { r ->
       Thread(r, "scan-people").apply { priority = Thread.currentThread().priority }
     } else null
-    val regions = ball?.let { BallDetect.regions(it.width, it.height, BallDetector.SIDE, BallDetector.TILE) } ?: emptyList()
+    val regions = ball?.let { it.regions ?: BallDetect.regions(it.width, it.height, BallDetector.SIDE, BallDetector.TILE) } ?: emptyList()
     var peopleFound = 0
     var peopleFailed = 0
     var ballFound = 0
@@ -150,7 +152,7 @@ object ClipScan {
           }
           val thumb = if (ball.thumbnails) frame.grey(BallScreen.thumbWidth) else null
           val detection = try {
-            val boxes = ball.detector.detect(frame.argb, frame.width, frame.height, regions)
+            val boxes = ball.detector.detect(frame.argb, frame.width, frame.height, regions, ball.bottom ?: frame.height)
             BallFraming.Detection(t, BallDetect.frameCandidates(boxes, ball.width, ball.height))
           } catch (e: Exception) {
             Log.w(TAG, "ball detector failed: $e")

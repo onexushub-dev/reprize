@@ -118,12 +118,11 @@ export type BallSport = {
 };
 
 /** The sports Seguir a Bola analyses, each with its own model and rules (the native `BallSport`). */
-export type BallSportId = 'basquete' | 'beachTennis';
+export type BallSportId = 'basquete' | 'beachTennis' | 'tenis';
 
 /** Every sport a recording can be (the sport sheet, spec 2026-11-11 §3); the first ones have a ball model. */
 export type RecordingSportId =
   | BallSportId
-  | 'tenis'
   | 'futevolei'
   | 'futebol'
   | 'volei'
@@ -178,6 +177,13 @@ export type ClipBall = {
   share?: number;
   hot?: boolean;
   reason?: BallUnsuitable;
+  /**
+   * Tennis (2026-11-30): Jogadores is made from the same analysis (the câmera de tênis, 9:16), in this file (Bola's
+   * format). `farBand`: Bola's framing had the far band searched again; false = made for Jogadores only (Bola then
+   * analyses again, the detections cached).
+   */
+  players?: string;
+  farBand?: boolean;
 };
 
 export type Clip = {

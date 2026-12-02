@@ -25,13 +25,17 @@ public struct BallSport: Equatable {
   public var camera: BallCameraParams
   /// The players in the camera (test 49): the court lock and the aim toward the hitter; nil = the ball alone.
   public var follow: BallFollowParams?
+  /// Tennis (2026-11-30): the far band searched again enlarged (Bola), the main court's corridor, and the Jogadores
+  /// framing made from the ball too (the câmera de tênis); nil = not tennis.
+  public var tennis: BallTennisParams?
 
   public init(id: String, modelId: String, rules: String, path: BallPathParams, minRun: Int, runGap: Int,
               zoom: BallZoomParams, screens: Bool, verdict: BallVerdictParams?,
-              camera: BallCameraParams = BallCameraParams(), follow: BallFollowParams? = nil) {
+              camera: BallCameraParams = BallCameraParams(), follow: BallFollowParams? = nil,
+              tennis: BallTennisParams? = nil) {
     self.id = id; self.modelId = modelId; self.rules = rules; self.path = path; self.minRun = minRun
     self.runGap = runGap; self.zoom = zoom; self.screens = screens; self.verdict = verdict
-    self.camera = camera; self.follow = follow
+    self.camera = camera; self.follow = follow; self.tennis = tennis
   }
 
   /// Basketball (tests 28–42): `ball_tiny_gym`, still filter 0.5, every trusted point, test 31's zoom; test 50: shirts
@@ -50,11 +54,21 @@ public struct BallSport: Equatable {
     id: "beachTennis", modelId: "ball_tiny_btpl", rules: "ball-bt-t60", path: .beachTennis, minRun: 10, runGap: 4,
     zoom: .beachTennis, screens: true, verdict: .beachTennis, camera: .beachTennis, follow: .beachTennis)
 
+  /// Tennis (Modo Foco lab, 2026-11-30, Victor's review of the renders): its own detector (v6: public sets and
+  /// broadcast/club views, every ball marked), the still filter at 0.6% / 0.2 and the motion model with the gaps filled,
+  /// every trusted point, 1.0x horizontal, the beach tennis camera speed (a 0.3, b 30), no verdict. Bola: the far band
+  /// searched again at 1.5x; both modes: the main court only; Jogadores: the câmera de tênis (the ball, with the near
+  /// player kept whole).
+  public static let tenis = BallSport(
+    id: "tenis", modelId: "ball_tiny_tenis6", rules: "ball-tn-1", path: .tenis, minRun: 0, runGap: 4,
+    zoom: .beachTennis, screens: false, verdict: nil, camera: .beachTennis, tennis: BallTennisParams())
+
   /// The profile for a sport id; nil = no Seguir a Bola for it yet.
   public static func of(_ id: String) -> BallSport? {
     switch id {
     case basketball.id: return basketball
     case beachTennis.id: return beachTennis
+    case tenis.id: return tenis
     default: return nil
     }
   }

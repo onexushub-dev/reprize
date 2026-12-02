@@ -17,3 +17,22 @@ test("a received clip's framing serves any cut inside what it covers; one's own 
   expect(readyBallFile({ ball, trim: { startMs: 0, endMs: 15_000 } })).toBeUndefined();
   expect(readyBallFile({ ball: { ...ball, endMs: 15_000 }, trim: { startMs: 0, endMs: 15_000 } })).toBe('/r/3.ball.json');
 });
+
+test('tennis (2026-11-30): on Jogadores the câmera de tênis file of the same analysis, on Bola its own', () => {
+  const ball = {
+    v: 1 as const,
+    status: 'ready' as const,
+    startMs: 1_000,
+    endMs: 9_000,
+    sport: 'tenis' as const,
+    file: '/c/1.ball.json',
+    players: '/c/1.ballj.json',
+  };
+  const trim = { startMs: 1_000, endMs: 9_000 };
+  expect(readyBallFile({ ball, trim, edit: { muted: false, framing: 'focus' } })).toBe('/c/1.ballj.json');
+  expect(readyBallFile({ ball, trim, edit: { muted: false, framing: 'ball' } })).toBe('/c/1.ball.json');
+  expect(readyBallFile({ ball, trim })).toBe('/c/1.ball.json');
+  // another sport on Jogadores: no ball file (its Jogadores is today's)
+  expect(readyBallFile({ ball: { ...ball, sport: 'beachTennis' }, trim, edit: { muted: false, framing: 'focus' } })).toBe('/c/1.ball.json');
+  expect(readyBallFile({ ball: { ...ball, players: undefined }, trim, edit: { muted: false, framing: 'focus' } })).toBeUndefined();
+});

@@ -14,6 +14,16 @@ data class BallCameraParams(
   var top: Double = 0.15,
   var bottom: Double = 0.10,
   var bridge: Int = 10,
+  /** The end of the clip (2026-12-01, every sport; `BallCamera.swift`, the lab's `calm_end.py`). */
+  var calmMove: Double = 0.02,
+  var calmTail: Int = 10,
+  var calmHold: Int = 5,
+  var calmDrift: Int = 40,
+  var calmPull: Double = 0.5,
+  /** 2026-12-02: the calm end starts at most `calmLast` rows before the end, and only when the camera jolts there. */
+  var calmLast: Int = 20,
+  var calmJoltWindow: Int = 5,
+  var calmJolt: Double = 0.20,
 ) {
   companion object {
     /** Basketball (test 50). */
@@ -29,21 +39,53 @@ data class BallCameraParams(
  * video, one per 100 ms frame.
  */
 object BallCamera {
-  /** `ball`: trusted points; `today`: today's 9:16 Modo Foco rects; `aim`: the target x per frame instead of the ball's. */
+  /**
+   * `ball`: trusted points; `today`: today's 9:16 Modo Foco rects; `aim`: the target x per frame instead of the ball's.
+   * `center`: the x where there is no target yet, instead of today's (tennis: the near player); `keep`: per frame, the
+   * range [lo, hi] the crop's centre should stay in (tennis' Jogadores: the near player whole), null = free.
+   */
   fun rects(ball: List<BallXY?>, today: List<List<Double>>, width: Double, height: Double, zoom: Double,
-            params: BallCameraParams = BallCameraParams(), aim: List<Double?>? = null): List<List<Double>> {
+            params: BallCameraParams = BallCameraParams(), aim: List<Double?>? = null, center: List<Double>? = null,
+            keep: List<List<Double>?>? = null, playEnd: Int? = null): List<List<Double>> {
     val p = params
     val n = ball.size
     val wmax = min(1.0, (9.0 / 16.0) * height / width)
     val hmax = min(1.0, (16.0 / 9.0) * width / height)
     val w = wmax / zoom
     val h = hmax / zoom
-    val cx0 = (0 until n).map { today[it][0] + today[it][2] / 2 }
+    val cx0 = center ?: (0 until n).map { today[it][0] + today[it][2] / 2 }
     val cy0 = (0 until n).map { today[it][1] + today[it][3] / 2 }
     val cx: List<Double> = if (w < 0.999) {
       val tx = targetX(aim ?: ball.map { it?.x }, cx0, p.bridge)
-      val wt = ball.map { if (it == null) p.weightNoBall else 1.0 }
-      bandPath(tx.map { it - p.deadZone * w }, tx.map { it + p.deadZone * w }, wt, cx0, 0.0, p.smoothA, p.smoothB)
+      val wt = ball.map { if (it == null) p.weightNoBall else 1.0 }.toMutableList()
+      val lo = tx.map { it - p.deadZone * w }.toMutableList()
+      val hi = tx.map { it + p.deadZone * w }.toMutableList()
+      if (keep != null) {
+        for (k in 0 until min(n, keep.size)) {
+          val r = keep[k] ?: continue
+          var l2 = max(lo[k], r[0])
+          var h2 = min(hi[k], r[1])
+          if (l2 > h2) {
+            l2 = min(max(tx[k], r[0]), r[1])
+            h2 = l2
+          }
+          lo[k] = l2
+          hi[k] = h2
+        }
+      }
+      val free = bandPath(lo, hi, wt, cx0, 0.0, p.smoothA, p.smoothB)
+      if (playEnd != null && playEnd >= 0 && playEnd < n - 1 && jolt(free, playEnd, w, p.calmJoltWindow) >= p.calmJolt) {
+        // the end of the clip jolts: held, then a glide toward the centre (`calm_end.calm_path`)
+        val x0 = (lo[playEnd] + hi[playEnd]) / 2
+        for (k in playEnd + 1 until n) {
+          val u = min(1.0, max(0.0, (k - playEnd - p.calmHold).toDouble() / p.calmDrift))
+          val x = x0 + p.calmPull * (0.5 - x0) * (u * u * (3 - 2 * u))
+          lo[k] = x
+          hi[k] = x
+          wt[k] = 1.0
+        }
+        bandPath(lo, hi, wt, cx0, 0.0, p.smoothA, p.smoothB)
+      } else free
     } else List(n) { 0.5 }
     val cy: List<Double> = if (h < 0.999) {
       val by = bridged(ball.map { it?.y }, p.bridge)
@@ -59,6 +101,42 @@ object BallCamera {
   }
 
   /** `sg_framing.target_x` "hold". */
+  /**
+   * `calm_end.play_end`: the last row where the ball is seen moving (one of the analysed picture's own candidates there
+   * and `step` rows before, `calmMove` of the height apart or more), or `calmLast` rows before the end when later; null
+   * when none or fewer than `calmTail` rows follow.
+   */
+  fun playEnd(ball: List<BallXY?>, grid: List<List<BallCandidate>?>, width: Double, height: Double, step: Int,
+              params: BallCameraParams): Int? {
+    val n = ball.size
+    fun real(k: Int): Boolean {
+      val q = ball[k] ?: return false
+      val f = (if (k < grid.size) grid[k] else null) ?: return false
+      return f.any { Math.abs(it.cx - q.x) + Math.abs(it.cy - q.y) < 1e-4 }
+    }
+    var last: Int? = null
+    if (step > 0 && n > step) {
+      for (k in step until n) {
+        if (!real(k) || !real(k - step)) continue
+        val dx = (ball[k]!!.x - ball[k - step]!!.x) * width / height
+        val dy = ball[k]!!.y - ball[k - step]!!.y
+        if (Math.sqrt(dx * dx + dy * dy) >= params.calmMove) last = k
+      }
+    }
+    val l = last ?: return null
+    return if (n - 1 - l >= params.calmTail) max(l, n - 1 - params.calmLast) else null
+  }
+
+  /** `calm_end.jolt`: the biggest move of the path over `window` rows from row L on, in crop widths. */
+  internal fun jolt(x: List<Double>, from: Int, cropWidth: Double, window: Int): Double {
+    val t = x.subList(from, x.size)
+    if (t.isEmpty() || cropWidth <= 0) return 0.0
+    if (t.size <= window) return t.maxOf { Math.abs(it - t[0]) } / cropWidth
+    var m = 0.0
+    for (k in 0 until t.size - window) m = max(m, Math.abs(t[k + window] - t[k]))
+    return m / cropWidth
+  }
+
   internal fun targetX(balls: List<Double?>, fallback: List<Double>, bridge: Int): List<Double> {
     val x = fallback.toMutableList()
     val idx = balls.indices.filter { balls[it] != null }

@@ -1338,7 +1338,7 @@ describe('Seguir a Bola', () => {
     await openEdit('Foco');
     await pick(ballCard());
     await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Esporte da gravação: Basquete. Trocar' })));
-    await act(async () => fireEvent.press(screen.getByRole('radio', { name: 'Tênis' })));
+    await act(async () => fireEvent.press(screen.getByRole('radio', { name: 'Futevôlei' })));
     expect(balls.ballQueue.cancel).toHaveBeenCalledWith('c1');
     expect(repo.updateClip).toHaveBeenLastCalledWith('c1', { edit: { speed: 1, muted: false, framing: 'none' } });
     await openEdit('Foco');
