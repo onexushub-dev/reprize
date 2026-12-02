@@ -312,6 +312,11 @@ public class ReplayCameraModule: Module {
     // Whether this phone records a quality ("2160p30" = 4K) with the camera the app opens; asked before a game starts.
     Function("supportsQuality") { (quality: String) -> Bool in CaptureController.supports(quality: quality) }
 
+    // The microphone mute, before or during a game (2026-12-02): the recording gets silence, the voice command still hears.
+    Function("setMicMuted") { (muted: Bool) in
+      self.engine.micMute.muted = muted
+    }
+
     Function("setGestureEnabled") { (enabled: Bool) in
       self.engine.gesture.enabled = enabled
     }

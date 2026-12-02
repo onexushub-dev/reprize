@@ -440,6 +440,7 @@ class ReplayCameraModule : Module() {
     AsyncFunction("createThumbnail") { clipPath: String, atMs: Double -> ClipThumbnail.make(clipPath, atMs) }
 
     // The save command by voice: on-device recognition fed with the recorder's own audio (VoiceTrigger).
+    Function("setMicMuted") { muted: Boolean -> ReplayEngine.micMuted = muted }
     Function("setVoiceEnabled") { enabled: Boolean, locale: String -> ReplayEngine.setVoiceEnabled(enabled, locale) }
 
     // Wear OS arrives with the Android device stage; until then there is never a watch on Android.

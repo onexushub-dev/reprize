@@ -303,6 +303,16 @@ export function SoundIcon({ color = colors.text, size = 22 }: IconProps) {
   );
 }
 
+/** The microphone struck through: the recording takes no sound. */
+export function MicOffIcon({ color = colors.text, size = 20 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityElementsHidden>
+      <Rect x={9} y={2} width={6} height={12} rx={3} {...stroke(color)} />
+      <Path d="M5 11a7 7 0 0 0 14 0M12 18v4M3 3l18 18" {...stroke(color)} />
+    </Svg>
+  );
+}
+
 /** The speaker with a cross: a video without sound. */
 export function MutedIcon({ color = colors.text, size = 22 }: IconProps) {
   return (

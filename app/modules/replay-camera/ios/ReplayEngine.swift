@@ -18,6 +18,8 @@ final class ReplayEngine {
   let gesture = GestureDetector()
   let feedback = ReplayFeedback()
   let voice = VoiceTrigger()
+  /// The microphone mute: the recording gets silence, the voice command still hears (2026-12-02).
+  let micMute = MicMute()
   var emit: ((String, [String: Any]) -> Void)?
 
   /// `shortSide`: the saved video's resolution (1080 Full HD, 2160 4K).
@@ -94,8 +96,9 @@ final class ReplayEngine {
       self?.remotePreview.offer(buffer, orientation: upright)
     }
     capture.onAudio = { [weak self] buffer in
-      self?.writer?.appendAudio(buffer)
-      self?.voice.consider(buffer)
+      guard let self else { return }
+      if let recorded = self.micMute.process(buffer) { self.writer?.appendAudio(recorded) }
+      self.voice.consider(buffer)
     }
     voice.onCommand = { [weak self] in
       self?.emit?("onTrigger", ["source": "voice", "at": Date().timeIntervalSince1970 * 1000])

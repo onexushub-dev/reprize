@@ -36,6 +36,7 @@ jest.mock("../../../modules/replay-camera", () => {
     addReplayListener: jest.fn(() => ({ remove: jest.fn() })),
     setGestureEnabled: jest.fn(),
     setVoiceEnabled: jest.fn(),
+    setMicMuted: jest.fn(),
     signalSaved: jest.fn(),
     signalAction: jest.fn(),
     signalSaveFailed: jest.fn(),
@@ -1860,16 +1861,29 @@ describe("swiping sideways between the panels (2026-11-22)", () => {
   const at = (x: number, y: number) => ({ nativeEvent: { pageX: x, pageY: y } });
   /** The panel leaving and the next one coming in (the clip screen's slide). */
   const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
-  /** A finger from (300, 400) dragging by (dx, dy) and lifting: whether the panel took it. */
+  /**
+   * A finger from (300, 400) dragging by (dx, dy) over DRAG_MS and lifting: whether the panel took it. The panel reads
+   * the drag's speed from Date.now() (a fast short drag is a flick and changes panel), so the drag's time is fixed here:
+   * left to the wall clock, a move landing 1 ms after the touch read as a 30 pt/ms flick and the test failed at random.
+   */
+  const DRAG_MS = 300;
   const swipe = async (dx: number, dy = 0) => {
     const panel = screen.getByTestId(/-panel$/);
-    await fireEvent(panel, "touchStart", at(300, 400));
-    const took = panel.props.onMoveShouldSetResponderCapture(at(300 + dx, 400 + dy));
-    if (took) {
-      await fireEvent(panel, "responderMove", at(300 + dx, 400 + dy));
-      await fireEvent(panel, "responderRelease", at(300 + dx, 400 + dy));
-      await settle();
+    const start = Date.now();
+    const clock = jest.spyOn(Date, "now").mockReturnValue(start);
+    let took = false;
+    try {
+      await fireEvent(panel, "touchStart", at(300, 400));
+      took = panel.props.onMoveShouldSetResponderCapture(at(300 + dx, 400 + dy));
+      if (took) {
+        clock.mockReturnValue(start + DRAG_MS);
+        await fireEvent(panel, "responderMove", at(300 + dx, 400 + dy));
+        await fireEvent(panel, "responderRelease", at(300 + dx, 400 + dy));
+      }
+    } finally {
+      clock.mockRestore();
     }
+    if (took) await settle();
     return took;
   };
 

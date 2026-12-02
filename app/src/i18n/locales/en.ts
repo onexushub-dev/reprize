@@ -229,6 +229,14 @@ export const en = {
     saveButton: 'Save the last %{seconds}s',
     economyTap: 'Tap to wake it',
   },
+  mic: {
+    label: 'Microphone',
+    hint: 'Muted, clips have no sound. The voice command still works.',
+    mutedTitle: 'Microphone muted',
+    mutedBody: 'Clips have no sound from now on. The voice command still works.',
+    onTitle: 'Microphone on',
+    onBody: 'Clips have sound again.',
+  },
   prepare: {
     title: 'GET THE PHONE READY',
     intro: 'Recording a whole game in high quality asks a lot of any iPhone. Three things keep the recording steady from start to end:',
