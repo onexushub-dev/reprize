@@ -113,7 +113,7 @@ const ended = { id: 's1', sport: 'futevolei', startedAt: 0, endedAt: 5, name: 'F
 
 async function pickTwo() {
   repo.listClips.mockReturnValue([clip('c1', 'screen', 1), clip('c2', 'screen', 2), clip('c3', 'screen', 3)]);
-  repo.sessionStats.mockReturnValue({ clips: 3, bytes: 1, recordedMs: 60_000 });
+  repo.sessionStats.mockReturnValue({ clips: 3, bytes: 1, recordedMs: 60_000, clipsMs: 60_000 });
   await render(<SessionSummary />);
   await fireEvent.press(screen.getByRole('button', { name: 'Selecionar clipes' }));
   for (const n of [1, 2]) await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^Clipe ${n}`) }));

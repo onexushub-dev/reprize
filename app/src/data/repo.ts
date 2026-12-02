@@ -468,12 +468,21 @@ export function createRepo(kv: KV, files: FileProbe, newId: () => string) {
         .sort((a, b) => a.createdAt - b.createdAt);
     },
 
-    sessionStats(sessionId: string): { clips: number; bytes: number; recordedMs: number } {
+    /**
+     * `bytes` and `clipsMs` (2026-12-02, Victor): what its clips add up to, as they are now (their cut), not the whole
+     * recording: six clips of 10 s are 1 min. A received recording counts the clips it holds (a clip in the cloud by
+     * its size there). `recordedMs`: how long the camera recorded, pauses left out.
+     */
+    sessionStats(sessionId: string): { clips: number; bytes: number; clipsMs: number; recordedMs: number } {
       const clips = this.listClips(sessionId);
       const session = getSession(sessionId);
       return {
         clips: clips.length,
-        bytes: clips.reduce((sum, c) => sum + (c.remote !== undefined ? 0 : files.sizeBytes(c.path)), 0),
+        bytes: clips.reduce(
+          (sum, c) => sum + (c.remote !== undefined ? (c.remote.bytes !== undefined ? c.remote.bytes : 0) : files.sizeBytes(c.path)),
+          0,
+        ),
+        clipsMs: clips.reduce((sum, c) => sum + Math.max(0, c.trim.endMs - c.trim.startMs), 0),
         // Pauses between an end and a continuation are not recorded time (2026-11-23).
         recordedMs: session !== undefined && session.endedAt !== undefined ? Math.max(0, session.endedAt - session.startedAt - (session.pausedMs !== undefined ? session.pausedMs : 0)) : 0,
       };

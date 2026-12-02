@@ -9,6 +9,10 @@ import SessionSummary from '../session/[id]';
 import ClipScreen from '../clip/[id]';
 
 // The courtesy sheet signs in (native Apple and Google modules): received recordings have their own tests.
+jest.mock('../../cloud/receive', () => {
+  const actual = jest.requireActual('../../cloud/receive');
+  return { ...actual, receiveQueue: { ...actual.receiveQueue, pending: () => [], refresh: () => ({ checking: [], done: Promise.resolve() }) } };
+});
 jest.mock('../../components/useCourtesyGate', () => ({ useCourtesyGate: () => ({ ask: async () => true, sheet: null }) }));
 jest.mock('expo-video', () => {
   const mockPlayer = { addListener: () => ({ remove() {} }), play: jest.fn(), pause: jest.fn(), currentTime: 0, playbackRate: 1, muted: false };

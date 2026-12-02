@@ -162,7 +162,8 @@ test('a clip joins the recording in the cloud once its framing files settled, wi
   await queue.run('s1');
   // Clip 2 has no framing file: it is listed at once. Clip 1 waits for its focus file.
   expect(clips.map((c) => c.sharePosition)).toEqual([2]);
-  expect(clips[0]).toMatchObject({ path: '/r/2.mp4', remote: { url: 'u/2.mp4' } });
+  // With its size in the cloud, for the recording's MB (2026-12-02).
+  expect(clips[0]).toMatchObject({ path: '/r/2.mp4', remote: { url: 'u/2.mp4', bytes: 10 } });
   queue.handleDone(end(1, 'focus'));
   expect(clips.map((c) => c.sharePosition)).toEqual([2, 1]);
   expect(clips[1]).toMatchObject({ remote: { url: 'u/1.mp4' }, focus: { status: 'ready', file: '/r/1.focus.json' } });
@@ -260,7 +261,7 @@ test('a fresh address from the server replaces the one kept on a clip in the clo
   await queue.run('s1');
   setOpened(active([clip(1), clip(2, true, 'u/2-fresh.mp4'), clip(3, false)]));
   await queue.run('s1');
-  expect(clips.find((c) => c.sharePosition === 2)!.remote).toEqual({ url: 'u/2-fresh.mp4' });
+  expect(clips.find((c) => c.sharePosition === 2)!.remote).toEqual({ url: 'u/2-fresh.mp4', bytes: 10 });
 });
 
 test('saving during a recording waits, paused, until it ends (decision 16)', async () => {
@@ -284,7 +285,7 @@ describe('Modo Foco on a clip in the cloud (2026-12-01)', () => {
     queue.study('k2');
     expect(startedIds(native).filter((id) => id === 'recv/sh/2/copy')).toHaveLength(1);
     queue.handleDone(end(2, 'copy'));
-    expect(clips[0].remote).toEqual({ url: 'u/2.mp4', here: true });
+    expect(clips[0].remote).toEqual({ url: 'u/2.mp4', here: true, bytes: 10 });
     expect(saved).not.toHaveBeenCalled();
     expect(queue.progress('s1').saved).toBe(0);
   });
@@ -336,7 +337,7 @@ describe('Modo Foco on a clip in the cloud (2026-12-01)', () => {
     queue.handleDone(end(2, 'copy'));
     setOpened(active([{ ...clip(1), video: 'u/1b.mp4' }, { ...clip(2), video: 'u/2b.mp4' }, clip(3, false)]));
     await queue.run('s1');
-    expect(clips[0].remote).toEqual({ url: 'u/2b.mp4', here: true });
+    expect(clips[0].remote).toEqual({ url: 'u/2b.mp4', here: true, bytes: 10 });
   });
 
   test('the link over: a clip not saved leaves with the video that came down for it', async () => {
@@ -466,6 +467,64 @@ describe('a link that is over', () => {
     setOpened({ state: 'off' });
     await queue.run('s1');
     expect(sessions()).toHaveLength(0);
+  });
+
+  test('the recording keeps only the places of its saved clips: none waits as "Carregando" (2026-12-02)', async () => {
+    let now = 1000;
+    const { queue, end, removeFile } = setup({ now: () => now });
+    await queue.run('s1');
+    queue.handleDone(end(1, 'focus'));
+    const saving = queue.save('k2');
+    queue.handleDone(end(2, 'video'));
+    await saving;
+    expect(queue.progress('s1').slots).toHaveLength(3);
+    now = 20_000;
+    queue.sync();
+    expect(queue.progress('s1')).toMatchObject({ slots: [{ position: 2, number: 2 }], thumbs: {}, state: 'expired', saved: 1 });
+    // The still of clip 3, which never joined (still uploading), leaves the phone too.
+    expect(removeFile).toHaveBeenCalledWith('/r/3.thumb.jpg');
+  });
+
+  test('Gravações opened: one call per link with clips in the cloud, at most once per LOOK_MS; turned off, it leaves', async () => {
+    let now = 1000;
+    const { queue, open, setOpened, sessions } = setup({ now: () => now, received: { expiresAt: 1_000_000 } });
+    await queue.run('s1');
+    open.mockClear();
+    setOpened({ state: 'off' });
+    expect(queue.pending()).toEqual(['s1']);
+    const first = queue.refresh();
+    expect(first.checking).toEqual(['s1']);
+    await first.done;
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(sessions()).toHaveLength(0);
+    // Over, or asked less than LOOK_MS ago: nothing asked again.
+    now += 1000;
+    expect(queue.refresh().checking).toEqual([]);
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  test('Gravações opened: an expired recording leaves with no call', () => {
+    let now = 1000;
+    const { queue, open, sessions } = setup({ now: () => now });
+    now = 20_000;
+    const asked = queue.refresh();
+    expect(asked.checking).toEqual([]);
+    expect(open).not.toHaveBeenCalled();
+    expect(sessions()).toHaveLength(0);
+  });
+
+  test('Gravações opened: a group asks once for all its recordings, and each card waits', async () => {
+    const other: Session = {
+      id: 's2',
+      sport: 'quadra',
+      startedAt: 0,
+      received: { shareId: 'sh2', code: 'c', receivedAt: 0, expiresAt: 1_000_000, total: 2, groupId: 'g' },
+    };
+    const { queue, open } = setup({ received: { groupId: 'g', expiresAt: 1_000_000 }, others: [other] });
+    const asked = queue.refresh();
+    expect(asked.checking).toEqual(['s1', 's2']);
+    await asked.done;
+    expect(open).toHaveBeenCalledTimes(1);
   });
 
   test('opening a recording with clips in the cloud asks about its link at most once per LOOK_MS', async () => {

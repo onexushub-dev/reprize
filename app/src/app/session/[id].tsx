@@ -387,8 +387,10 @@ export default function SessionSummary() {
     const slots = receive.slots || [];
     const byPosition = new Map<number, Clip>();
     for (const clip of clips) if (clip.sharePosition !== undefined) byPosition.set(clip.sharePosition, clip);
+    // A link over (2026-12-02): only the clips saved keep a place, none waits for the others.
+    const over = receive.state === "off" || receive.state === "expired" || receive.state === "removed";
     const places =
-      slots.length > 0
+      slots.length > 0 || over
         ? slots
         : Array.from({ length: Math.max(receive.total, clips.length) }, (_, i) => ({ position: i + 1, number: i + 1 }));
     const out: Tile[] = places.map((place): Tile => {
@@ -413,8 +415,9 @@ export default function SessionSummary() {
   const tiles: Tile[] = session && session.received ? receivedTiles() : ownTiles();
 
   const received = session !== undefined && session.received !== undefined;
-  const recordedMs =
-    session && session.received ? session.received.recordedMs : stats.recordedMs;
+  // What the clips add up to (2026-12-02, Victor), on a received recording too: the clips it holds, not the sender's whole recording.
+  const clipsMs = stats.clipsMs;
+  const underMinute = clipsMs < 60_000;
   const canShareHere =
     SHARING_ENABLED &&
     session !== undefined &&
@@ -587,15 +590,12 @@ export default function SessionSummary() {
               value={String(stats.clips)}
               label={t("summary.clipsStat", { count: stats.clips })}
             />
-            {/* A received recording was not recorded on this phone: its minutes come with the link (2026-11-20); links
-                made before that have none. */}
-            {recordedMs === undefined ? null : (
-              <Stat
-                icon={<ClockIcon size={18} color={colors.accent} />}
-                value={String(Math.floor(recordedMs / 60_000))}
-                label={t("summary.minutesShort")}
-              />
-            )}
+            {/* Under a minute in seconds, so a few short clips never read "0 min". */}
+            <Stat
+              icon={<ClockIcon size={18} color={colors.accent} />}
+              value={String(underMinute ? Math.round(clipsMs / 1000) : Math.round(clipsMs / 60_000))}
+              label={t(underMinute ? "summary.secondsShort" : "summary.minutesShort")}
+            />
             <Stat
               icon={<DiskIcon size={18} color={colors.accent} />}
               value={new Intl.NumberFormat(locale).format(

@@ -1,5 +1,5 @@
 import type { DownloadEntry, DownloadItem } from '../../modules/replay-camera/src/ReplayCamera.types';
-import type { Clip, ReceivedEnd, Session } from '../data/schema';
+import type { Clip, ReceivedEnd, Session, SessionReceived } from '../data/schema';
 import { thumbnailPath } from '../data/thumbnailPath';
 import { type OpenedClip, receivedClip } from './receivedClip';
 
@@ -196,6 +196,8 @@ export function createReceiveQueue(deps: ReceiveDeps) {
   /** When the app last asked about each link on an opening (`look`), by group or share. */
   const looked = new Map<string, number>();
   const states = new Map<string, ReceiveProgress['state']>();
+  /** Links over whose stills of places never listed were already taken off the phone (once per run). */
+  const cleared = new Set<string>();
   const listeners = new Set<() => void>();
   let version = 0;
   let foreground = true;
@@ -295,7 +297,7 @@ export function createReceiveQueue(deps: ReceiveDeps) {
         const target = deps.paths(received.shareId, clip.position);
         deps.repo.addReceivedClip({
           ...receivedClip(session.id, clip, { video: target.video, focus: focus.path, ball: ball.path }, deps.now()),
-          remote: { url },
+          remote: { url, bytes: clip.bytes },
         });
         deps.native.remove((['focus', 'ball'] as Kind[]).map((k) => downloadId(received.shareId, clip.position, k)));
         deps.log(`recebidas: clipe ${clip.position} pronto para assistir (jogadores ${focus.path ? 'sim' : 'nao'}, bola ${ball.path ? 'sim' : 'nao'})`);
@@ -393,6 +395,17 @@ export function createReceiveQueue(deps: ReceiveDeps) {
       const remote = deps.repo.listClips(session.id).filter((c) => c.remote !== undefined);
       remote.forEach((clip) => drop(received.shareId, clip));
       if (remote.length > 0) deps.log(`recebidas: ${remote.length} clipes nao salvos sairam com o link`);
+      // The stills of the places never listed (still uploading when the link ended) leave too (2026-12-02).
+      if (!cleared.has(received.shareId)) {
+        cleared.add(received.shareId);
+        const here = listed(session.id);
+        const known = deps.meta.get(received.shareId) || [];
+        for (const c of known) {
+          if (here.has(c.position)) continue;
+          stillsOf(received.shareId).delete(c.position);
+          if (deps.removeFile !== undefined) deps.removeFile(stillPath(received.shareId, c.position));
+        }
+      }
       if (onScreen.has(session.id) || deps.repo.listClips(session.id).length > 0) continue;
       const files = deps.repo.deleteSession(session.id);
       if (deps.removeFile !== undefined) files.forEach(deps.removeFile);
@@ -406,18 +419,39 @@ export function createReceiveQueue(deps: ReceiveDeps) {
     notify();
   }
 
+  /** The link a recording came by: its group's, or its own. */
+  const linkOf = (received: SessionReceived) => (received.groupId === undefined ? received.shareId : received.groupId);
+
+  /**
+   * Whether the server should be asked about this recording's link now: not over (known here), with clips in the cloud
+   * or still to come, and not asked less than `gap` ago.
+   */
+  function due(session: Session, gap: number): boolean {
+    const received = session.received;
+    if (received === undefined || over(session)) return false;
+    const inCloud = deps.repo.listClips(session.id).some((c) => c.remote !== undefined);
+    if (!inCloud && complete(session)) return false;
+    const last = looked.get(linkOf(received));
+    return last === undefined || deps.now() - last >= gap;
+  }
+
+  /** The received recordings due an ask about their link (LOOK_MS apart), by link. */
+  function dueByLink(): Map<string, string[]> {
+    const byLink = new Map<string, string[]>();
+    for (const session of deps.repo.receivedSessions()) {
+      if (session.received === undefined || !due(session, LOOK_MS)) continue;
+      const link = linkOf(session.received);
+      byLink.set(link, [...(byLink.get(link) || []), session.id]);
+    }
+    return byLink;
+  }
+
   /** Asks the server about a recording's link (`run` with `look`) unless it was asked less than `gap` ago. */
-  function look(sessionId: string, gap: number): void {
+  function look(sessionId: string, gap: number): Promise<void> {
     const session = deps.repo.getSession(sessionId);
-    const received = session ? session.received : undefined;
-    if (session === undefined || received === undefined || over(session)) return;
-    const inCloud = deps.repo.listClips(sessionId).some((c) => c.remote !== undefined);
-    if (!inCloud && complete(session)) return;
-    const link = received.groupId === undefined ? received.shareId : received.groupId;
-    const last = looked.get(link);
-    if (last !== undefined && deps.now() - last < gap) return;
-    looked.set(link, deps.now());
-    void run(sessionId, true);
+    if (session === undefined || session.received === undefined || !due(session, gap)) return Promise.resolve();
+    looked.set(linkOf(session.received), deps.now());
+    return run(sessionId, true);
   }
 
   /** While a recording is open on screen with the app in front, its link is asked about again every LOOK_MS. */
@@ -486,7 +520,10 @@ export function createReceiveQueue(deps: ReceiveDeps) {
       for (const clip of deps.repo.listClips(sessionId)) {
         if (clip.remote === undefined || clip.sharePosition === undefined) continue;
         const url = addresses.get(clip.sharePosition);
-        if (url !== undefined && url !== clip.remote.url) deps.repo.updateClip(clip.id, { remote: { ...clip.remote, url } });
+        // Clips listed before their size was kept (2026-12-02) take it now.
+        const bytes = clip.remote.bytes !== undefined ? clip.remote.bytes : opened.clips.find((c) => c.position === clip.sharePosition)?.bytes;
+        if (url !== undefined && (url !== clip.remote.url || bytes !== clip.remote.bytes))
+          deps.repo.updateClip(clip.id, { remote: { ...clip.remote, url, bytes } });
       }
       request(opened.shareId, opened.clips, listed(sessionId));
       integrate(deps.repo.getSession(sessionId) || session);
@@ -527,6 +564,24 @@ export function createReceiveQueue(deps: ReceiveDeps) {
         });
       if (orphans.length > 0) deps.native.remove(orphans);
       for (const session of sessions) void run(session.id);
+    },
+
+    /**
+     * Gravações opened (2026-12-02, Victor): the recordings whose link is over leave at once (their clips not saved,
+     * and the recording when nothing was saved), with no network for an expired one; every other one with clips in the
+     * cloud asks about its link, one call per link (a group's recordings share it), at most once per LOOK_MS. Returns
+     * the recordings being asked about, for their cards to wait, and when every answer is in.
+     */
+    refresh(): { checking: string[]; done: Promise<void> } {
+      tidy();
+      const byLink = dueByLink();
+      const asks = [...byLink.values()].map((ids) => look(ids[0], LOOK_MS));
+      return { checking: [...byLink.values()].flat(), done: Promise.all(asks).then(() => undefined) };
+    },
+
+    /** The recordings `refresh` would ask about now, without asking (nothing changes): for a screen's first frame. */
+    pending(): string[] {
+      return [...dueByLink().values()].flat();
     },
 
     /** Lists this received recording's clips now (it was just opened). */
@@ -718,9 +773,11 @@ export function createReceiveQueue(deps: ReceiveDeps) {
     progress(sessionId: string): ReceiveProgress {
       const session = deps.repo.getSession(sessionId);
       const received = session ? session.received : undefined;
-      const total = received ? received.total : 0;
       const clips = deps.repo.listClips(sessionId);
       const present = new Set(clips.map((c) => (c.sharePosition === undefined ? -1 : c.sharePosition)));
+      // A link over (2026-12-02): only the clips saved keep their place; nothing else is on its way.
+      const gone = session !== undefined && over(session);
+      const total = received ? received.total : 0;
       const done = Math.min(total, present.size);
       const saved = clips.filter((c) => c.remote === undefined).length;
       const expired = received !== undefined && received.expiresAt <= deps.now();
@@ -736,7 +793,9 @@ export function createReceiveQueue(deps: ReceiveDeps) {
       if (here !== undefined) here.forEach((uri, position) => {
         if (!present.has(position)) thumbs[position] = uri;
       });
+      if (gone) Object.keys(thumbs).forEach((k) => delete thumbs[Number(k)]);
       const slots = (known || [])
+        .filter((c) => !gone || present.has(c.position))
         .map((c) => ({ position: c.position, number: typeof c.edit.number === 'number' ? c.edit.number : c.position }))
         .sort((a, b) => a.position - b.position);
       const waiting = videos.some((v) => v.entry.status === 'running' || v.entry.status === 'paused');

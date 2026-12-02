@@ -141,7 +141,7 @@ async function open(session: object) {
   repo.getSession.mockReturnValue(session);
   repo.allSessions.mockReturnValue([session]);
   repo.listClips.mockReturnValue([clip('c1', 'screen', 1), clip('c2', 'screen', 2), clip('c3', 'screen', 3)]);
-  repo.sessionStats.mockReturnValue({ clips: 3, bytes: 1, recordedMs: 60_000 });
+  repo.sessionStats.mockReturnValue({ clips: 3, bytes: 1, recordedMs: 60_000, clipsMs: 60_000 });
   await render(<SessionSummary />);
 }
 

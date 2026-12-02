@@ -1,20 +1,22 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { receivedVideoPath } from '../cloud/receivedPaths';
 import type { Clip, Session } from '../data/schema';
 import { useT } from '../i18n/useT';
 import { colors, fonts } from '../theme/tokens';
 import { CheckIcon, ChevronIcon, DownloadIcon } from './icons';
-import { recordedLabel, sessionLabel } from './format';
+import { clipsTimeLabel, sessionLabel } from './format';
 import { useClipThumbnail } from './useClipThumbnail';
+import { useReduceMotion } from './useReduceMotion';
 
 type Props = {
   session: Session;
   clips: number;
   firstClip?: Clip;
+  /** What its clips add up to (their cut), not how long the camera recorded (2026-12-02). */
   recordedMs: number;
   onPress: () => void;
   onLongPress?: () => void;
@@ -57,8 +59,8 @@ export function GameCard({
   const label = sessionLabel(session, undefined, locale);
   // A received recording was not recorded on this phone: its time comes with the link (2026-11-20); older links have none.
   const clipCount = t('summary.clips', { count: waiting && session.received !== undefined ? session.received.total : clips });
-  const time = session.received !== undefined ? session.received.recordedMs : recordedMs;
-  const detail = time === undefined ? clipCount : t('games.detail', { clips: clipCount, time: recordedLabel(time, locale) });
+  // What its clips add up to (2026-12-02); a received recording with none listed yet has no time to show.
+  const detail = waiting ? clipCount : t('games.detail', { clips: clipCount, time: clipsTimeLabel(recordedMs, locale) });
   const sharing = session.shared !== undefined && session.shared.state === 'active' && session.shared.expiresAt > now;
   const receivedBadge = session.received
     ? session.received.from
@@ -184,6 +186,39 @@ export function GameCard({
   );
 }
 
+/**
+ * A received recording whose link is being asked about as Gravações opens (2026-12-02, Victor): the card's shape,
+ * pulsing, until the answer says it stays (it turns into its card) or the link is over with nothing saved (it leaves).
+ * Not a button: there is nothing to open yet.
+ */
+export function GameCardSkeleton() {
+  const { t } = useT();
+  const reduce = useReduceMotion();
+  const [pulse] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (reduce) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 0.45, duration: 650, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 650, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse, reduce]);
+  return (
+    <View style={styles.card} accessible accessibilityLabel={t('games.checking')} testID="game-card-skeleton">
+      <Animated.View style={[styles.main, { opacity: reduce ? 0.7 : pulse }]}>
+        <View style={styles.thumb} />
+        <View style={styles.text}>
+          <View style={[styles.bone, { width: '70%', height: 14 }]} />
+          <View style={[styles.bone, { width: '45%', height: 12 }]} />
+        </View>
+      </Animated.View>
+    </View>
+  );
+}
+
 /** One line of badges, and the space above it. */
 const BADGE_ROW = 22;
 const BADGE_GAP = 4;
@@ -238,4 +273,5 @@ const styles = StyleSheet.create({
   badgeReceived: { maxWidth: '100%', backgroundColor: colors.receivedGround },
   badgeText: { fontFamily: fonts.bodyBold, fontSize: 11 },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent },
+  bone: { borderRadius: 4, backgroundColor: colors.border, marginVertical: 2 },
 });

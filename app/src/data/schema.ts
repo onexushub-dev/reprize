@@ -239,8 +239,9 @@ export type Clip = {
    * `path` is where its video goes when the person saves or sends it. Absent once the video is on the phone. Its still
    * and framing files are on the phone from the start; it leaves the recording when the link is over. `here`: its video
    * came down only so this phone could analyse Modo Foco (2026-12-01): still not saved, it leaves with the link too.
+   * `bytes`: its video's size in the cloud, for the recording's MB (2026-12-02).
    */
-  remote?: { url: string; here?: boolean };
+  remote?: { url: string; here?: boolean; bytes?: number };
   /**
    * On a received clip: what the sender's edit fixed (2026-11-22, `cloud/shareCut.ts`). `sound`: the file has no sound,
    * so it cannot be turned on. The cut is fixed by the file itself (nothing outside it was sent).

@@ -5,6 +5,7 @@ import { closeDialog, currentDialog } from '../../components/dialog';
 import Games from '../games';
 
 // Compartilhar from Minhas gravações (multi-recording share design §3.1): 1 to 10 recordings in one link.
+jest.mock('../../cloud/receive', () => ({ receiveQueue: { pending: jest.fn(() => []), refresh: jest.fn(() => ({ checking: [], done: Promise.resolve() })) } }));
 jest.mock('../../account/flags', () => ({ SHARING_ENABLED: true }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), dismissTo: jest.fn() }, useLocalSearchParams: jest.fn(() => ({})) }));
 jest.mock('../../session/SessionContext', () => ({ useSession: jest.fn(() => ({ reset: jest.fn(), state: { phase: 'idle' } })) }));
