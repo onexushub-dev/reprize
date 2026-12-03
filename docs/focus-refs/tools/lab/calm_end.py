@@ -69,6 +69,67 @@ def apply(lo, hi, wt, L, P=CALM):
         wt[k] = 1.0
 
 
+# -- 2026-12-03 (Victor, IMG_3187: the point is over but the clip goes on; the camera wandered to a ball picked up, the
+# ball basket, a toss, the next court): dead time. Once the ball has not been seen moving for `wait` rows (2 s: a rally
+# the tracker loses for a moment keeps its camera, as on bt1080-1111-ba3b574e), the camera glides to the centre of the
+# picture over `drift` rows (smoothstep) and stays there until `lead` rows before the ball is seen moving again.
+DEAD = dict(wait=20, drift=20, lead=5, centre=0.5, split=10, min_play=25, edge=0.08)
+# min_play/edge (2026-12-03, Victor on bt-img3187 19-24 s: a ball tossed to a player at the right edge of the frame after
+# the point pulled the camera back to the right). After the first stretch of play, a stretch of live rows (gaps of up to
+# `split` rows) shorter than min_play rows that reaches the side edge of the frame (x <= edge or >= 1 - edge) is not
+# play: the main court fills the middle of the frame, the edges hold the next court and the fence.
+
+
+def play_rows(live, tr, D=DEAD):
+    if not D.get("min_play"):
+        return live
+    runs = []
+    for k in live:
+        if runs and k - runs[-1][-1] <= D["split"]:
+            runs[-1].append(k)
+        else:
+            runs.append([k])
+    def side(r):
+        return any(tr[k][0] <= D["edge"] or tr[k][0] >= 1 - D["edge"] for k in r)
+    return [k for i, r in enumerate(runs) if i == 0 or r[-1] - r[0] >= D["min_play"] or not side(r) for k in r]
+
+
+def live_rows(tr, frames, n, W, H, step=2, P=CALM):
+    real = real_rows(tr, frames, n)
+    out = []
+    for k in range(step, n):
+        j = k - step
+        if real[k] and real[j]:
+            dx = (tr[k][0] - tr[j][0]) * W / H
+            dy = tr[k][1] - tr[j][1]
+            if (dx * dx + dy * dy) ** 0.5 >= P["move"]:
+                out.append(k)
+    return out
+
+
+def dead_segments(tr, frames, n, W, H, step=2, D=DEAD):
+    """(first, end) rows of dead time: from `wait` rows after a live row to `lead` rows before the next one (or the end
+    of the clip). None before the first live row (the clip starts before the play: today's camera)."""
+    live = play_rows(live_rows(tr, frames, n, W, H, step), tr, D)
+    segs = []
+    for a, b in zip(live, live[1:] + [None]):
+        s = a + D["wait"]
+        e = n if b is None else b - D["lead"]
+        if e - s >= 1:
+            segs.append((s, e))
+    return segs
+
+
+def apply_dead(lo, hi, wt, segs, D=DEAD):
+    for s, e in segs:
+        x0 = (lo[s] + hi[s]) / 2
+        for k in range(s, e):
+            u = min(1.0, (k - s) / D["drift"])
+            x = x0 + (D["centre"] - x0) * u * u * (3 - 2 * u)
+            lo[k] = hi[k] = x
+            wt[k] = 1.0
+
+
 # -- 2026-12-02 (Victor: only the clips whose end really jerks): the jolt index on the camera WITHOUT the rule.
 JOLT = dict(window=5, min=0.20)
 
@@ -83,14 +144,18 @@ def jolt(cx, L, crop_w, P=JOLT):
     return float(np.abs(t[w:] - t[:-w]).max()) / crop_w
 
 
-def calm_path(lo, hi, wt, L, crop_w, solve, P=CALM, J=JOLT):
+def calm_path(lo, hi, wt, L, crop_w, solve, P=CALM, J=JOLT, dead=None):
     """The camera's x path: `solve(lo, hi, wt)` as it is; when L is set and the path jolts (`jolt` on the solved path,
-    unclamped, >= J["min"]), solved again with the calm end after row L. Returns (path, calmed)."""
+    unclamped, >= J["min"]), solved again with the calm end after row L. Returns (path, calmed).
+    `dead` (2026-12-03): dead-time segments already in lo/hi; the calm end does not replace them (on
+    bt1080-1111-ba3b574e the dead time's own glide read as a jolt and the calm end undid it)."""
     cx = solve(lo, hi, wt)
     if L is None or jolt(cx, L, crop_w, J) < J["min"]:
         return cx, False
     lo, hi, wt = np.array(lo, float), np.array(hi, float), np.array(wt, float)
     apply(lo, hi, wt, L, P)
+    if dead:
+        apply_dead(lo, hi, wt, dead)
     return solve(lo, hi, wt), True
 
 

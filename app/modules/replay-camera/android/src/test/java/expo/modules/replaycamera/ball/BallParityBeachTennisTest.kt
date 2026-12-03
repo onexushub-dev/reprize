@@ -59,7 +59,11 @@ class BallParityBeachTennisTest {
     assertNull(BallSport.basketball.follow)
     assertEquals(0.3, BallSport.beachTennis.camera.smoothA, 0.0)
     assertEquals(30.0, BallSport.beachTennis.camera.smoothB, 0.0)
-    assertEquals("ball-bt-t60", BallSport.beachTennis.rules)
+    assertEquals("ball-bt-t62", BallSport.beachTennis.rules)
+    assertEquals(0.35, BallSport.beachTennis.runJump, 0.0)
+    assertEquals(0.0, BallSport.basketball.runJump, 0.0)
+    assertTrue(BallSport.beachTennis.camera.deadTime)
+    assertFalse(BallSport.basketball.camera.deadTime)
     assertEquals("ball_tiny_btpl", BallSport.beachTennis.modelId)
     assertEquals(8, BallSport.beachTennis.path.flat)
     assertEquals(0, BallSport.basketball.path.flat)
@@ -96,7 +100,9 @@ class BallParityBeachTennisTest {
       val e = exp(c)
       val label = size(c, "labelSize")
       assertPoints(BallTrust.trusted(path(c), label[0], label[1]), optRows(e.getJSONArray("trusted")), "$clip trusted")
-      assertPoints(BallRuns.keep(xy("trusted", c), s.minRun, s.runGap), optRows(e.getJSONArray("runs")), "$clip runs")
+      val vs = size(c, "videoSize")
+      assertPoints(BallRuns.keep(xy("trusted", c), s.minRun, s.runGap, s.runJump, vs[0] / vs[1]), optRows(e.getJSONArray("runs")),
+        "$clip runs")
       val f = s.follow!!
       assertPoints(BallRuns.courtLock(xy("runs", c), f.ballCourtMargin, s.runGap), optRows(e.getJSONArray("ballCourt")), "$clip ballCourt")
       val main = BallPlayers.main(people(c), f.mainShare)
@@ -152,6 +158,19 @@ class BallParityBeachTennisTest {
     assertEquals(xs, BallPlayers.glide(xs, tr, emptyList(), 0, 0.2))
   }
 
+  /** 2026-12-03 (clip 11): lost coming into a player's box, the target does not go on; going out of it, it does. */
+  @Test fun glideNotIntoHitter() {
+    val box = listOf(0.35, 0.40, 0.10, 0.30)
+    val main = List(5) { listOf(box) }
+    val coming = listOf(BallXY(0.50, 0.50), BallXY(0.42, 0.54), null, null, null)
+    val g = BallPlayers.glide(coming.map { it?.x }, coming, main, 3, 0.2)
+    assertNull(g[2])
+    assertNull(g[3])
+    val going = listOf(BallXY(0.41, 0.55), BallXY(0.44, 0.52), null, null, null)
+    val h = BallPlayers.glide(going.map { it?.x }, going, main, 3, 0.2)
+    assertEquals(0.47, h[2]!!, 1e-12)
+  }
+
   @Test fun movingCandidates() {
     val lamp = BallCandidate(0.68, 0.40, 0.01, 0.01, 0.75)
     fun ball(x: Double) = BallCandidate(x, 0.2, 0.01, 0.01, 0.7)
@@ -193,6 +212,46 @@ class BallParityBeachTennisTest {
     assertEquals(tr, BallRuns.keepExits(tr, 0.0, 0.2, 0.25))
   }
 
+  /** 2026-12-03 (IMG_3187): see `testDetourDropped` in Swift. */
+  @Test fun detourDropped() {
+    val tr = MutableList<BallXY?>(40) { null }
+    for (k in 0 until 20) tr[k] = BallXY(0.40 + 0.01 * (k % 5), 0.5)
+    for (k in 22 until 28) tr[k] = BallXY(0.85, 0.25)
+    for (k in 30 until 40) tr[k] = BallXY(0.45, 0.45)
+    val out = BallRuns.keep(tr, 10, 4, 0.35, 16.0 / 9.0)
+    assertEquals(20, out.subList(0, 20).count { it != null })
+    assertTrue(out.subList(22, 28).all { it == null })
+    assertEquals(10, out.subList(30, 40).count { it != null })
+    assertEquals(tr, BallRuns.keep(tr, 10, 4))
+    val long = MutableList<BallXY?>(40) { null }
+    for (k in 0 until 20) long[k] = BallXY(0.45, 0.5)
+    for (k in 22 until 34) long[k] = BallXY(0.85, 0.25)
+    for (k in 36 until 40) long[k] = BallXY(0.45, 0.45)
+    assertEquals(long, BallRuns.dropDetours(long, 10, 4, 0.35, 16.0 / 9.0))
+  }
+
+  /** 2026-12-03 (IMG_3187): see `testDeadTime` in Swift. */
+  @Test fun deadTime() {
+    val n = 120
+    val ball = MutableList<BallXY?>(n) { null }
+    val grid = MutableList<List<BallCandidate>?>(n) { null }
+    fun put(k: Int, x: Double, y: Double) {
+      ball[k] = BallXY(x, y)
+      grid[k] = listOf(BallCandidate(x, y, 0.01, 0.01, 0.8))
+    }
+    for (k in 0..30 step 2) put(k, 0.70, 0.2 + 0.02 * k)
+    for (k in 60..70 step 2) put(k, 0.95, 0.2 + 0.02 * (k - 60))
+    val p = BallCameraParams.beachTennis
+    assertEquals(listOf(listOf(50, n)), BallCamera.deadSegments(ball, grid, 1920.0, 1080.0, 2, p))
+    for (k in 60..70 step 2) put(k, 0.50, 0.2 + 0.02 * (k - 60))
+    assertEquals(listOf(listOf(50, 57), listOf(90, n)), BallCamera.deadSegments(ball, grid, 1920.0, 1080.0, 2, p))
+    val today = List(n) { listOf(0.34, 0.0, 0.3164, 1.0) }
+    val rects = BallCamera.rects(ball, today, 1920.0, 1080.0, 1.0, p, dead = listOf(listOf(50, n)))
+    assertEquals(0.5, rects[n - 1][0] + rects[n - 1][2] / 2, 0.01)
+    assertTrue(rects[40][0] + rects[40][2] / 2 > 0.6)
+    assertEquals(emptyList<List<Int>>(), BallCamera.deadSegments(ball, grid, 1920.0, 1080.0, 2, p.copy(deadTime = false)))
+  }
+
   @Test fun ballCourtLock() {
     val tr = MutableList<BallXY?>(40) { null }
     for (k in 0 until 20) tr[k] = BallXY(0.5 + 0.005 * (k % 5), 0.5)
@@ -220,7 +279,11 @@ class BallParityBeachTennisTest {
       // 2026-12-01: the calm end after the last row of play
       val end = BallCamera.playEnd(followed, grid(c), w, h, c.getInt("step"), s.camera)
       assertEquals("$clip play end", if (e.isNull("playEnd")) null else e.getInt("playEnd"), end)
-      val rects = BallCamera.rects(followed, today, w, h, e.getDouble("zoom"), s.camera, wantAim, playEnd = end)
+      // 2026-12-03: dead time after the play
+      val dead = BallCamera.deadSegments(followed, grid(c), w, h, c.getInt("step"), s.camera)
+      val wantDead = e.getJSONArray("dead").let { a -> (0 until a.length()).map { i -> a.getJSONArray(i).let { listOf(it.getInt(0), it.getInt(1)) } } }
+      assertEquals("$clip dead time", wantDead, dead)
+      val rects = BallCamera.rects(followed, today, w, h, e.getDouble("zoom"), s.camera, wantAim, playEnd = end, dead = dead)
       val want = rows(e.getJSONArray("rects"))
       assertEquals(clip, want.size, rects.size)
       var worst = 0.0

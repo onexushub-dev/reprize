@@ -133,7 +133,7 @@ public enum BallFraming {
                               people: sport.path.personRatio > 0 || sport.path.headTop > 0 || sport.path.flat > 0 ? people : [],
                               stale: stale)
     let trusted = BallTrust.trusted(path, width: W, height: H)
-    var followed = BallRuns.keep(trusted, minRun: sport.minRun, gap: sport.runGap)
+    var followed = BallRuns.keep(trusted, minRun: sport.minRun, gap: sport.runGap, jump: sport.runJump, aspect: W / H)
     var main: [[[Double]]] = []
     if let f = sport.follow {
       followed = BallRuns.courtLock(followed, margin: f.ballCourtMargin, gap: sport.runGap)
@@ -175,8 +175,10 @@ public enum BallFraming {
     }
     // 2026-12-01: after the play, a calm end (every sport)
     let playEnd = BallCamera.playEnd(ball: followed, grid: grid, width: W, height: H, step: step, params: sport.camera)
+    // 2026-12-03: dead time after the play (beach tennis)
+    let dead = BallCamera.deadSegments(ball: followed, grid: grid, width: W, height: H, step: step, params: sport.camera)
     let rects = n == 0 ? [] : BallCamera.rects(ball: followed, today: todayRows, width: W, height: H, zoom: zoom.zoom,
-                                               params: sport.camera, aim: aim, playEnd: playEnd)
+                                               params: sport.camera, aim: aim, playEnd: playEnd, dead: dead)
     var r = Result(rects: rects, zoom: zoom, ballFrames: path.filter { $0 != nil }.count,
                    trustedFrames: trusted.filter { $0 != nil }.count)
     if let v = sport.verdict {

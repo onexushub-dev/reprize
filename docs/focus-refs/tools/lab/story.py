@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import subprocess
 import sys
@@ -89,13 +90,34 @@ def load(name):
 # own clips, pan while no ball is in play -36%. Per sport: beach tennis only; every other sport (basketball) is off, as
 # in test 46. RUN_OFF / RUN_SPORT can be changed for a test.
 RUN_OFF = dict(min_run=0, gap=4)
-RUN_SPORT = {"beachTennis": dict(min_run=10, gap=4)}
+RUN_SPORT = {"beachTennis": dict(min_run=10, gap=4, jump=0.35)}  # jump: 2026-12-03, drop_detours
 
 
-def keep_runs(tr, min_run, gap):
-    """Trusted points with the runs shorter than min_run frames removed."""
+def drop_detours(tr, min_run, gap, jump, aspect):
+    """2026-12-03 (Victor, IMG_3187 12-14 s: the path left the rally for another court's ball and came back): a jump
+    across a gap (2 to `gap` frames, `jump` of the height or more, x scaled by width / height) starts a new piece; a
+    piece shorter than `min_run` frames between two such jumps is dropped (in beach tennis the ball never bounces)."""
+    idx = [k for k, p in enumerate(tr) if p is not None]
+    cuts = []
+    for i, j in zip(idx[:-1], idx[1:]):
+        if 2 <= j - i <= gap and math.hypot((tr[j][0] - tr[i][0]) * aspect, tr[j][1] - tr[i][1]) >= jump:
+            cuts.append(j)
+    out = list(tr)
+    for a, b in zip(cuts[:-1], cuts[1:]):
+        last = max(k for k in range(a, b) if tr[k] is not None)
+        if last - a + 1 < min_run:
+            for k in range(a, b):
+                out[k] = None
+    return out
+
+
+def keep_runs(tr, min_run, gap, jump=0.0, aspect=1.0):
+    """Trusted points with the runs shorter than min_run frames removed (and, with `jump`, the detours between two
+    jumps: drop_detours)."""
     if min_run <= 0:
         return tr
+    if jump > 0:
+        tr = drop_detours(tr, min_run, gap, jump, aspect)
     out = list(tr)
     idx = [k for k, p in enumerate(tr) if p is not None]
     runs, start = [], None

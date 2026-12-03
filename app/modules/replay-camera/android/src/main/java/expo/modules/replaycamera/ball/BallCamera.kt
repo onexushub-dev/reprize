@@ -24,13 +24,22 @@ data class BallCameraParams(
   var calmLast: Int = 20,
   var calmJoltWindow: Int = 5,
   var calmJolt: Double = 0.20,
+  /** 2026-12-03: dead time after the play (beach tennis; `BallCameraParams.deadTime` in Swift, `calm_end.DEAD`). */
+  var deadTime: Boolean = false,
+  var deadWait: Int = 20,
+  var deadDrift: Int = 20,
+  var deadLead: Int = 5,
+  var deadCentre: Double = 0.5,
+  var deadSplit: Int = 10,
+  var deadMinPlay: Int = 25,
+  var deadEdge: Double = 0.08,
 ) {
   companion object {
     /** Basketball (test 50). */
     val basketball: BallCameraParams get() = BallCameraParams().apply { smoothA = 1.0; smoothB = 100.0 }
 
     /** Beach tennis (tests 49b, 52). */
-    val beachTennis: BallCameraParams get() = BallCameraParams().apply { smoothA = 0.3; smoothB = 30.0 }
+    val beachTennis: BallCameraParams get() = BallCameraParams().apply { smoothA = 0.3; smoothB = 30.0; deadTime = true }
   }
 }
 
@@ -46,7 +55,8 @@ object BallCamera {
    */
   fun rects(ball: List<BallXY?>, today: List<List<Double>>, width: Double, height: Double, zoom: Double,
             params: BallCameraParams = BallCameraParams(), aim: List<Double?>? = null, center: List<Double>? = null,
-            keep: List<List<Double>?>? = null, playEnd: Int? = null): List<List<Double>> {
+            keep: List<List<Double>?>? = null, playEnd: Int? = null,
+            dead: List<List<Int>> = emptyList()): List<List<Double>> {
     val p = params
     val n = ball.size
     val wmax = min(1.0, (9.0 / 16.0) * height / width)
@@ -73,6 +83,8 @@ object BallCamera {
           hi[k] = h2
         }
       }
+      // 2026-12-03: dead time, the camera glides to the centre (`deadSegments`)
+      applyDead(lo, hi, wt, dead, p)
       val free = bandPath(lo, hi, wt, cx0, 0.0, p.smoothA, p.smoothB)
       if (playEnd != null && playEnd >= 0 && playEnd < n - 1 && jolt(free, playEnd, w, p.calmJoltWindow) >= p.calmJolt) {
         // the end of the clip jolts: held, then a glide toward the centre (`calm_end.calm_path`)
@@ -84,6 +96,8 @@ object BallCamera {
           hi[k] = x
           wt[k] = 1.0
         }
+        // the dead time stays (its own glide is not a jolt to undo)
+        applyDead(lo, hi, wt, dead, p)
         bandPath(lo, hi, wt, cx0, 0.0, p.smoothA, p.smoothB)
       } else free
     } else List(n) { 0.5 }
@@ -125,6 +139,78 @@ object BallCamera {
     }
     val l = last ?: return null
     return if (n - 1 - l >= params.calmTail) max(l, n - 1 - params.calmLast) else null
+  }
+
+  /** `calm_end.live_rows`: the rows where the ball is seen moving (as `playEnd`). */
+  internal fun liveRows(ball: List<BallXY?>, grid: List<List<BallCandidate>?>, width: Double, height: Double, step: Int,
+                        params: BallCameraParams): List<Int> {
+    val n = ball.size
+    fun real(k: Int): Boolean {
+      val q = ball[k] ?: return false
+      val f = (if (k < grid.size) grid[k] else null) ?: return false
+      return f.any { Math.abs(it.cx - q.x) + Math.abs(it.cy - q.y) < 1e-4 }
+    }
+    val out = ArrayList<Int>()
+    if (step > 0 && n > step) {
+      for (k in step until n) {
+        if (!real(k) || !real(k - step)) continue
+        val dx = (ball[k]!!.x - ball[k - step]!!.x) * width / height
+        val dy = ball[k]!!.y - ball[k - step]!!.y
+        if (Math.sqrt(dx * dx + dy * dy) >= params.calmMove) out.add(k)
+      }
+    }
+    return out
+  }
+
+  /** `calm_end.play_rows`: the rows of play without the short stretches at the picture's side edge after the first. */
+  internal fun playRows(live: List<Int>, ball: List<BallXY?>, params: BallCameraParams): List<Int> {
+    val runs = ArrayList<MutableList<Int>>()
+    for (k in live) {
+      val last = runs.lastOrNull()?.last()
+      if (last != null && k - last <= params.deadSplit) runs.last().add(k) else runs.add(mutableListOf(k))
+    }
+    val out = ArrayList<Int>()
+    for ((i, r) in runs.withIndex()) {
+      val side = r.any { ball[it]!!.x <= params.deadEdge || ball[it]!!.x >= 1 - params.deadEdge }
+      if (i == 0 || r.last() - r.first() >= params.deadMinPlay || !side) out.addAll(r)
+    }
+    return out
+  }
+
+  /**
+   * `calm_end.dead_segments`: [first, end) rows of dead time, from `deadWait` rows after a row of play to `deadLead`
+   * rows before the next one (or the clip's end); none before the first row of play. Empty unless `deadTime`.
+   */
+  fun deadSegments(ball: List<BallXY?>, grid: List<List<BallCandidate>?>, width: Double, height: Double, step: Int,
+                   params: BallCameraParams): List<List<Int>> {
+    if (!params.deadTime) return emptyList()
+    val n = ball.size
+    val live = playRows(liveRows(ball, grid, width, height, step, params), ball, params)
+    val out = ArrayList<List<Int>>()
+    for ((i, a) in live.withIndex()) {
+      val s = a + params.deadWait
+      val e = if (i + 1 < live.size) live[i + 1] - params.deadLead else n
+      if (e - s >= 1) out.add(listOf(s, e))
+    }
+    return out
+  }
+
+  /** `calm_end.apply_dead`: over each dead segment, a glide from where the band was to `deadCentre`, weight 1. */
+  internal fun applyDead(lo: MutableList<Double>, hi: MutableList<Double>, wt: MutableList<Double>,
+                         segments: List<List<Int>>, params: BallCameraParams) {
+    for (seg in segments) {
+      val s = seg[0]
+      val e = min(seg[1], lo.size)
+      if (s >= e) continue
+      val x0 = (lo[s] + hi[s]) / 2
+      for (k in s until e) {
+        val u = min(1.0, (k - s).toDouble() / params.deadDrift)
+        val x = x0 + (params.deadCentre - x0) * u * u * (3 - 2 * u)
+        lo[k] = x
+        hi[k] = x
+        wt[k] = 1.0
+      }
+    }
   }
 
   /** `calm_end.jolt`: the biggest move of the path over `window` rows from row L on, in crop widths. */

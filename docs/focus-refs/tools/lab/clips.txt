@@ -356,3 +356,5 @@ tenis-n3-3c|dados/tenis/yt/teste-camera2/ref-tennis-03-1eLnX5_tjQA-0m02.mp4|1376
 # End of clip (2026-12-01): Victor's example of the camera jumping when the ball is lost at the end (lesson, quadra-a)
 fim-tn-1|refs/tenis-own/fim-camera/exemplo-cam-final.mp4|0|15300|tenis
 bt-fim-1201|refs/bt-own/fim-1201/bt-fim-1201.mp4|0|9100|beachTennis
+bt-img3187|refs/bt-own/fim-1202/bt-img3187.mp4|0|30000|beachTennis
+bt-1203-a|refs/bt-own/fim-1203/bt-1203-a.mp4|0|8500|beachTennis

@@ -314,10 +314,22 @@ def hitter(ball, boxes, W, H, near):
     return best[1] if best and best[0] <= near else None
 
 
+def into_box(p, q, b):
+    """The ball at `p` (from `q`, the point before) inside box `b` [x, y, w, h] and nearer its centre than `q` was."""
+    bx, by, bw, bh = b[:4]
+    if not (bx <= p[0] <= bx + bw and by <= p[1] <= by + bh):
+        return False
+    cx, cy = bx + bw / 2, by + bh / 2
+    return (p[0] - cx) ** 2 + (p[1] - cy) ** 2 < (q[0] - cx) ** 2 + (q[1] - cy) ** 2
+
+
 def glide(xs, tr, people, frames, margin):
     """49f: where the ball is lost in flight, the target keeps going the way the ball was going for up to `frames`
     frames (its x speed from its last two points), within the main players' court (5-95% of their x, +- `margin`), so
-    the camera turns to the side the ball went to (the defence) instead of waiting where it was last seen."""
+    the camera turns to the side the ball went to (the defence) instead of waiting where it was last seen.
+    2026-12-03 (Victor's clip 11, bt-1203-a): not where the ball is lost coming into a main player's box (inside it and
+    nearer its centre than at the point before): it is about to be hit and its way is unknown. The iPhone's detector saw
+    the ball on the racket, the target went on toward the wall and the calm end held it there."""
     mx = [b[0] + b[2] / 2 for row in people for b in row]
     lo, hi = (float(np.percentile(mx, 5)) - margin, float(np.percentile(mx, 95)) + margin) if len(mx) >= 20 else (0, 1)
     out = list(xs)
@@ -328,7 +340,8 @@ def glide(xs, tr, people, frames, margin):
             j = k - 1
             while j >= 0 and k - j <= 2 and tr[j] is None:
                 j -= 1
-            if j >= 0 and k - j <= 2 and tr[j] is not None and tr[k] is not None:
+            if j >= 0 and k - j <= 2 and tr[j] is not None and tr[k] is not None and \
+                    not any(into_box(tr[k], tr[j], b) for b in (people[k] if k < len(people) else [])):
                 vx = (tr[k][0] - tr[j][0]) / (k - j)
                 m = k + 1
                 while m < n and xs[m] is None and m - k <= frames:

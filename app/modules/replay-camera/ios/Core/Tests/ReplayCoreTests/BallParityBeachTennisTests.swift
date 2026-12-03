@@ -42,6 +42,8 @@ final class BallParityBeachTennisTests: XCTestCase {
     let verdict: Verdict
     /// 2026-12-01: the last row of play (`calm_end.py`), nil = none
     let playEnd: Int?
+    /// 2026-12-03: the dead-time segments [first, end) (`calm_end.dead_segments`)
+    let dead: [[Int]]
   }
   private struct Verdict: Decodable {
     let reason: String?
@@ -100,7 +102,11 @@ final class BallParityBeachTennisTests: XCTestCase {
     XCTAssertNil(BallSport.basketball.follow)
     XCTAssertEqual(BallSport.beachTennis.camera.smoothA, 0.3)
     XCTAssertEqual(BallSport.beachTennis.camera.smoothB, 30)
-    XCTAssertEqual(BallSport.beachTennis.rules, "ball-bt-t60")
+    XCTAssertEqual(BallSport.beachTennis.rules, "ball-bt-t62")
+    XCTAssertEqual(BallSport.beachTennis.runJump, 0.35)
+    XCTAssertEqual(BallSport.basketball.runJump, 0)
+    XCTAssertTrue(BallSport.beachTennis.camera.deadTime)
+    XCTAssertFalse(BallSport.basketball.camera.deadTime)
     XCTAssertEqual(BallSport.beachTennis.path.flat, 8)
     XCTAssertEqual(BallSport.basketball.path.flat, 0)
     XCTAssertEqual(BallSport.beachTennis.path.headTop, 0.15)
@@ -133,7 +139,8 @@ final class BallParityBeachTennisTests: XCTestCase {
       let pts = try path(c)
       let trusted = BallTrust.trusted(pts, width: c.labelSize[0], height: c.labelSize[1])
       assertPoints(trusted, c.expect.trusted, "\(c.clip) trusted")
-      let runs = BallRuns.keep(xy(c.expect.trusted), minRun: s.minRun, gap: s.runGap)
+      let runs = BallRuns.keep(xy(c.expect.trusted), minRun: s.minRun, gap: s.runGap, jump: s.runJump,
+                               aspect: c.videoSize[0] / c.videoSize[1])
       assertPoints(runs, c.expect.runs, "\(c.clip) runs")
       // test 49: the rally's court by the ball, the court of the main players, the aim toward the hitter with the near
       // pair kept whole where the ball allows
@@ -204,6 +211,20 @@ final class BallParityBeachTennisTests: XCTestCase {
     XCTAssertEqual(BallPlayers.glide(xs, tr: tr, main: [], frames: 0, margin: 0.2), xs)
   }
 
+  /// 2026-12-03 (clip 11): lost coming into a player's box, the ball is about to be hit: the target does not go on.
+  /// Lost going out of it (just hit), it does.
+  func testGlideNotIntoHitter() {
+    let box = [0.35, 0.40, 0.10, 0.30]  // centre (0.40, 0.55)
+    let main: [[[Double]]] = Array(repeating: [box], count: 5)
+    let coming: [BallXY?] = [BallXY(x: 0.50, y: 0.50), BallXY(x: 0.42, y: 0.54), nil, nil, nil]
+    let g = BallPlayers.glide(coming.map { $0.map { $0.x } }, tr: coming, main: main, frames: 3, margin: 0.2)
+    XCTAssertNil(g[2])
+    XCTAssertNil(g[3])
+    let going: [BallXY?] = [BallXY(x: 0.41, y: 0.55), BallXY(x: 0.44, y: 0.52), nil, nil, nil]
+    let h = BallPlayers.glide(going.map { $0.map { $0.x } }, tr: going, main: main, frames: 3, margin: 0.2)
+    XCTAssertEqual(h[2]!, 0.47, accuracy: 1e-12)
+  }
+
   func testMovingCandidates() {
     let lamp = BallCandidate(cx: 0.68, cy: 0.40, width: 0.01, height: 0.01, score: 0.75)
     let ball = { (x: Double) in BallCandidate(cx: x, cy: 0.2, width: 0.01, height: 0.01, score: 0.7) }
@@ -249,6 +270,56 @@ final class BallParityBeachTennisTests: XCTestCase {
     XCTAssertEqual(BallRuns.keepExits(tr, top: 0, back: 0.2, dx: 0.25), tr)
   }
 
+  /// 2026-12-03 (IMG_3187): a piece shorter than minRun between two big jumps (another court's ball) is dropped; a
+  /// big jump without a way back, or a long piece, is kept.
+  func testDetourDropped() {
+    var tr = [BallXY?](repeating: nil, count: 40)
+    for k in 0..<20 { tr[k] = BallXY(x: 0.40 + 0.01 * Double(k % 5), y: 0.5) } // the rally
+    for k in 22..<28 { tr[k] = BallXY(x: 0.85, y: 0.25) } // the next court's ball, 6 frames
+    for k in 30..<40 { tr[k] = BallXY(x: 0.45, y: 0.45) } // back to the rally
+    let out = BallRuns.keep(tr, minRun: 10, gap: 4, jump: 0.35, aspect: 16.0 / 9.0)
+    XCTAssertEqual(out[0..<20].filter { $0 != nil }.count, 20)
+    XCTAssertTrue(out[22..<28].allSatisfy { $0 == nil })
+    XCTAssertEqual(out[30..<40].filter { $0 != nil }.count, 10)
+    // without the jump rule the three pieces are one run (gaps of 2) and all of it is kept
+    XCTAssertEqual(BallRuns.keep(tr, minRun: 10, gap: 4), tr)
+    // a long piece between the jumps is kept
+    var long = [BallXY?](repeating: nil, count: 40)
+    for k in 0..<20 { long[k] = BallXY(x: 0.45, y: 0.5) }
+    for k in 22..<34 { long[k] = BallXY(x: 0.85, y: 0.25) } // 12 frames
+    for k in 36..<40 { long[k] = BallXY(x: 0.45, y: 0.45) }
+    XCTAssertEqual(BallRuns.dropDetours(long, minRun: 10, gap: 4, jump: 0.35, aspect: 16.0 / 9.0), long)
+  }
+
+  /// 2026-12-03 (IMG_3187): 2 s after the last ball in play the camera glides to the centre and stays until 0.5 s before
+  /// the next; a short stretch at the picture's side edge (a ball tossed at the fence) does not end the dead time.
+  func testDeadTime() {
+    let n = 120
+    var ball = [BallXY?](repeating: nil, count: n)
+    var grid = [[BallCandidate]?](repeating: nil, count: n)
+    func put(_ k: Int, _ x: Double, _ y: Double) {
+      ball[k] = BallXY(x: x, y: y)
+      grid[k] = [BallCandidate(cx: x, cy: y, width: 0.01, height: 0.01, score: 0.8)]
+    }
+    for k in stride(from: 0, through: 30, by: 2) { put(k, 0.70, 0.2 + 0.02 * Double(k)) } // play to row 30
+    for k in stride(from: 60, through: 70, by: 2) { put(k, 0.95, 0.2 + 0.02 * Double(k - 60)) } // a toss at the edge
+    var P = BallCameraParams.beachTennis
+    var dead = BallCamera.deadSegments(ball: ball, grid: grid, width: 1920, height: 1080, step: 2, params: P)
+    XCTAssertEqual(dead, [[50, n]])
+    // the same toss in the middle of the picture is play: the dead time stops before it and starts again after it
+    for k in stride(from: 60, through: 70, by: 2) { put(k, 0.50, 0.2 + 0.02 * Double(k - 60)) }
+    dead = BallCamera.deadSegments(ball: ball, grid: grid, width: 1920, height: 1080, step: 2, params: P)
+    XCTAssertEqual(dead, [[50, 57], [90, n]])
+    // the camera: at the centre by the end of the glide
+    let today = [[Double]](repeating: [0.34, 0, 0.3164, 1], count: n)
+    let rects = BallCamera.rects(ball: ball, today: today, width: 1920, height: 1080, zoom: 1, params: P, dead: [[50, n]])
+    XCTAssertEqual(rects[n - 1][0] + rects[n - 1][2] / 2, 0.5, accuracy: 0.01)
+    XCTAssertGreaterThan(rects[40][0] + rects[40][2] / 2, 0.6)
+    // off (other sports): none
+    P.deadTime = false
+    XCTAssertEqual(BallCamera.deadSegments(ball: ball, grid: grid, width: 1920, height: 1080, step: 2, params: P), [])
+  }
+
   func testBallCourtLock() {
     var tr = [BallXY?](repeating: nil, count: 40)
     for k in 0..<20 { tr[k] = BallXY(x: 0.5 + 0.005 * Double(k % 5), y: 0.5) } // the rally
@@ -272,8 +343,11 @@ final class BallParityBeachTennisTests: XCTestCase {
       }
       let end = BallCamera.playEnd(ball: followed, grid: grid, width: W, height: H, step: c.step, params: s.camera)
       XCTAssertEqual(end, c.expect.playEnd, "\(c.clip) play end")
+      let dead = BallCamera.deadSegments(ball: followed, grid: grid, width: W, height: H, step: c.step,
+                                         params: s.camera)
+      XCTAssertEqual(dead, c.expect.dead, "\(c.clip) dead time")
       let rects = BallCamera.rects(ball: followed, today: c.todayPortrait, width: W, height: H, zoom: c.expect.zoom,
-                                   params: s.camera, aim: c.expect.aim, playEnd: end)
+                                   params: s.camera, aim: c.expect.aim, playEnd: end, dead: dead)
       XCTAssertEqual(rects.count, c.expect.rects.count, c.clip)
       var worst = 0.0
       for (g, e) in zip(rects, c.expect.rects) {

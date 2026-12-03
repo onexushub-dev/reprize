@@ -7,8 +7,9 @@ import kotlin.math.sqrt
 /** `story.keep_runs` and the beach tennis run rules (port of `BallRuns` in `BallSport.swift`). */
 object BallRuns {
   /** The trusted points with the runs shorter than `minRun` frames removed. minRun 0 = unchanged. */
-  fun keep(tr: List<BallXY?>, minRun: Int, gap: Int): List<BallXY?> {
-    if (minRun <= 0) return tr
+  fun keep(tr0: List<BallXY?>, minRun: Int, gap: Int, jump: Double = 0.0, aspect: Double = 1.0): List<BallXY?> {
+    if (minRun <= 0) return tr0
+    val tr = if (jump > 0) dropDetours(tr0, minRun, gap, jump, aspect) else tr0
     val out = tr.toMutableList()
     val idx = tr.indices.filter { tr[it] != null }
     var start: Int? = null
@@ -19,6 +20,31 @@ object BallRuns {
         if (k - a + 1 < minRun) for (i in a..k) out[i] = null
         start = null
       }
+    }
+    return out
+  }
+
+  /**
+   * `story.drop_detours` (2026-12-03): a jump across a gap of 2 to `gap` frames, `jump` of the height or more (x scaled
+   * by `aspect`), starts a new piece; a piece shorter than `minRun` frames between two such jumps is dropped.
+   */
+  internal fun dropDetours(tr: List<BallXY?>, minRun: Int, gap: Int, jump: Double, aspect: Double): List<BallXY?> {
+    val idx = tr.indices.filter { tr[it] != null }
+    val cuts = ArrayList<Int>()
+    for (q in 0 until idx.size - 1) {
+      val i = idx[q]
+      val j = idx[q + 1]
+      if (j - i < 2 || j - i > gap) continue
+      val dx = (tr[j]!!.x - tr[i]!!.x) * aspect
+      val dy = tr[j]!!.y - tr[i]!!.y
+      if (Math.sqrt(dx * dx + dy * dy) >= jump) cuts.add(j)
+    }
+    val out = tr.toMutableList()
+    for (q in 0 until cuts.size - 1) {
+      val a = cuts[q]
+      val b = cuts[q + 1]
+      val last = (a until b).last { tr[it] != null }
+      if (last - a + 1 < minRun) for (k in a until b) out[k] = null
     }
     return out
   }

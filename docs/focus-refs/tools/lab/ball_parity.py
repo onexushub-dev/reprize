@@ -29,6 +29,7 @@ import sg_lazy3 as l3  # noqa: E402
 import story  # noqa: E402
 import cam_bt  # noqa: E402
 import calm_end  # noqa: E402
+DEAD_ON = True  # 2026-12-03 dead time (beach tennis cameras)
 
 # (clip, detections tag): our gym (held-out half-models), another court, a web clip
 CLIPS = [("basket-app-1107-a", "bgym-n5"), ("basket-app-1107-d", "bgym-n5"), ("basket-ext-1109-b", "bgymall-n5"),
@@ -55,10 +56,16 @@ BT_CLIPS = [("bt-own-a-02", "btplA-n5"), ("bt-own-b-02", "btplB-n5"), ("yt-bt-06
             ("bt-app-1111-a", "btpl-n5"),
             # 2026-11-12: Victor's field clips by an avenue; car lights behind the fence slide across the picture and
             # the path took them for the ball (the flat filter, ball_track.track_flat)
-            ("bt-campo-1112-a", "btpl-campo"), ("bt-campo-1112-b", "btpl-campo")]
+            ("bt-campo-1112-a", "btpl-campo"), ("bt-campo-1112-b", "btpl-campo"),
+            # 2026-12-03: Victor's IMG_3187 (people: the YOLOX stand-in): the next court's ball joined at 13-14 s (the
+            # detour rule), the clip saved seconds after the point (dead time) and a ball tossed at the fence (20-22 s)
+            ("bt-img3187", "btpl-4kplan-1920"),
+            # 2026-12-03: Victor's clip 11 with the iPhone's own detections (Core ML saw the ball on the racket at 6.0 s,
+            # the lab's ONNX did not): lost coming into the player, the target no longer glides on to the wall
+            ("bt-1203-a", "iphone")]
 
 
-def camera_rects(tr, today, W, H, zoom, smooth=None, aim=None, play_end=None):
+def camera_rects(tr, today, W, H, zoom, smooth=None, aim=None, play_end=None, dead=None):
     """story.camera for camera C on a trusted track `tr` (per 100 ms: (x, y) or None) and today's portrait rows.
     `smooth`: (a, b) instead of camera C's; `aim`: the target x per frame instead of the ball's (test 49);
     `play_end`: the last row of play (calm_end, 2026-12-01): after it the camera holds and glides toward the centre."""
@@ -77,8 +84,11 @@ def camera_rects(tr, today, W, H, zoom, smooth=None, aim=None, play_end=None):
     tx = sg.target_x([None if p is None else p[0] for p in tr] if aim is None else aim, cx0, 10, "hold")
     if w < 0.999:
         lo, hi, wt = tx - dz * w, tx + dz * w, np.where(isball, 1.0, l3.WFB).astype(float)
+        if dead:  # 2026-12-03: dead time, the camera glides to the centre (calm_end.dead_segments)
+            calm_end.apply_dead(lo, hi, wt, dead)
         # 2026-12-02: the calm end only when the camera jolts there (calm_end.calm_path, jolt >= 20% of the crop)
-        cx, _ = calm_end.calm_path(lo, hi, wt, play_end, w, lambda l, h, t: l3.band_path(l, h, t, cx0, 0.0, a, b))
+        cx, _ = calm_end.calm_path(lo, hi, wt, play_end, w, lambda l, h, t: l3.band_path(l, h, t, cx0, 0.0, a, b),
+                                   dead=dead)
     else:
         cx = np.full(n, 0.5)
     rects[:, 0] = np.clip(cx, w / 2, 1 - w / 2) - w / 2
@@ -231,7 +241,7 @@ def bt_case(name, tag):
         ev.load_truth = real
     tr = hybrid.trusted({str(k): v for k, v in pred.items()}, n, label_size, sport)
     run = story.RUN_SPORT[sport]
-    runs = story.keep_runs(tr, run["min_run"], run["gap"])
+    runs = story.keep_runs(tr, run["min_run"], run["gap"], run.get("jump", 0.0), W / H)
     # Test 49: the court lock by the main players, and the aim between the ball and the hitter (cam_bt.T49)
     people = cam_bt.people_rows(name, n)
     main = cam_bt.main_players(people)
@@ -266,7 +276,8 @@ def bt_case(name, tag):
     if T.get("nearfb"):
         aim = cam_bt.near_fallback(aim, main, int(T["nearfb"]), crop_w)
     play_end = calm_end.play_end(fol, det["frames"][:n], n, W, H, det.get("step", 2))
-    rects = camera_rects(fol, today, W, H, zoom, smooth=(T["a"], T["b"]), aim=aim, play_end=play_end)
+    dead = calm_end.dead_segments(fol, det["frames"][:n], n, W, H, det.get("step", 2)) if DEAD_ON else None
+    rects = camera_rects(fol, today, W, H, zoom, smooth=(T["a"], T["b"]), aim=aim, play_end=play_end, dead=dead)
     # the verdict on these arrays (ball_verdict.verdict)
     lim = bv.VERDICT[sport]
     h = bv.players_height(name)
@@ -313,6 +324,7 @@ def bt_case(name, tag):
             "zoom": zoom, "zoomParts": {k: r(v) for k, v in parts.items()},
             "rects": [[r(x) for x in row] for row in rects.tolist()],
             "playEnd": play_end,
+            "dead": [list(map(int, d)) for d in (dead or [])],
             "verdict": {"reason": reason, "players": None if players is None else r(players), "share": r(share),
                         "ballPx": r(ball_px), "pan": r(pan)},
         },
