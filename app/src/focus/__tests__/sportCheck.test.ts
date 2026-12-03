@@ -6,7 +6,9 @@ import {
   inheritedSport,
   labelSummary,
   recordingSportOf,
+  SPORT_TRIES,
   sportNeedsCheck,
+  sportUnknown,
   sportVerdict,
 } from '../sportCheck';
 
@@ -80,7 +82,19 @@ test('spec 2026-11-11: which recordings still have their sport to work out', () 
   expect(sportNeedsCheck(s({}))).toBe(true);
   // looked at with test 51's rule: again
   expect(sportNeedsCheck(s({ ballSport: { v: 1, verdict: 'allow', labels: {}, auto: 'basquete' } }))).toBe(true);
-  expect(sportNeedsCheck(s({ ballSport: { v: 1, verdict: 'allow', labels: {}, auto: 'unsure', rule: 2 } }))).toBe(false);
+  // looked at with rule 2 (before tennis, 2026-12-03): again, even when it named a sport
+  expect(sportNeedsCheck(s({ ballSport: { v: 1, verdict: 'allow', labels: {}, auto: 'unsure', rule: 2 } }))).toBe(true);
+  expect(sportNeedsCheck(s({ ballSport: { v: 1, verdict: 'allow', labels: {}, auto: 'beachTennis', rule: 2 } }))).toBe(true);
+  // rule 3 named a sport: done
+  expect(sportNeedsCheck(s({ ballSport: { v: 1, verdict: 'allow', auto: 'tenis', rule: 3, tried: ['a'] } }), 'b')).toBe(false);
+  // rule 3 unsure: another clip is looked at, the same clip is not, and it stops after SPORT_TRIES clips
+  const unsure = (tried: string[]) => s({ ballSport: { v: 1, verdict: 'allow', auto: 'unsure', rule: 3, tried } });
+  expect(sportNeedsCheck(unsure(['a']), 'b')).toBe(true);
+  expect(sportNeedsCheck(unsure(['a']), 'a')).toBe(false);
+  expect(SPORT_TRIES).toBe(3);
+  expect(sportNeedsCheck(unsure(['a', 'b', 'c']), 'd')).toBe(false);
+  // a build without the floor measure (no answer): not looked at again, as before
+  expect(sportNeedsCheck(s({ ballSport: { v: 1, verdict: 'allow', labels: {}, rule: 3, tried: ['a'] } }), 'b')).toBe(false);
   expect(sportNeedsCheck(s({ ballSport: { v: 1, verdict: 'allow', sport: 'tenis' } }))).toBe(false);
   expect(sportNeedsCheck(s({ sport: 'beachTennis' }))).toBe(false);
   expect(sportNeedsCheck(s({ sport: 'voleiPraia' }))).toBe(false);
@@ -105,4 +119,34 @@ test('spec 2026-11-11: the previous recording\'s sport, within 3 h, unless the f
   expect(inheritedSport(me, [bt, unknown], sand)).toBeUndefined();
   // a later recording is not "previous"
   expect(inheritedSport({ ...me, startedAt: 8 * H }, [bt], sand)).toBeUndefined();
+});
+
+test('rule 3 (2026-12-03): tennis only when Apple is sure of it, and never against the evidence', () => {
+  // quadra-a (Victor's lesson court): tennis 0.32, badminton with it
+  expect(autoSport({ tennis: 0.32, badminton: 0.2, racquet: 0.9, _floorSand: 0.01, _floorTex: 3 })).toBe('tenis');
+  // too weak
+  expect(autoSport({ tennis: 0.09, _floorSand: 0.01, _floorTex: 3 })).toBe('unsure');
+  // indoor volleyball with a "tennis" label (yt1105-volei-b: tennis 0.20, volleyball 0.43): not twice the rival
+  expect(autoSport({ tennis: 0.2, volleyball: 0.43, _floorSand: 0.05, _floorTex: 2 })).toBe('unsure');
+  expect(autoSport({ tennis: 0.2, volleyball: 0.11, _floorSand: 0.05, _floorTex: 2 })).toBe('unsure');
+  // yt-basket-04: tennis 0.50 but basketball 0.12
+  expect(autoSport({ tennis: 0.5, basketball: 0.12, _floorSand: 0.05, _floorTex: 2 })).toBe('unsure');
+  expect(autoSport({ tennis: 0.5, basketball: 0.05, _floorSand: 0.05, _floorTex: 2 })).toBe('unsure');
+  // a hard court with a beige surround reads as sand (tenis-yh-06a: tennis 0.55, volleyball 0.06): unsure
+  expect(autoSport({ tennis: 0.55, volleyball: 0.06, _floorSand: 0.26, _floorTex: 6.3 })).toBe('unsure');
+  // beach tennis with some "tennis" (the most in the test: 0.46) and volleyball: still beach tennis
+  expect(autoSport({ tennis: 0.46, volleyball: 0.9, _floorSand: 0.6, _floorTex: 9 })).toBe('beachTennis');
+  expect(autoSport({ tennis: 0.6, volleyball: 0.3, _floorSand: 0.6, _floorTex: 9 })).toBe('beachTennis');
+});
+
+test('rule 3: the player is asked for the sport only once it was looked at and is still unknown', () => {
+  const s = (extra: Partial<Session>): Session => ({ id: 's', sport: 'quadra', startedAt: 0, ...extra });
+  expect(sportUnknown(undefined)).toBe(false);
+  // not looked at yet: no question while it works
+  expect(sportUnknown(s({}))).toBe(false);
+  expect(sportUnknown(s({ ballSport: { v: 1, verdict: 'allow', auto: 'unsure', rule: 2 } }))).toBe(false);
+  expect(sportUnknown(s({ ballSport: { v: 1, verdict: 'allow', auto: 'unsure', rule: 3, tried: ['a'] } }))).toBe(true);
+  expect(sportUnknown(s({ ballSport: { v: 1, verdict: 'allow', auto: 'tenis', rule: 3 } }))).toBe(false);
+  expect(sportUnknown(s({ ballSport: { v: 1, verdict: 'allow', auto: 'unsure', rule: 3, sport: 'futebol' } }))).toBe(false);
+  expect(sportUnknown(s({ sport: 'beachTennis' }))).toBe(false);
 });

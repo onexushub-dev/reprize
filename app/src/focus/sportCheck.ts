@@ -60,7 +60,7 @@ export function recordingSportOf(
   const mode = MODE_SPORTS[session.sport];
   if (mode !== undefined) return { sport: mode, how: 'chosen' };
   if (b && b.unlocked) return { sport: 'basquete', how: 'chosen' };
-  if (b && b.rule === 2 && b.auto !== undefined && b.auto !== 'unsure' && b.auto !== 'other') {
+  if (b && (b.rule === 2 || b.rule === SPORT_RULE) && b.auto !== undefined && b.auto !== 'unsure' && b.auto !== 'other') {
     return { sport: b.auto, how: 'detected' };
   }
   return undefined;
@@ -97,17 +97,48 @@ export function sandFloor(labels: Record<string, number> | undefined): boolean |
 }
 
 /**
- * The sport a recording is worked out as, with no question (spec 2026-11-11 §4.2, phase 1): no proof, no sport. A sand
- * court is beach tennis; another sport for sure (test 43) is unsure (the sheet shows every sport); Apple's "basketball"
- * label at BASKETBALL_SURE or more is basketball; anything else is unsure. Never basketball by default (a living room
- * with a person walking came out basketball, 2026-11-11). undefined = a build without the floor measure.
+ * 2026-12-03 (Victor: never a sport without enough certainty): Apple's "tennis" label at TENNIS_SURE or more, with
+ * "basketball" under TENNIS_BASKETBALL_MAX and "tennis" over TENNIS_MARGIN times every other ball game's label, names
+ * tennis. In the 473-clip test (lab replica on the Mac): 113 of 153 tennis clips (39 of 58 of Victor's own court), no
+ * clip of another sport or without a game; the closest misses were volleyball (its label 2x "tennis" or more) and a
+ * basketball clip with "tennis" 0.50 and "basketball" 0.12. Padel and pickleball were not in the test.
+ */
+export const TENNIS_SURE = 0.1;
+export const TENNIS_BASKETBALL_MAX = 0.05;
+export const TENNIS_MARGIN = 2;
+/** Labels "tennis" has to beat to name tennis ("badminton" comes with tennis on most tennis courts, so it is not one). */
+const TENNIS_RIVALS = ['volleyball', 'soccer', 'football', 'ping_pong'];
+/**
+ * A sand-coloured, grainy floor with Apple sure of tennis and not of volleyball is a hard court with a beige surround
+ * (3 tennis clips in the 2026-12-03 test; the most "tennis" on a beach tennis clip was 0.46): unsure, not beach tennis.
+ */
+export const SAND_TENNIS_CONFLICT = 0.5;
+export const SAND_VOLLEYBALL_MAX = 0.1;
+
+/** The rule `autoSport` follows; recordings looked at with an older one are looked at again. */
+export const SPORT_RULE = 3;
+/** A recording still unsure is looked at again on the next clips opened, up to this many clips in all. */
+export const SPORT_TRIES = 3;
+
+/**
+ * The sport a recording is worked out as, with no question (spec 2026-11-11 §4.2; rule 3, 2026-12-03): no proof, no
+ * sport. A sand court is beach tennis, unless Apple is sure of tennis there (unsure); Apple sure of tennis (TENNIS_SURE)
+ * is tennis; another sport for sure (test 43) is unsure (the sheet shows every sport); Apple's "basketball" label at
+ * BASKETBALL_SURE or more is basketball; anything else is unsure. Never basketball by default (a living room with a
+ * person walking came out basketball, 2026-11-11). undefined = a build without the floor measure.
  */
 export function autoSport(labels: Record<string, number>): RecordingSportId | 'unsure' | undefined {
   const sand = sandFloor(labels);
   if (sand === undefined) return undefined;
-  if (sand) return 'beachTennis';
+  const tennis = labels.tennis || 0;
+  if (sand) {
+    return tennis >= SAND_TENNIS_CONFLICT && (labels.volleyball || 0) < SAND_VOLLEYBALL_MAX ? 'unsure' : 'beachTennis';
+  }
+  const basketball = labels.basketball || 0;
+  const rival = Math.max(0, ...TENNIS_RIVALS.map((l) => labels[l] || 0));
+  if (tennis >= TENNIS_SURE && basketball < TENNIS_BASKETBALL_MAX && tennis > TENNIS_MARGIN * rival) return 'tenis';
   if (sportVerdict(labels) === 'other') return 'unsure';
-  return (labels.basketball || 0) >= BASKETBALL_SURE ? 'basquete' : 'unsure';
+  return basketball >= BASKETBALL_SURE ? 'basquete' : 'unsure';
 }
 
 /** Spec 2026-11-11 decision 3: a recording takes the sport of one started at most this long before it. */
@@ -138,14 +169,28 @@ export function inheritedSport(
   return prev.sport;
 }
 
-/** Whether the recording's sport still has to be worked out (never looked at, or looked at with an older rule). */
-export function sportNeedsCheck(session: Session | undefined): boolean {
+/**
+ * Whether the recording's sport still has to be worked out on this clip: never looked at, looked at with an older rule,
+ * or still unsure after fewer than SPORT_TRIES other clips (rule 3, 2026-12-03). A sport chosen or inherited is never
+ * looked at again. `clipId` undefined = any clip.
+ */
+export function sportNeedsCheck(session: Session | undefined, clipId?: string): boolean {
   if (!session) return false;
   if (MODE_SPORTS[session.sport] !== undefined) return false;
   const b = session.ballSport;
   if (!b) return true;
   if (b.sport || b.unlocked) return false;
-  return b.rule !== 2;
+  if (b.rule !== SPORT_RULE) return true;
+  if (b.auto !== 'unsure') return false;
+  const tried = b.tried || [];
+  return tried.length < SPORT_TRIES && (clipId === undefined || !tried.includes(clipId));
+}
+
+/** Whether to ask the player for the sport: worked out and still unknown, nothing chosen (rule 3, 2026-12-03). */
+export function sportUnknown(session: Session | undefined): boolean {
+  if (!session || recordingSportOf(session) !== undefined) return false;
+  const b = session.ballSport;
+  return b !== undefined && b.rule === SPORT_RULE;
 }
 
 /** The labels the field test reads on the Diagnóstico screen: the sports' ones and the strongest others. */
