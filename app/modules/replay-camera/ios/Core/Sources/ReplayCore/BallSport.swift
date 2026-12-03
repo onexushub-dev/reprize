@@ -16,6 +16,9 @@ public struct BallSport: Equatable {
   /// frames without the ball); 0 = every trusted point (test 46b).
   public var minRun: Int
   public var runGap: Int
+  /// 2026-12-03 (Victor, IMG_3187): a jump of `runJump` of the height or more across a gap starts a new piece of a
+  /// run; a piece shorter than `minRun` between two jumps is a detour (another court's ball) and is dropped. 0 = off.
+  public var runJump: Double
   public var zoom: BallZoomParams
   /// Leave out the candidates inside a video screen at the venue (test 47b).
   public var screens: Bool
@@ -32,9 +35,9 @@ public struct BallSport: Equatable {
   public init(id: String, modelId: String, rules: String, path: BallPathParams, minRun: Int, runGap: Int,
               zoom: BallZoomParams, screens: Bool, verdict: BallVerdictParams?,
               camera: BallCameraParams = BallCameraParams(), follow: BallFollowParams? = nil,
-              tennis: BallTennisParams? = nil) {
+              tennis: BallTennisParams? = nil, runJump: Double = 0) {
     self.id = id; self.modelId = modelId; self.rules = rules; self.path = path; self.minRun = minRun
-    self.runGap = runGap; self.zoom = zoom; self.screens = screens; self.verdict = verdict
+    self.runGap = runGap; self.runJump = runJump; self.zoom = zoom; self.screens = screens; self.verdict = verdict
     self.camera = camera; self.follow = follow; self.tennis = tennis
   }
 
@@ -51,8 +54,9 @@ public struct BallSport: Equatable {
   /// hitter, the near pair kept whole where the ball allows, a ball gone out at the top taken back only at the top (our ball looked for meanwhile), and the target going
   /// on the ball's way where it is lost in flight.
   public static let beachTennis = BallSport(
-    id: "beachTennis", modelId: "ball_tiny_btpl", rules: "ball-bt-t60", path: .beachTennis, minRun: 10, runGap: 4,
-    zoom: .beachTennis, screens: true, verdict: .beachTennis, camera: .beachTennis, follow: .beachTennis)
+    id: "beachTennis", modelId: "ball_tiny_btpl", rules: "ball-bt-t62", path: .beachTennis, minRun: 10, runGap: 4,
+    zoom: .beachTennis, screens: true, verdict: .beachTennis, camera: .beachTennis, follow: .beachTennis,
+    runJump: 0.35)
 
   /// Tennis (Modo Foco lab, 2026-11-30, Victor's review of the renders): its own detector (v6: public sets and
   /// broadcast/club views, every ball marked), the still filter at 0.6% / 0.2 and the motion model with the gaps filled,
@@ -215,6 +219,8 @@ public enum BallPlayers {
   /// `cam_bt.glide` (test 49f): where the target ends while the ball was in flight, it goes on the ball's way (x speed
   /// of its last two points, at most 2 frames apart) for up to `frames` frames, inside the main players' court (5–95%
   /// of their box centres' x ± `margin`; the whole width with fewer than 20 boxes).
+  /// 2026-12-03 (Victor's clip 11): not where the ball is lost coming into a main player's box (inside it and nearer
+  /// its centre than at the point before): it is about to be hit and its way is unknown (`cam_bt.into_box`).
   public static func glide(_ xs: [Double?], tr: [BallXY?], main: [[[Double]]], frames: Int,
                            margin: Double) -> [Double?] {
     if frames <= 0 { return xs }
@@ -228,6 +234,7 @@ public enum BallPlayers {
       var j = k - 1
       while j >= 0 && k - j <= 2 && tr[j] == nil { j -= 1 }
       guard j >= 0, k - j <= 2, let pj = tr[j], let pk = tr[k] else { continue }
+      if k < main.count && main[k].contains(where: { intoBox(pk, from: pj, box: $0) }) { continue }
       let vx = (pk.x - pj.x) / Double(k - j)
       var m = k + 1
       while m < n && xs[m] == nil && m - k <= frames {
@@ -236,6 +243,14 @@ public enum BallPlayers {
       }
     }
     return out
+  }
+
+  /// `cam_bt.into_box`: the ball at `p` (from `q`, the point before) inside `box` [x, y, w, h] and nearer its centre
+  /// than `q` was.
+  static func intoBox(_ p: BallXY, from q: BallXY, box b: [Double]) -> Bool {
+    guard b.count >= 4, b[0] <= p.x, p.x <= b[0] + b[2], b[1] <= p.y, p.y <= b[1] + b[3] else { return false }
+    let cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2
+    return (p.x - cx) * (p.x - cx) + (p.y - cy) * (p.y - cy) < (q.x - cx) * (q.x - cx) + (q.y - cy) * (q.y - cy)
   }
 
   /// `cam_bt.turns_of` (test 52): the frames where the ball's x direction turns (a hit or a bounce).
@@ -416,8 +431,10 @@ public enum BallPlayers {
 /// `story.keep_runs`: the trusted points with the runs shorter than `minRun` frames removed (a run ends where the next
 /// point is more than `gap` frames away). minRun 0 = unchanged.
 public enum BallRuns {
-  public static func keep(_ tr: [BallXY?], minRun: Int, gap: Int) -> [BallXY?] {
+  /// `jump` (> 0): the detours first (`dropDetours`); `aspect`: width / height.
+  public static func keep(_ tr: [BallXY?], minRun: Int, gap: Int, jump: Double = 0, aspect: Double = 1) -> [BallXY?] {
     if minRun <= 0 { return tr }
+    let tr = jump > 0 ? dropDetours(tr, minRun: minRun, gap: gap, jump: jump, aspect: aspect) : tr
     var out = tr
     let idx = tr.indices.filter { tr[$0] != nil }
     var start: Int? = nil
@@ -428,6 +445,26 @@ public enum BallRuns {
           for i in a...k { out[i] = nil }
         }
         start = nil
+      }
+    }
+    return out
+  }
+
+  /// `story.drop_detours` (2026-12-03, IMG_3187 12-14 s: the path left the rally for another court's ball and came
+  /// back): a jump across a gap of 2 to `gap` frames, `jump` of the height or more (x scaled by `aspect`), starts a new
+  /// piece; a piece shorter than `minRun` frames between two such jumps is dropped.
+  static func dropDetours(_ tr: [BallXY?], minRun: Int, gap: Int, jump: Double, aspect: Double) -> [BallXY?] {
+    let idx = tr.indices.filter { tr[$0] != nil }
+    var cuts: [Int] = []
+    for (i, j) in zip(idx, idx.dropFirst()) where j - i >= 2 && j - i <= gap {
+      let dx = (tr[j]!.x - tr[i]!.x) * aspect, dy = tr[j]!.y - tr[i]!.y
+      if (dx * dx + dy * dy).squareRoot() >= jump { cuts.append(j) }
+    }
+    var out = tr
+    for (a, b) in zip(cuts, cuts.dropFirst()) {
+      let last = (a..<b).last(where: { tr[$0] != nil })!
+      if last - a + 1 < minRun {
+        for k in a..<b { out[k] = nil }
       }
     }
     return out

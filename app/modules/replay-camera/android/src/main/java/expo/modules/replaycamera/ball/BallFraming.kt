@@ -175,7 +175,7 @@ object BallFraming {
     val path = BallPath.track(grid, w, h, step, sp, if (sport.screens) screens else emptyList(),
       if (sp.personRatio > 0 || sp.headTop > 0 || sp.flat > 0) people else emptyList(), stale)
     val trusted = BallTrust.trusted(path, w, h)
-    var followed = BallRuns.keep(trusted, sport.minRun, sport.runGap)
+    var followed = BallRuns.keep(trusted, sport.minRun, sport.runGap, sport.runJump, w / h)
     var main: List<List<List<Double>>> = emptyList()
     val rowsN = (0 until n).map { if (it < people.size) people[it] else emptyList() }
     val f = sport.follow
@@ -207,8 +207,10 @@ object BallFraming {
     }
     // 2026-12-01: after the play, a calm end (every sport)
     val playEnd = BallCamera.playEnd(followed, grid, w, h, step, sport.camera)
+    // 2026-12-03: dead time after the play (beach tennis)
+    val dead = BallCamera.deadSegments(followed, grid, w, h, step, sport.camera)
     val rects = if (n == 0) emptyList() else BallCamera.rects(followed, todayRows, w, h, zoom.zoom, sport.camera, aim,
-      playEnd = playEnd)
+      playEnd = playEnd, dead = dead)
     var verdict: BallVerdict? = null
     val v = sport.verdict
     if (v != null) {

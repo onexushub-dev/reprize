@@ -22,13 +22,16 @@ data class BallSport(
   val follow: BallFollowParams? = null,
   /** Tennis (2026-11-30): the far band, the main court and Jogadores' câmera de tênis; null = not tennis. */
   val tennis: BallTennisParams? = null,
+  /** 2026-12-03: a jump of `runJump` of the height or more starts a new piece of a run; a short piece between two jumps is dropped (`BallRuns.dropDetours`). 0 = off. */
+  val runJump: Double = 0.0,
 ) {
   companion object {
     val basketball = BallSport("basquete", "ball_tiny_gym", "ball-t50", BallPathParams.basketball, 0, 4, BallZoomParams(),
       false, null, BallCameraParams.basketball)
 
-    val beachTennis = BallSport("beachTennis", "ball_tiny_btpl", "ball-bt-t60", BallPathParams.beachTennis, 10, 4,
-      BallZoomParams.beachTennis, true, BallVerdictParams.beachTennis, BallCameraParams.beachTennis, BallFollowParams.beachTennis)
+    val beachTennis = BallSport("beachTennis", "ball_tiny_btpl", "ball-bt-t62", BallPathParams.beachTennis, 10, 4,
+      BallZoomParams.beachTennis, true, BallVerdictParams.beachTennis, BallCameraParams.beachTennis, BallFollowParams.beachTennis,
+      runJump = 0.35)
 
     /** Tennis (2026-11-30): see `BallSport.tenis` in Swift. */
     val tenis = BallSport("tenis", "ball_tiny_tenis6", "ball-tn-1", BallPathParams.tenis, 0, 4, BallZoomParams.beachTennis,

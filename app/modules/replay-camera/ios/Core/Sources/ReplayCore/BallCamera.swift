@@ -32,6 +32,20 @@ public struct BallCameraParams: Equatable {
   public var calmLast = 20
   public var calmJoltWindow = 5
   public var calmJolt = 0.20
+  /// 2026-12-03 (Victor, IMG_3187: a clip saved seconds after the point, the camera went to the next court): dead time.
+  /// `deadWait` rows after a row of play (the ball seen moving, as `playEnd`) with no play since, the camera glides to
+  /// `deadCentre` over `deadDrift` rows (smoothstep) and stays there until `deadLead` rows before the next row of play
+  /// (`calm_end.DEAD`). After the first stretch of play (rows of play `deadSplit` rows apart or less), a stretch
+  /// shorter than `deadMinPlay` rows that reaches the side edge of the picture (x within `deadEdge`) is not play (a ball
+  /// tossed to a player at the fence). Beach tennis only.
+  public var deadTime = false
+  public var deadWait = 20
+  public var deadDrift = 20
+  public var deadLead = 5
+  public var deadCentre = 0.5
+  public var deadSplit = 10
+  public var deadMinPlay = 25
+  public var deadEdge = 0.08
   public init() {}
 
   /// Basketball (test 50): the beach tennis speed — on a long pass the calmer camera C reached the receiver late; never
@@ -50,6 +64,7 @@ public struct BallCameraParams: Equatable {
     var p = BallCameraParams()
     p.smoothA = 0.3
     p.smoothB = 30
+    p.deadTime = true
     return p
   }
 }
@@ -62,7 +77,8 @@ public enum BallCamera {
   /// where it does not meet the dead zone, the target clipped to it (`tcam.run`, near_target).
   public static func rects(ball: [BallXY?], today: [[Double]], width W: Double, height H: Double, zoom: Double,
                            params P: BallCameraParams = BallCameraParams(), aim: [Double?]? = nil,
-                           center: [Double]? = nil, keep: [[Double]?]? = nil, playEnd: Int? = nil) -> [[Double]] {
+                           center: [Double]? = nil, keep: [[Double]?]? = nil, playEnd: Int? = nil,
+                           dead: [[Int]] = []) -> [[Double]] {
     let n = ball.count
     let wmax = min(1.0, (9.0 / 16.0) * H / W)
     let hmax = min(1.0, (16.0 / 9.0) * W / H)
@@ -86,6 +102,8 @@ public enum BallCamera {
           hi[k] = h2
         }
       }
+      // 2026-12-03: dead time, the camera glides to the centre (`deadSegments`)
+      applyDead(lo: &lo, hi: &hi, weight: &wt, segments: dead, params: P)
       cx = bandPath(lo: lo, hi: hi, weight: wt, anchor: cx0, anchorWeight: 0, a: P.smoothA, b: P.smoothB)
       if let L = playEnd, L >= 0, L < n - 1, jolt(cx, from: L, cropWidth: w, window: P.calmJoltWindow) >= P.calmJolt {
         // the end of the clip jolts: held, then a glide toward the centre (`calm_end.calm_path`)
@@ -97,6 +115,8 @@ public enum BallCamera {
           hi[k] = x
           wt[k] = 1
         }
+        // the dead time stays (its own glide is not a jolt to undo)
+        applyDead(lo: &lo, hi: &hi, weight: &wt, segments: dead, params: P)
         cx = bandPath(lo: lo, hi: hi, weight: wt, anchor: cx0, anchorWeight: 0, a: P.smoothA, b: P.smoothB)
       }
     } else {
@@ -140,6 +160,74 @@ public enum BallCamera {
     }
     guard let l = last, n - 1 - l >= P.calmTail else { return nil }
     return max(l, n - 1 - P.calmLast)
+  }
+
+  /// `calm_end.live_rows`: the rows where the ball is seen moving — one of the analysed picture's own candidates there
+  /// and `step` rows before, `calmMove` of the height apart or more (x scaled by the width / height).
+  static func liveRows(ball: [BallXY?], grid: [[BallCandidate]?], width W: Double, height H: Double, step: Int,
+                       params P: BallCameraParams) -> [Int] {
+    let n = ball.count
+    func real(_ k: Int) -> Bool {
+      guard k < grid.count, let p = ball[k], let f = grid[k], !f.isEmpty else { return false }
+      return f.contains { abs($0.cx - p.x) + abs($0.cy - p.y) < 1e-4 }
+    }
+    var out: [Int] = []
+    if step > 0 && n > step {
+      for k in step..<n where real(k) && real(k - step) {
+        let dx = (ball[k]!.x - ball[k - step]!.x) * W / H, dy = ball[k]!.y - ball[k - step]!.y
+        if (dx * dx + dy * dy).squareRoot() >= P.calmMove { out.append(k) }
+      }
+    }
+    return out
+  }
+
+  /// `calm_end.play_rows`: the rows of play without the short stretches at the picture's side edge after the first.
+  static func playRows(_ live: [Int], ball: [BallXY?], params P: BallCameraParams) -> [Int] {
+    var runs: [[Int]] = []
+    for k in live {
+      if let last = runs.last?.last, k - last <= P.deadSplit { runs[runs.count - 1].append(k) } else { runs.append([k]) }
+    }
+    var out: [Int] = []
+    for (i, r) in runs.enumerated() {
+      let side = r.contains { ball[$0]!.x <= P.deadEdge || ball[$0]!.x >= 1 - P.deadEdge }
+      if i == 0 || r.last! - r.first! >= P.deadMinPlay || !side { out += r }
+    }
+    return out
+  }
+
+  /// `calm_end.dead_segments`: [first, end) rows of dead time — from `deadWait` rows after a row of play to `deadLead`
+  /// rows before the next one (or the clip's end); none before the first row of play. Empty unless `deadTime`.
+  public static func deadSegments(ball: [BallXY?], grid: [[BallCandidate]?], width W: Double, height H: Double,
+                                  step: Int, params P: BallCameraParams) -> [[Int]] {
+    guard P.deadTime else { return [] }
+    let n = ball.count
+    let live = playRows(liveRows(ball: ball, grid: grid, width: W, height: H, step: step, params: P), ball: ball,
+                        params: P)
+    var out: [[Int]] = []
+    for (i, a) in live.enumerated() {
+      let s = a + P.deadWait
+      let e = i + 1 < live.count ? live[i + 1] - P.deadLead : n
+      if e - s >= 1 { out.append([s, e]) }
+    }
+    return out
+  }
+
+  /// `calm_end.apply_dead`: over each dead segment the band is a glide from where it was at its first row to
+  /// `deadCentre`, weight 1.
+  static func applyDead(lo: inout [Double], hi: inout [Double], weight wt: inout [Double], segments: [[Int]],
+                        params P: BallCameraParams) {
+    for seg in segments {
+      let s = seg[0], e = min(seg[1], lo.count)
+      guard s < e else { continue }
+      let x0 = (lo[s] + hi[s]) / 2
+      for k in s..<e {
+        let u = min(1.0, Double(k - s) / Double(P.deadDrift))
+        let x = x0 + (P.deadCentre - x0) * u * u * (3 - 2 * u)
+        lo[k] = x
+        hi[k] = x
+        wt[k] = 1
+      }
+    }
   }
 
   /// `calm_end.jolt`: the biggest move of the path over `window` rows from row L on, in crop widths.

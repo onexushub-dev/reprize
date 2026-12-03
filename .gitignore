@@ -22,3 +22,6 @@ _claude/
 .env
 .env.*
 !.env.example
+
+# Reprize Studio (Mac event tool): local only for now
+/studio/

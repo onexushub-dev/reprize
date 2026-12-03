@@ -2941,3 +2941,36 @@ the rule froze a rally the tracker had lost 4 s before the end). Two conditions 
 On 62 beach tennis clips (12 parity + 50 more, `lab/_peek_tenis/calm_more.py`) and the tennis set, 72 cameras have a
 play end; 16 get the calm end (e.g. bt-app-1110-e 72%, bt-own-a-04 58%, fim-tn-1 Bola 21%), the others keep their
 camera (ba3b574e 7%, bt-campo-1112-a 18%). Fixtures `ball-parity-bt.json` / `-tn.json` regenerated.
+
+### The next court's ball and the point that is over (2026-12-03, beach tennis)
+
+Victor's IMG_3187 (`bt-img3187`, 30 s, saved seconds after the point while the players greeted each other):
+- 13.1–13.8 s: the path left the rally for the next court's ball and came back in the same run (the court locks keep
+  only an x range, and with the camera at a corner the next court sits behind the main one, inside it). **Detour rule**
+  (`story.drop_detours`, `RUN_SPORT["beachTennis"]["jump"] = 0.35`; app `BallSport.runJump`, `BallRuns.dropDetours`):
+  a jump of 0.35 of the height or more (x scaled by width / height) across a gap of 2–4 frames starts a new piece; a
+  piece shorter than 1 s between two such jumps is dropped. 64 BT clips: 7 change, labelled ball in crop unchanged.
+- 16 s on: no ball in play, the camera followed the near player to the fence. **Dead time** (`calm_end.DEAD`,
+  `dead_segments`, `apply_dead`; app `BallCameraParams.deadTime` and `dead*`, `BallCamera.deadSegments`): 2 s after
+  the last row where the ball is seen moving (as `play_end`) the camera glides to the centre over 2 s (smoothstep) and
+  stays there until 0.5 s before the next one. After the first stretch of play, a stretch under 2.5 s that reaches the
+  side edge of the picture (8%) is not play (20–22 s: a ball tossed to a player at the fence). Duration alone cut a
+  real rally in bt-own-b-05 (8.8–10 s); with the edge only IMG_3187 changes.
+- The calm end re-applies the dead time after its own hold (`calm_path(dead=...)`): on ba3b574e the dead time's glide
+  read as a jolt and the calm end undid it.
+
+64 BT clips: labelled ball in crop 1183 → 1184 of 1219. Tried and dropped: keeping the camera, after the play, inside
+the x range the ball covered (29 clips change, ba3b574e's movement after a lost ball cut). Fixture
+`ball-parity-bt.json` regenerated with `bt-img3187` (people: the YOLOX stand-in) and each case's `dead`; rules
+`ball-bt-t61`. Basketball and tennis fixtures unchanged.
+
+### The ball lost coming into a player (2026-12-03, beach tennis, Victor's clip 11)
+
+The app's export of `bt-1203-a` ran to the left wall at 6 s and stayed; the lab did not. With the iPhone's own
+detections (`lab/tests/detect/bt-1203-a.iphone.json`, the dev build's `.balldet.json` on the lab grid) the lab gives
+the app's path exactly: Core ML saw the ball on the white player's racket at 6.0 s (0.35, 0.61; ONNX did not), the
+ball was lost there, `glide` (49f) carried the target on its way for 6 frames to x 0.05, and the calm end held it.
+Now `glide` does not go on where the ball is lost coming into a main player's box (`into_box`: inside it and nearer
+its centre than at the point before): it is about to be hit. 64 BT clips: 9 change a little (≤ 0.10), labelled ball
+in crop the same (1184 of 1219). `bt-1203-a` (iphone) added to the fixture; rules `ball-bt-t62`. Check:
+`lab/_peek_tenis/glide_eval.py`, video `bt-1203-a-golpe.mp4`.

@@ -67,7 +67,10 @@ object BallPlayers {
     return out
   }
 
-  /** `cam_bt.glide` (test 49f). */
+  /**
+   * `cam_bt.glide` (test 49f). 2026-12-03 (Victor's clip 11): not where the ball is lost coming into a main player's box
+   * (inside it and nearer its centre than at the point before): it is about to be hit and its way is unknown.
+   */
   fun glide(xs: List<Double?>, tr: List<BallXY?>, main: List<List<List<Double>>>, frames: Int, margin: Double): List<Double?> {
     if (frames <= 0) return xs
     val mx = main.flatMap { r -> r.map { it[0] + it[2] / 2 } }
@@ -83,6 +86,7 @@ object BallPlayers {
       if (!(j >= 0 && k - j <= 2)) continue
       val pj = tr[j] ?: continue
       val pk = tr[k] ?: continue
+      if (k < main.size && main[k].any { intoBox(pk, pj, it) }) continue
       val vx = (pk.x - pj.x) / (k - j).toDouble()
       var m = k + 1
       while (m < n && xs[m] == null && m - k <= frames) {
@@ -91,6 +95,14 @@ object BallPlayers {
       }
     }
     return out
+  }
+
+  /** `cam_bt.into_box`: the ball at `p` (from `q`, the point before) inside box [x, y, w, h], nearer its centre than `q`. */
+  internal fun intoBox(p: BallXY, q: BallXY, b: List<Double>): Boolean {
+    if (b.size < 4 || p.x < b[0] || p.x > b[0] + b[2] || p.y < b[1] || p.y > b[1] + b[3]) return false
+    val cx = b[0] + b[2] / 2
+    val cy = b[1] + b[3] / 2
+    return (p.x - cx) * (p.x - cx) + (p.y - cy) * (p.y - cy) < (q.x - cx) * (q.x - cx) + (q.y - cy) * (q.y - cy)
   }
 
   /** `cam_bt.turns_of` (test 52): the frames where the ball's x direction turns. */
