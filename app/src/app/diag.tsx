@@ -1,6 +1,6 @@
 // TEMP(diag-remote): field-test diagnostics; this whole file goes with its commit.
 import * as Clipboard from 'expo-clipboard';
-import { File } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import { Redirect, router } from 'expo-router';
 import { shareAsync } from 'expo-sharing';
 import { useEffect, useRef, useState } from 'react';
@@ -18,10 +18,12 @@ import {
   diagText,
   parseLine,
 } from '../diag/diagLog';
-import { labEvalAndroid } from '../../modules/replay-camera';
+import { cutClip, labEvalAndroid } from '../../modules/replay-camera';
+import { DEV_IMPORT_ENABLED, IMPORT_FOLDER, IMPORT_SPORTS, importableVideos, importVideo, sportLabel } from '../diag/devImport';
 import { energyBlocks, energyText } from '../diag/energyTest';
 import { ballDetPath, ballPath } from '../data/ballFile';
 import { focusPath, peoplePath } from '../data/focusFile';
+import type { BallSportId } from '../data/schema';
 import { repo } from '../data/mmkv';
 import { applyLabVariants, ballMaxWidth, ballMotionTiles, scanSequential } from '../focus/appBallQueue';
 import { focusEveryMs } from '../focus/appFocusQueue';
@@ -152,6 +154,7 @@ function LabSwitches() {
       ) : null}
       {SHARING_ENABLED ? <OpenLinkTest /> : null}
       {Platform.OS === 'android' ? <AndroidEval /> : null}
+      {DEV_IMPORT_ENABLED ? <DevImport /> : null}
     </View>
   );
 }
@@ -195,6 +198,95 @@ function OpenLinkTest() {
         </Pressable>
       </View>
       {scanning ? <QrScanner onCode={(text) => void open(text)} /> : null}
+      {note !== null ? <Text style={styles.linkSoft}>{note}</Text> : null}
+    </View>
+  );
+}
+
+/** A plain path (no file://, no %20) of a file-system entry. */
+const plainPath = (uri: string) => decodeURIComponent(uri.replace(/^file:\/\//, ''));
+
+/**
+ * TEMP(dev-import, 2026-12-03; local builds with REPRIZE_DIAGNOSTICS=1 only, see src/diag/devImport.ts): a video copied
+ * to the app's "importar" folder (Arquivos > No meu iPhone > Reprize, or Finder) becomes a recording of the sport
+ * chosen, opened in the editor to try Jogadores / Bola with that sport's model.
+ */
+function importFolder(): Directory {
+  const dir = new Directory(Paths.document, IMPORT_FOLDER);
+  if (!dir.exists) dir.create();
+  return dir;
+}
+
+function listImports(): string[] {
+  try {
+    return importableVideos(importFolder().list().map((e) => e.name));
+  } catch {
+    return [];
+  }
+}
+
+function DevImport() {
+  const [sport, setSport] = useState<BallSportId>('beachTennis');
+  const [files, setFiles] = useState<string[]>(listImports);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const refresh = () => setFiles(listImports());
+
+  const run = (name: string) => {
+    if (busy !== null) return;
+    setBusy(name);
+    setNote(null);
+    const src = plainPath(new File(importFolder(), name).uri);
+    importVideo(src, name, sport, {
+      repo,
+      copy: async (from, out) => {
+        const cut = cutClip(from, out, 0, 24 * 3600 * 1000, false);
+        if (cut === undefined) throw new Error('este build não copia vídeos');
+        return cut;
+      },
+      clipPath: (file) => {
+        const dir = new Directory(Paths.document, 'clips');
+        if (!dir.exists) dir.create();
+        return plainPath(new File(dir, file).uri);
+      },
+      now: Date.now,
+    })
+      .then((clip) => {
+        diag(`importar: ${name} como ${sportLabel(sport)} (${Math.round(clip.durationMs / 100) / 10} s)`);
+        router.push(`/clip/${clip.id}`);
+      })
+      .catch((e: unknown) => setNote(`Falhou: ${String(e)}`))
+      .finally(() => setBusy(null));
+  };
+
+  return (
+    <View style={styles.openLink}>
+      <Text style={styles.linkSoft}>Importar vídeo (só dev): pasta {IMPORT_FOLDER} do Reprize no app Arquivos ou no Finder</Text>
+      <View style={styles.labRow}>
+        <Text style={styles.labLabel}>Esporte</Text>
+        {IMPORT_SPORTS.map((s) => (
+          <Pressable
+            key={s}
+            accessibilityRole="button"
+            accessibilityState={{ selected: sport === s }}
+            onPress={() => setSport(s)}
+            hitSlop={{ top: 8, bottom: 8 }}
+            style={[styles.filter, sport === s ? styles.filterOn : null]}>
+            <Text style={[styles.filterText, sport === s ? styles.filterTextOn : null]}>{sportLabel(s)}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {files.length === 0 ? <Text style={styles.linkSoft}>Nenhum vídeo na pasta.</Text> : null}
+      {files.map((name) => (
+        <Pressable key={name} accessibilityRole="button" onPress={() => run(name)} hitSlop={8} style={styles.labReset}>
+          <Text style={styles.link} numberOfLines={1}>
+            {busy === name ? `Importando ${name}…` : `Importar ${name}`}
+          </Text>
+        </Pressable>
+      ))}
+      <Pressable accessibilityRole="button" onPress={refresh} hitSlop={8} style={styles.labReset}>
+        <Text style={styles.linkSoft}>Atualizar lista</Text>
+      </Pressable>
       {note !== null ? <Text style={styles.linkSoft}>{note}</Text> : null}
     </View>
   );

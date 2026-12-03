@@ -38,6 +38,11 @@
  * EAS production builds never carry it, whatever the env says: the App Store build has no debug screen. The
  * `testflight` profile sets it (team builds on TestFlight, never sent for review).
  *
+ * Video import (TEMP(dev-import), src/diag/devImport.ts, 2026-12-03): local builds with REPRIZE_DIAGNOSTICS=1 only.
+ * The app's Documents folder shows in the Files app and in Finder, and the Diagnóstico imports a video from its
+ * "importar" folder as a recording of a chosen sport (to try Bola on clips recorded elsewhere). EAS production AND
+ * testflight builds never carry it: no Files access in their Info.plist, and the import is off.
+ *
  * Field-test unlock (TEMP(field-test), src/payments/fieldTest.ts), for local test builds:
  *
  *   REPRIZE_FIELD_TEST_UNLOCK=1            every paid feature works on the free plan; off when unset
@@ -91,6 +96,11 @@ module.exports = ({ config }) => {
   const profile = process.env.EAS_BUILD_PROFILE;
   const production = profile === 'production';
   const storeSigned = production || profile === 'testflight';
+  // TEMP(dev-import): local diagnostics builds only (see above).
+  const devImport = !storeSigned && process.env.REPRIZE_DIAGNOSTICS === '1';
+  if (devImport) {
+    ios.infoPlist = Object.assign({}, ios.infoPlist, { UIFileSharingEnabled: true, LSSupportsOpeningDocumentsInPlace: true });
+  }
   // Readable stacks in PostHog: source maps are uploaded only by builds that have the upload key (docs/erros.md), so a
   // build without it is exactly as before.
   if (process.env.POSTHOG_CLI_API_KEY) plugins.push('posthog-react-native/expo');
@@ -106,6 +116,7 @@ module.exports = ({ config }) => {
     },
     diagnostics: !production && process.env.REPRIZE_DIAGNOSTICS === '1',
     fieldTestUnlockAll: !storeSigned && process.env.REPRIZE_FIELD_TEST_UNLOCK === '1',
+    devImport: devImport,
     supabase: {
       url: process.env.REPRIZE_SUPABASE_URL,
       key: process.env.REPRIZE_SUPABASE_KEY,
