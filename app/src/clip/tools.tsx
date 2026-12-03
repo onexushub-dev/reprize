@@ -45,6 +45,10 @@ export type ToolContext = {
   /** The recording's sport and how it came; undefined = not known (the sheet opens with nothing marked). */
   sport: RecordingSportId | undefined;
   sportHow: SportHow | undefined;
+  /** The recording's sport is unknown and this is the clip that asks for it (2026-12-03): the chip and a line say so. */
+  askSport: boolean;
+  /** The ask was shown on this clip: later clips of the recording do not show it. */
+  sportAsked(): void;
   /** Original, Jogadores or Bola: only on the player's tap (spec 2026-11-11 decision 4). */
   pickFraming(framing: Framing): void;
   /** ✕ on the card being tracked: stop, back to the framing before the tap (what was found is kept). */

@@ -11,7 +11,7 @@ import { DIAGNOSTICS_ENABLED, diag } from '../diag/diagLog';
 import { focusEveryMs } from './appFocusQueue';
 import { ballShownForProbe } from './ballProbe';
 import { createBallQueue } from './ballQueue';
-import { autoSport, ballSportIdOf, inheritedSport, labelSummary, sportNeedsCheck, sportVerdict } from './sportCheck';
+import { autoSport, ballSportIdOf, inheritedSport, labelSummary, SPORT_RULE, sportNeedsCheck, sportVerdict } from './sportCheck';
 
 export { BALL_PROBE_MAX_MS } from './ballProbe';
 
@@ -164,13 +164,17 @@ export function sportChecking(sessionId: string): boolean {
 }
 
 /**
- * Once per recording, on the first clip opened (spec 2026-11-11 §4): Apple's scene classifier and the floor on 3 frames
- * of the clip work out the recording's sport (no proof, no sport), or it takes the previous recording's sport (started
- * at most 3 h before, floors agreeing). Recordings made in a sport mode, or with a sport the player chose, need no look.
+ * On the first clip opened (spec 2026-11-11 §4): Apple's scene classifier and the floor on 3 frames of the clip work out
+ * the recording's sport (no proof, no sport), or it takes the previous recording's sport (started at most 3 h before,
+ * floors agreeing). Still unsure, it looks again on the next clips opened, up to SPORT_TRIES clips (rule 3,
+ * 2026-12-03). Recordings made in a sport mode, or with a sport the player chose, need no look.
  */
-export function checkSportOnce(sessionId: string, clip: { path: string; trim: { startMs: number; endMs: number } }): void {
+export function checkSportOnce(
+  sessionId: string,
+  clip: { id: string; path: string; trim: { startMs: number; endMs: number } },
+): void {
   const session = repo.getSession(sessionId);
-  if (!session || checking.has(sessionId) || !sportNeedsCheck(session)) return;
+  if (!session || checking.has(sessionId) || !sportNeedsCheck(session, clip.id)) return;
   checking.add(sessionId);
   camera
     .classifySport(clip.path, clip.trim.startMs, clip.trim.endMs)
@@ -187,11 +191,13 @@ export function checkSportOnce(sessionId: string, clip: { path: string; trim: { 
       if (!now || (now.ballSport && (now.ballSport.sport || now.ballSport.unlocked))) return;
       const others = repo.listSessions().map((s) => s.session);
       const inherited = inheritedSport(now, others, labels);
+      const before = now.ballSport && now.ballSport.rule === SPORT_RULE ? now.ballSport.tried || [] : [];
       repo.setBallSport(sessionId, {
         v: 1,
         verdict,
         labels,
-        rule: 2,
+        rule: SPORT_RULE,
+        tried: before.includes(clip.id) ? before : [...before, clip.id],
         ...(auto !== undefined ? { auto } : {}),
         ...(inherited !== undefined ? { sport: inherited, inherited: true } : {}),
       });
