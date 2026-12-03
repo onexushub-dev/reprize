@@ -123,6 +123,8 @@ export type BallSport = {
   rule?: 2 | 3;
   /** Rule 3: the clips already looked at while the sport stayed unsure (at most SPORT_TRIES). */
   tried?: string[];
+  /** The clip where the player was first asked for the sport (2026-12-03): the notice shows on that clip only. */
+  askedOn?: string;
 };
 
 /** The sports Seguir a Bola analyses, each with its own model and rules (the native `BallSport`). */

@@ -63,7 +63,7 @@ import { readFocusFile } from '../../data/focusFile';
 import { removeFile, repo } from '../../data/mmkv';
 import { ballAvailable, ballQueue, checkSportOnce, probeBallOnce } from '../../focus/appBallQueue';
 import { ballEstimate } from '../../focus/ballQueue';
-import { ballSportIdOf, hasBallModel, recordingSportOf } from '../../focus/sportCheck';
+import { ballSportIdOf, hasBallModel, recordingSportOf, sportAskShows } from '../../focus/sportCheck';
 import { focusEveryMs, focusProgress, focusQueue } from '../../focus/appFocusQueue';
 import { focusHold } from '../../focus/focusQueue';
 import { useFocusFraming } from '../../focus/useFocusFraming';
@@ -1424,6 +1424,12 @@ function ClipEditor({ id, leaving, onSwitch, onShown }: EditorProps) {
     ballReason: unsuitable,
     sport: recSport !== undefined ? recSport.sport : undefined,
     sportHow: recSport !== undefined ? recSport.how : undefined,
+    askSport: sportAskShows(session, id),
+    sportAsked: () => {
+      const now = clip ? repo.getSession(clip.sessionId) : undefined;
+      if (!now || !now.ballSport || now.ballSport.askedOn !== undefined) return;
+      repo.setBallSport(now.id, { ...now.ballSport, askedOn: id });
+    },
     pickFraming,
     stopFraming: () => {
       if (ballChosen) cancelBall();

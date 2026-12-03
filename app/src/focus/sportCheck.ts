@@ -193,6 +193,16 @@ export function sportUnknown(session: Session | undefined): boolean {
   return b !== undefined && b.rule === SPORT_RULE;
 }
 
+/**
+ * Whether this clip shows the notice asking for the sport (Victor, 2026-12-03): the sport is still unknown and this is
+ * the first clip where it was asked (or none was yet).
+ */
+export function sportAskShows(session: Session | undefined, clipId: string): boolean {
+  if (!sportUnknown(session)) return false;
+  const asked = session && session.ballSport ? session.ballSport.askedOn : undefined;
+  return asked === undefined || asked === clipId;
+}
+
 /** The labels the field test reads on the Diagnóstico screen: the sports' ones and the strongest others. */
 export function labelSummary(labels: Record<string, number>): string {
   const keys = ['basketball', ...OTHER_SPORT_LABELS, '_floorSand', '_floorTex'];

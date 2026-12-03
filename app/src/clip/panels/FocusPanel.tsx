@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -89,6 +89,13 @@ export function FocusPanel({ ctx }: { ctx: ToolContext }) {
   const warn = framing === 'none' && ctx.ball === 'unsuitable' ? t('clip.framingHintBallNotFound') : undefined;
 
   const sportName = ctx.sport !== undefined ? t(SPORT_LABEL[ctx.sport]) : t('clip.sportChoose');
+  // 2026-12-03 (Victor, design A): the sport not worked out for sure, the first clip opened asks for it — the chip in
+  // amber and one line under the cards. Shown once: later clips of the recording keep the plain chip.
+  const ask = ctx.askSport && ctx.sport === undefined;
+  const { sportAsked } = ctx;
+  useEffect(() => {
+    if (ask) sportAsked();
+  }, [ask, sportAsked]);
   const choose = (sport: RecordingSportId) => {
     setSheet(false);
     ctx.chooseSport(sport);
@@ -108,14 +115,15 @@ export function FocusPanel({ ctx }: { ctx: ToolContext }) {
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t('clip.sportChipA11y', { sport: sportName })}
+          accessibilityLabel={ask ? t('clip.sportAskA11y') : t('clip.sportChipA11y', { sport: sportName })}
           onPress={() => setSheet(true)}
           hitSlop={6}
-          style={styles.chip}>
-          <SportIcon sport={ctx.sport} size={18} color={colors.accent} />
+          testID="sport-chip"
+          style={[styles.chip, ask ? styles.chipAsk : null]}>
+          {ask ? <View style={styles.askDot} /> : <SportIcon sport={ctx.sport} size={18} color={colors.accent} />}
           <Text style={styles.chipText}>{sportName}</Text>
           {ctx.sportHow === 'detected' ? <Text style={styles.chipNote}>{t('clip.sportDetected')}</Text> : null}
-          <ChevronDownIcon />
+          <ChevronDownIcon color={ask ? colors.accent : undefined} />
         </Pressable>
       </View>
       <View accessibilityRole="radiogroup" style={styles.row}>
@@ -180,6 +188,14 @@ export function FocusPanel({ ctx }: { ctx: ToolContext }) {
         })}
       </View>
       {warn !== undefined ? <Text style={[styles.hint, styles.hintWarn]}>{warn}</Text> : null}
+      {ask && warn === undefined ? (
+        <Text style={styles.hint} testID="sport-ask">
+          {t('clip.sportAsk')}{' '}
+          <Text accessibilityRole="link" onPress={() => setSheet(true)} style={styles.askLink}>
+            {t('clip.sportAskAction')}
+          </Text>
+        </Text>
+      ) : null}
       <SportSheet
         visible={sheet}
         sport={ctx.sport}
@@ -228,6 +244,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     flexShrink: 1,
   },
+  chipAsk: { borderWidth: 1.5, borderColor: colors.accent, backgroundColor: 'rgba(255,176,0,0.12)', paddingLeft: 10 },
+  askDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent },
+  askLink: { fontFamily: fonts.bodyBold, color: colors.accent },
   chipText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.text },
   chipNote: { fontFamily: fonts.body, fontSize: 11, color: colors.muted },
   row: { flexDirection: 'row', gap: 8 },

@@ -18,6 +18,8 @@ function ctx(over: Partial<ToolContext> = {}): ToolContext {
     ballReason: undefined,
     sport: 'basquete',
     sportHow: 'detected',
+    askSport: false,
+    sportAsked: jest.fn(),
     pickFraming: jest.fn(),
     stopFraming: jest.fn(),
     chooseSport: jest.fn(),
@@ -182,6 +184,26 @@ test('not known: the sheet opens with nothing marked', async () => {
   for (const name of ['Basquete', 'Beach tennis', 'Tênis', 'Futevôlei', 'Futebol', 'Vôlei', 'Vôlei de praia', 'Handebol', 'Outro']) {
     expect(screen.getByRole('radio', { name }).props.accessibilityState).toMatchObject({ checked: false });
   }
+});
+
+test('sport not worked out (2026-12-03, design A): the first clip asks for it, the chip in amber and one line', async () => {
+  const Panel = panel('focus');
+  const c = ctx({ ball: 'hidden', sport: undefined, sportHow: undefined, askSport: true });
+  const view = await render(<Panel ctx={c} />);
+  expect(c.sportAsked).toHaveBeenCalled();
+  expect(screen.getByText(/Escolha o esporte desta gravação para liberar a Bola no Modo Foco/)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('link', { name: 'Escolher' }));
+  for (const name of ['Basquete', 'Beach tennis', 'Tênis']) {
+    expect(screen.getByRole('radio', { name }).props.accessibilityState).toMatchObject({ checked: false });
+  }
+  await fireEvent.press(screen.getByRole('radio', { name: 'Tênis' }));
+  expect(c.chooseSport).toHaveBeenCalledWith('tenis');
+  expect(screen.getByRole('button', { name: 'Esporte da gravação não identificado. Escolher esporte' })).toBeTruthy();
+  // a sport known, or another clip of the recording: no ask
+  await view.rerender(<Panel ctx={ctx({ askSport: true })} />);
+  expect(screen.queryByTestId('sport-ask')).toBeNull();
+  await view.rerender(<Panel ctx={ctx({ ball: 'hidden', sport: undefined, sportHow: undefined })} />);
+  expect(screen.queryByTestId('sport-ask')).toBeNull();
 });
 
 test('on a free recording Jogadores works; the Pro pill (no note) says it does not leave the app', async () => {

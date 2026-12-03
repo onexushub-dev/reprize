@@ -8,6 +8,7 @@ import {
   recordingSportOf,
   SPORT_TRIES,
   sportNeedsCheck,
+  sportAskShows,
   sportUnknown,
   sportVerdict,
 } from '../sportCheck';
@@ -149,4 +150,14 @@ test('rule 3: the player is asked for the sport only once it was looked at and i
   expect(sportUnknown(s({ ballSport: { v: 1, verdict: 'allow', auto: 'tenis', rule: 3 } }))).toBe(false);
   expect(sportUnknown(s({ ballSport: { v: 1, verdict: 'allow', auto: 'unsure', rule: 3, sport: 'futebol' } }))).toBe(false);
   expect(sportUnknown(s({ sport: 'beachTennis' }))).toBe(false);
+});
+
+test('2026-12-03: the ask shows on the first clip where it was shown, and only there', () => {
+  const s = (extra: Partial<Session>): Session => ({ id: 's', sport: 'quadra', startedAt: 0, ...extra });
+  const unknown = { v: 1 as const, verdict: 'allow' as const, auto: 'unsure' as const, rule: 3 as const, tried: ['a'] };
+  expect(sportAskShows(s({ ballSport: unknown }), 'a')).toBe(true);
+  expect(sportAskShows(s({ ballSport: { ...unknown, askedOn: 'a' } }), 'a')).toBe(true);
+  expect(sportAskShows(s({ ballSport: { ...unknown, askedOn: 'a' } }), 'b')).toBe(false);
+  expect(sportAskShows(s({ ballSport: { ...unknown, sport: 'tenis', askedOn: 'a' } }), 'a')).toBe(false);
+  expect(sportAskShows(s({}), 'a')).toBe(false);
 });
