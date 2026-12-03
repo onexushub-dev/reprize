@@ -22,6 +22,8 @@ const ALLOWLIST = new Set([
   'diag/energyTest.ts',
   // Gesture test report (spike screen, for the team only).
   'diag/gestureTest.ts',
+  // Import a video with a chosen sport: local dev builds only (Diagnóstico), never in a store build.
+  'diag/devImport.ts',
   // TEMP(sharing phase 0): field-test screens, diagnostics builds only.
   'app/spike-capture.tsx',
   'app/spike-upload.tsx',
