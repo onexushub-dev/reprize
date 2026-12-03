@@ -832,7 +832,7 @@ export const ptBR: Messages = {
     framingWaiting: 'Aguardando',
     framingWaitingA11y: '%{name}, aguardando o celular esfriar',
     framingHintBallNotFound: 'Não encontramos uma bola em jogo neste trecho. O clipe continua como estava.',
-    sportAsk: 'Escolha o esporte desta gravação para liberar a Bola no Modo Foco.',
+    sportAsk: 'Escolha o esporte desta gravação para liberar o rastreamento da Bola no Modo Foco.',
     sportAskAction: 'Escolher',
     sportAskA11y: 'Esporte da gravação não identificado. Escolher esporte',
     sportChoose: 'Escolher esporte',

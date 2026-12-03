@@ -834,7 +834,7 @@ export const en = {
     framingWaiting: 'Waiting',
     framingWaitingA11y: '%{name}, waiting for the phone to cool down',
     framingHintBallNotFound: "We couldn't find a ball in play in this cut. The clip stays as it was.",
-    sportAsk: "Choose this recording's sport to unlock Ball in Focus Mode.",
+    sportAsk: "Choose this recording's sport to unlock Ball tracking in Focus Mode.",
     sportAskAction: 'Choose',
     sportAskA11y: "Recording's sport not detected. Choose sport",
     sportChoose: 'Choose sport',

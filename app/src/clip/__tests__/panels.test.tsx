@@ -191,7 +191,7 @@ test('sport not worked out (2026-12-03, design A): the first clip asks for it, t
   const c = ctx({ ball: 'hidden', sport: undefined, sportHow: undefined, askSport: true });
   const view = await render(<Panel ctx={c} />);
   expect(c.sportAsked).toHaveBeenCalled();
-  expect(screen.getByText(/Escolha o esporte desta gravação para liberar a Bola no Modo Foco/)).toBeTruthy();
+  expect(screen.getByText(/Escolha o esporte desta gravação para liberar o rastreamento da Bola no Modo Foco/)).toBeTruthy();
   await fireEvent.press(screen.getByRole('link', { name: 'Escolher' }));
   for (const name of ['Basquete', 'Beach tennis', 'Tênis']) {
     expect(screen.getByRole('radio', { name }).props.accessibilityState).toMatchObject({ checked: false });
