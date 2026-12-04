@@ -101,6 +101,10 @@ function setup(
         const s = byId(id)!;
         s.received = { ...s.received!, ended };
       },
+      setReceivedTotal: (id, total) => {
+        const s = byId(id)!;
+        s.received = { ...s.received!, total };
+      },
       deleteSession: (id) => {
         sessions = sessions.filter((s) => s.id !== id);
         return [];
@@ -564,4 +568,51 @@ test('a group answer where a recording was expected lists nothing', async () => 
   await queue.run('s1');
   expect(clips).toHaveLength(0);
   expect(queue.progress('s1').state).toBe('error');
+});
+
+describe('the link changed after the clips were listed (Reprize Studio, 2026-12-04)', () => {
+  const edited = (c: OpenedClip, edit: Record<string, unknown>): OpenedClip => ({ ...c, edit: { ...c.edit, ...edit } });
+
+  test('a clip taken out of the link leaves the recording, and the count follows', async () => {
+    const { queue, clips, session, setOpened } = setup({ opened: active([clip(1), clip(2), clip(3)]) });
+    await queue.run('s1');
+    expect(clips.map((c) => c.sharePosition).sort()).toEqual([2, 3]);
+    setOpened({ ...active([clip(1), clip(2)]), total: 2 } as OpenResult);
+    const close = queue.opened('s1');
+    await new Promise((resolve) => setImmediate(resolve));
+    close();
+    expect(clips.map((c) => c.sharePosition)).toEqual([2]);
+    expect(session.received!.total).toBe(2);
+  });
+
+  test('a clip whose edit changed is listed again with the new cut and name', async () => {
+    const { queue, clips, setOpened, removeFile } = setup({ opened: active([clip(1), clip(2), clip(3)]) });
+    await queue.run('s1');
+    expect(clips.find((c) => c.sharePosition === 2)!.trim).toEqual({ startMs: 0, endMs: 30000 });
+    setOpened(active([clip(1), edited(clip(2), { trim: { startMs: 1000, endMs: 5000 }, name: 'Cesta' }), clip(3)]));
+    const close = queue.opened('s1');
+    await new Promise((resolve) => setImmediate(resolve));
+    close();
+    const two = clips.find((c) => c.sharePosition === 2)!;
+    expect(two).toMatchObject({ trim: { startMs: 1000, endMs: 5000 }, name: 'Cesta', remote: { url: 'u/2.mp4' } });
+    expect(clips.filter((c) => c.sharePosition === 2)).toHaveLength(1);
+    // Its still stays (the same video).
+    expect(removeFile).not.toHaveBeenCalledWith('/r/2.jpg');
+    // The clip that did not change is not touched.
+    expect(clips.find((c) => c.sharePosition === 3)!.id).toBe('k3');
+  });
+
+  test('a clip saved on the phone is the person\'s: neither taken out nor redone', async () => {
+    const { queue, clips, end, setOpened } = setup({ opened: active([clip(1), clip(2), clip(3)]) });
+    await queue.run('s1');
+    const saving = queue.save('k2');
+    queue.handleDone(end(2, 'video'));
+    await saving;
+    setOpened({ ...active([clip(1), clip(3)]), total: 2 } as OpenResult);
+    const close = queue.opened('s1');
+    await new Promise((resolve) => setImmediate(resolve));
+    close();
+    expect(clips.find((c) => c.sharePosition === 2)).toMatchObject({ id: 'k2' });
+    expect(clips.find((c) => c.sharePosition === 2)!.remote).toBeUndefined();
+  });
 });

@@ -221,6 +221,14 @@ export function createRepo(kv: KV, files: FileProbe, newId: () => string) {
     },
 
 
+    /** The link of this received recording now has this many clips (some taken out after it was shared). */
+    setReceivedTotal(id: string, total: number): void {
+      const session = getSession(id);
+      if (!session || !session.received || session.received.total === total) return;
+      write(key.session(id), { ...session, received: { ...session.received, total } });
+      changed();
+    },
+
     /** The server said the link of this received recording is over. */
     setReceivedEnded(id: string, ended: ReceivedEnd): void {
       const session = getSession(id);

@@ -480,7 +480,10 @@ async function sharesEdit(a: Record<string, unknown>) {
   }
 
   const clips = Array.isArray(a.clips) ? (a.clips as Record<string, unknown>[]) : [];
-  if (clips.length === 0 || clips.length > 20) throw new Bad('bad_clips');
+  // Clips deleted in the Studio: hidden from whoever opens the link (the video stays in R2 until the link expires).
+  const removed = Array.isArray(a.removed) ? (a.removed as unknown[]).map(Number) : [];
+  if (removed.length > 600 || removed.some((p) => !Number.isInteger(p) || p < 1 || p > 600)) throw new Bad('bad_removed');
+  if (clips.length > 20 || (clips.length === 0 && removed.length === 0)) throw new Bad('bad_clips');
   const rows = check(
     await db.from('share_clips').select('position, duration_ms, edit, has_focus, has_ball, upload_state').eq('share_id', shareId)
       .in('position', clips.map((c) => Number(c.position))),
@@ -527,6 +530,7 @@ async function sharesEdit(a: Record<string, unknown>) {
       meta.ball = { ...msRange(b, duration, 'ball'), ...(sport ? { sport } : {}), ...(rules ? { rules } : {}) };
       hasBall = true;
     }
+    delete meta.studioRemoved;
     meta.studioAt = new Date().toISOString();
     check(
       await db.from('share_clips').update({ edit: meta, has_focus: hasFocus, has_ball: hasBall })
@@ -534,7 +538,32 @@ async function sharesEdit(a: Record<string, unknown>) {
     );
     updated++;
   }
-  return { updated, skipped };
+
+  let hidden = 0;
+  if (removed.length > 0) {
+    const gone = check(
+      await db.from('share_clips').select('position, edit').eq('share_id', shareId).in('position', removed),
+    ) as { position: number; edit: Record<string, unknown> | null }[];
+    for (const row of gone) {
+      if (row.edit?.studioRemoved === true) continue;
+      const meta = { ...(row.edit ?? {}), studioRemoved: true, studioAt: new Date().toISOString() };
+      check(await db.from('share_clips').update({ edit: meta }).eq('share_id', shareId).eq('position', row.position));
+      hidden++;
+    }
+  }
+  if (hidden > 0 || clips.length > 0) await recount(shareId, link.kind === 'group' ? (link.id as string) : null);
+  return { updated, skipped, removed: hidden };
+}
+
+/** A link's clip count without the clips taken out in the Studio (the app waits for that many; the page shows it). */
+async function recount(shareId: string, groupId: string | null) {
+  const all = check(await db.from('share_clips').select('edit').eq('share_id', shareId)) as { edit: Record<string, unknown> | null }[];
+  const count = all.filter((c) => c.edit?.studioRemoved !== true).length;
+  check(await db.from('shares').update({ clip_count: count }).eq('id', shareId));
+  if (groupId === null) return;
+  const children = check(await db.from('shares').select('clip_count').eq('group_id', groupId)) as { clip_count: number }[];
+  const sum = children.reduce((n, c) => n + Number(c.clip_count), 0);
+  check(await db.from('shares').update({ clip_count: sum }).eq('id', groupId));
 }
 
 // -----------------------------------------------------------------------------------------------------------------------
