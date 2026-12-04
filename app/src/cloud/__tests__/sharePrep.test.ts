@@ -4,7 +4,7 @@ import type { UploadPlan } from '../uploadPlan';
 
 const item = (id: string, path = '') => ({ id, path, url: `u/${id}`, contentType: 'x' });
 
-function setup(options: { jobs?: Record<string, PrepJob[]>; plans?: Record<string, UploadPlan>; files?: Record<string, string>; cut?: 'ok' | 'fail' | 'none' } = {}) {
+function setup(options: { jobs?: Record<string, PrepJob[]>; plans?: Record<string, UploadPlan>; files?: Record<string, string>; cut?: 'ok' | 'fail' | 'none'; uploaderCuts?: boolean } = {}) {
   let jobs: Record<string, PrepJob[]> = options.jobs || {};
   const plans: Record<string, UploadPlan> = options.plans || {};
   const files: Record<string, string> = options.files || {};
@@ -31,6 +31,7 @@ function setup(options: { jobs?: Record<string, PrepJob[]>; plans?: Record<strin
         plans[id] = plan;
       },
     },
+    uploaderCuts: () => options.uploaderCuts === true,
     cut,
     exists: (path) => path in files,
     readText: (path) => files[path],
@@ -166,4 +167,21 @@ test('a few cuts at a time, in the plan\'s order, all of it inside the extra tim
   expect(started).toEqual(['/made/1', '/made/2', '/made/3', '/made/4', '/made/5', '/made/6', '/made/7']);
   expect(plans.r1.items.every((i) => i.path !== '')).toBe(true);
   expect(background).toHaveBeenCalledTimes(1);
+});
+
+test('where the uploader cuts (Android), each clip goes to it at once with its cut, so it is made with the app closed', async () => {
+  const { prep, plans, cut, sync, jobs } = setup({
+    uploaderCuts: true,
+    plans: { r1: { expiresAt: 1, items: [item('shares/r1/clips/1/video.mp4'), item('shares/r1/clips/2/video.mp4')] } },
+    jobs: { r1: [video('r1', 1), video('r1', 2)] },
+    files: { '/clips/1.mp4': '', '/clips/2.mp4': '' },
+  });
+  await prep.run();
+  expect(cut).not.toHaveBeenCalled();
+  expect(plans.r1!.items.map((i) => [i.path, i.cut])).toEqual([
+    ['/made/r1/1-video.mp4', { source: '/clips/1.mp4', startMs: 10_000, endMs: 25_000, muted: false }],
+    ['/made/r1/2-video.mp4', { source: '/clips/2.mp4', startMs: 10_000, endMs: 25_000, muted: true }],
+  ]);
+  expect(jobs().r1).toEqual([]);
+  expect(sync).toHaveBeenCalled();
 });

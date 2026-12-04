@@ -386,6 +386,15 @@ export function cutClip(
   return ReplayCameraModule.cutClip(inPath, outPath, startMs, endMs, muted);
 }
 
+/** True where the background uploader makes the clips' cuts itself (Android): they need no app running. */
+export function uploaderCuts(): boolean {
+  try {
+    return ReplayCameraModule.uploaderCuts?.() === true;
+  } catch {
+    return false;
+  }
+}
+
 export function concatVideos(paths: string[], outPath: string): Promise<ExportedClip> {
   return ReplayCameraModule.concatVideos(paths, outPath);
 }

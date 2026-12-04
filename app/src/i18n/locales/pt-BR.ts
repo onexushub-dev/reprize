@@ -470,7 +470,7 @@ export const ptBR: Messages = {
     stepLink: 'Compartilhar',
     stepA11y: 'Passo %{step} de 3',
     noticeOnce: 'Este aviso aparece só na primeira vez.',
-    keepGoing: 'Pode fechar o app: o envio continua.',
+    keepGoing: 'Pode minimizar o app ou bloquear a tela, o envio continua. Só não feche o app por completo até o envio finalizar.',
     hoursLeftShort: { one: 'Expira em 1 h', other: 'Expira em %{count} h' },
     copyA11y: 'Copiar o endereço do compartilhamento',
     allSentNote: 'Quem abrir agora recebe tudo.',

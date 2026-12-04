@@ -1,7 +1,7 @@
 import { Directory, File } from 'expo-file-system';
 import { AppState } from 'react-native';
 
-import { cutClip, withBackgroundTime } from '../../modules/replay-camera';
+import { cutClip, uploaderCuts, withBackgroundTime } from '../../modules/replay-camera';
 import { diag } from '../diag/diagLog';
 import { uploadQueue } from './appUploadQueue';
 import { createSharePrep } from './sharePrep';
@@ -16,6 +16,7 @@ export const sharePrep = createSharePrep({
   shares: plannedShares,
   jobs: { get: prepJobsOf, set: setPrepJobs },
   plan: { get: uploadPlan, save: saveUploadPlan },
+  uploaderCuts,
   cut: (source, out, startMs, endMs, muted) => cutClip(source, out, startMs, endMs, muted),
   exists: (path) => {
     try {

@@ -40,7 +40,12 @@ class TransferEngine(
     val contentType: String = "video/mp4",
     val cellular: Boolean = true,
     val priority: Double = -1.0,
+    /** The file is a clip's cut still to be made from `cut.source` (sharing, 2026-11-22): the uploader makes it first. */
+    val cut: Cut? = null,
   )
+
+  /** A shared clip's cut, made by the uploader itself so it happens with the app closed too (2026-12-04). */
+  data class Cut(val source: String, val startMs: Double, val endMs: Double, val muted: Boolean)
 
   interface Store {
     fun load(): MutableMap<String, JSONObject>
@@ -66,6 +71,10 @@ class TransferEngine(
     suspend fun download(url: String, tempPath: String, onProgress: (Long, Long) -> Unit): Int
     fun size(path: String): Long
     fun move(from: String, to: String)
+    fun exists(path: String): Boolean = size(path) > 0
+    /** Makes a clip's cut at `out` (passthrough, see ClipCut). Throws when it cannot. */
+    fun cut(source: String, out: String, startMs: Double, endMs: Double, muted: Boolean): Unit =
+      throw UnsupportedOperationException("cut")
   }
 
   interface Keeper {
@@ -108,7 +117,14 @@ class TransferEngine(
         e.put("path", item.path).put("url", item.url)
         if (kind == Kind.UPLOAD) {
           e.put("contentType", item.contentType).put("cellular", item.cellular).put("priority", item.priority)
-          e.put("bytes", transport.size(item.path).toDouble())
+          val cut = item.cut
+          if (cut == null) {
+            e.remove("cut")
+          } else {
+            e.put("cut", JSONObject().put("source", TransferRules.localPath(cut.source)).put("startMs", cut.startMs)
+              .put("endMs", cut.endMs).put("muted", cut.muted))
+          }
+          e.put("bytes", if (transport.exists(item.path)) transport.size(item.path).toDouble() else 0.0)
         } else {
           e.put("bytes", 0.0).put("moved", false)
         }
@@ -225,6 +241,7 @@ class TransferEngine(
     var error: String? = null
     var cancelled = false
     try {
+      if (kind == Kind.UPLOAD) makeCut(id, path, entry)
       status = when (kind) {
         Kind.UPLOAD -> transport.upload(path, url, entry.optString("contentType", "video/mp4")) { sent, total -> progress(id, token, sent, total) }
         Kind.DOWNLOAD -> transport.download(url, "$path.part") { received, total -> progress(id, token, received, total) }
@@ -244,6 +261,21 @@ class TransferEngine(
       error = e.message ?: e.javaClass.simpleName
     }
     complete(id, token, status, error, cancelled)
+  }
+
+  /**
+   * A clip whose cut is not made yet: made here, into a side file first (a cut stopped halfway, the process killed,
+   * must not be sent as the clip). Throws when the source is gone or the cut fails: the file counts as a failed attempt.
+   */
+  private fun makeCut(id: String, path: String, entry: JSONObject) {
+    val cut = entry.optJSONObject("cut") ?: return
+    if (transport.exists(path)) return
+    val source = cut.optString("source")
+    if (!transport.exists(source)) throw IllegalStateException("cut source missing")
+    val part = "$path.part"
+    transport.cut(source, part, cut.optDouble("startMs"), cut.optDouble("endMs"), cut.optBoolean("muted"))
+    transport.move(part, path)
+    update(id) { it.put("bytes", transport.size(path).toDouble()) }
   }
 
   private fun progress(id: String, token: String, done: Long, total: Long) {

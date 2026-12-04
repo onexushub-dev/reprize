@@ -8,6 +8,11 @@ export type SharePrepDeps = {
   shares(): string[];
   jobs: { get(shareId: string): PrepJob[]; set(shareId: string, jobs: PrepJob[]): void };
   plan: { get(shareId: string): UploadPlan | undefined; save(shareId: string, plan: UploadPlan): void };
+  /**
+   * The background uploader makes the cuts itself (Android, 2026-12-04): a cut is handed to it with its upload, so it
+   * is made with the app swiped away too. Absent or false: the cuts are made here, by the app.
+   */
+  uploaderCuts?(): boolean;
   /** The native passthrough cut; undefined where the platform has none. */
   cut(source: string, out: string, startMs: number, endMs: number, muted: boolean): Promise<unknown> | undefined;
   exists(path: string): boolean;
@@ -42,11 +47,13 @@ export function createSharePrep(deps: SharePrepDeps) {
   let again = false;
 
   /** Puts the made file in the plan (read fresh: the cover may have been attached meanwhile), or drops the upload. */
-  function place(shareId: string, id: string, path: string | undefined): void {
+  function place(shareId: string, id: string, path: string | undefined, cut?: UploadItem['cut']): void {
     const plan = deps.plan.get(shareId);
     if (plan === undefined) return;
     const items: UploadItem[] =
-      path === undefined ? plan.items.filter((item) => item.id !== id) : plan.items.map((item) => (item.id === id ? { ...item, path } : item));
+      path === undefined
+        ? plan.items.filter((item) => item.id !== id)
+        : plan.items.map((item) => (item.id === id ? (cut === undefined ? { ...item, path } : { ...item, path, cut }) : item));
     deps.plan.save(shareId, { ...plan, items });
   }
 
@@ -75,6 +82,12 @@ export function createSharePrep(deps: SharePrepDeps) {
         deps.writeText(out, rebased);
         place(shareId, job.id, out);
       }
+      done(shareId, job.id);
+      return true;
+    }
+    if (deps.uploaderCuts?.() === true) {
+      // The uploader makes it right before sending it, app open or not.
+      place(shareId, job.id, out, { source: job.source, startMs: job.startMs, endMs: job.endMs, muted: job.muted });
       done(shareId, job.id);
       return true;
     }
