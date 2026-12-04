@@ -17,7 +17,7 @@ in a chat. Development (`reprize-dev`, ref `wkscydgikynfpfltpmht`) stays as it i
 ## 1. Supabase project
 
 1. Create the project (`reprize`, region São Paulo `sa-east-1`, the same as dev). Note its ref and publishable key.
-2. Migrations, from `Lance/supabase`:
+2. Migrations, from `reprize/supabase`:
    ```
    npx supabase link --project-ref <prod ref>
    npx supabase db push --remote
@@ -43,7 +43,7 @@ in a chat. Development (`reprize-dev`, ref `wkscydgikynfpfltpmht`) stays as it i
 Write them in a file outside the repository, set them, then delete the file:
 
 ```
-# ~/reprize-prod.env (outside Lance, deleted afterwards)
+# ~/reprize-prod.env (outside reprize, deleted afterwards)
 R2_ACCOUNT_ID=...
 R2_ACCESS_KEY_ID=...
 R2_SECRET_ACCESS_KEY=...
@@ -57,7 +57,7 @@ APPLE_CLIENT_IDS=app.reprize.mobile,app.reprize.develop   # develop only while t
 ```
 
 ```
-cd Lance/supabase
+cd reprize/supabase
 npx supabase secrets set --env-file ~/reprize-prod.env --project-ref <prod ref>
 rm ~/reprize-prod.env
 ```

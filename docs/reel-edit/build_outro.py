@@ -22,7 +22,7 @@ STROKE_W = 3
 OUT = '/home/claude/outro'
 os.makedirs(OUT, exist_ok=True)
 
-AVATAR = ('/mnt/user-data/uploads/Lance/docs/brand/reprize/social/'
+AVATAR = ('/mnt/user-data/uploads/reprize/docs/brand/reprize/social/'
           'reprize-avatar-1080-escuro.png')
 FONT = '/mnt/skills/examples/canvas-design/canvas-fonts/Outfit-Bold.ttf'
 

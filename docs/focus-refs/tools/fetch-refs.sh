@@ -13,7 +13,7 @@
 # (ref-<sport>-<nn>-<id>-<start>.<ext>; 2026-11-30, before only the first one was kept).
 #
 # Run on the Mac (needs yt-dlp and ffmpeg: brew install yt-dlp ffmpeg):
-#   cd ~/Documents/Projetos/Nexus/Lance/docs/focus-refs/tools && bash fetch-refs.sh [list] [output folder]
+#   cd ~/Documents/Projetos/Nexus/reprize/docs/focus-refs/tools && bash fetch-refs.sh [list] [output folder]
 # Style references (camera, zoom, speed) go to ../refs (default); videos to train/test a ball detector go to
 # ../dados/<sport>/..., e.g. bash fetch-refs.sh refs-tenis.txt ../dados/tenis/yt/treino
 set -u

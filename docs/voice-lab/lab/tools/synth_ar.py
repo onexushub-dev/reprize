@@ -16,7 +16,7 @@ PHRASES = ["vamos treinar", "vou pular", "tem que gritar", "bora jogar", "pode p
            "quero jogar", "deixa passar", "vamos parar", "bora treinar", "tenta marcar", "vou sacar", "pode cavar",
            "vamos jantar", "volta a jogar", "temos que ganhar", "vamos lutar", "pode gravar", "pode filmar"]
 items = list(dict.fromkeys(VERBS)) + PHRASES
-D = '/mnt/user-data/uploads/Lance/docs/voice-lab/datasets/piper'
+D = '/mnt/user-data/uploads/reprize/docs/voice-lab/datasets/piper'
 voices = {v: PiperVoice.load(f'{D}/pt_BR-{v}.onnx') for v in ('cadu-medium', 'jeff-medium', 'faber-medium', 'edresson-low')}
 rnd = random.Random(5); n = 0
 for i, text in enumerate(items):
