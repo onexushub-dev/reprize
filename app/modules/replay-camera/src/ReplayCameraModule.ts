@@ -140,6 +140,7 @@ declare class ReplayCameraModule extends NativeModule<ReplayCameraModuleEvents> 
   cutClip?(inPath: string, outPath: string, startMs: number, endMs: number, muted: boolean): Promise<{ path: string; durationMs: number }>;
   // Background upload (iOS only: missing on Android and in older builds).
   uploadStart?(items: UploadItem[]): void;
+  uploaderCuts?(): boolean;
   uploadState?(): UploadEntry[];
   uploadReset?(): void;
   uploadPause?(): void;

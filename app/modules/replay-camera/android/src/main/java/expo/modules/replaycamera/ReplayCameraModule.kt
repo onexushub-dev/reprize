@@ -26,6 +26,15 @@ class UploadItem : Record {
   @Field val contentType: String = "video/mp4"
   @Field val cellular: Boolean = true
   @Field val priority: Double = -1.0
+  /** A clip's cut the uploader makes itself before sending (see TransferEngine.Cut). */
+  @Field val cut: UploadCut? = null
+}
+
+class UploadCut : Record {
+  @Field val source: String = ""
+  @Field val startMs: Double = 0.0
+  @Field val endMs: Double = 0.0
+  @Field val muted: Boolean = false
 }
 
 /** One file to download into the app with a presigned GET URL (sharing design §5.5), as on the iPhone. */
@@ -176,8 +185,16 @@ class ReplayCameraModule : Module() {
 
     // ---- Sharing: uploads and downloads that go on in the background (transfer/Transfers.kt).
     Function("uploadStart") { items: List<UploadItem> ->
-      uploads().start(items.map { TransferEngine.Item(it.id, it.path, it.url, it.contentType, it.cellular, it.priority) }, paused = false)
+      uploads().start(
+        items.map { item ->
+          val cut = item.cut?.let { TransferEngine.Cut(it.source, it.startMs, it.endMs, it.muted) }
+          TransferEngine.Item(item.id, item.path, item.url, item.contentType, item.cellular, item.priority, cut)
+        },
+        paused = false,
+      )
     }
+    // The uploader makes the clips' cuts itself (uploadStart's `cut`), so they are made with the app closed too.
+    Function("uploaderCuts") { true }
     Function("uploadState") { uploads().state() }
     Function("uploadReset") { uploads().reset() }
     Function("uploadPause") { uploads().pause() }

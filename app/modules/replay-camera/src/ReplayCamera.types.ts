@@ -87,6 +87,11 @@ export type UploadItem = {
   cellular?: boolean;
   /** The transfer's priority, 0 to 1 (a hint to iOS); absent: the native order (`TransferOrder`). */
   priority?: number;
+  /**
+   * The file is a clip's cut the uploader makes itself before sending it (where `uploaderCuts()`): made with the app
+   * closed too. `path` is where the cut goes.
+   */
+  cut?: { source: string; startMs: number; endMs: number; muted: boolean };
 };
 
 /** A file to download into the app (a received clip or its framing file): a presigned GET URL and where it goes. */

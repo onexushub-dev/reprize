@@ -472,7 +472,7 @@ export const en = {
     stepLink: 'Link',
     stepA11y: 'Step %{step} of 3',
     noticeOnce: 'This notice shows only the first time.',
-    keepGoing: 'You can close the app: the upload goes on.',
+    keepGoing: 'You can minimize the app or lock the screen, the upload goes on. Just don’t fully close the app until the upload finishes.',
     hoursLeftShort: { one: 'Ends in 1 h', other: 'Ends in %{count} h' },
     copyA11y: 'Copy link',
     allSentNote: 'Whoever opens it now gets everything.',

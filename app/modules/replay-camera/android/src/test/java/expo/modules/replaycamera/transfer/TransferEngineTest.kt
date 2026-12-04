@@ -28,8 +28,19 @@ class TransferEngineTest {
 
     override suspend fun upload(path: String, url: String, contentType: String, onProgress: (Long, Long) -> Unit) = call(url, onProgress)
     override suspend fun download(url: String, tempPath: String, onProgress: (Long, Long) -> Unit) = call(url, onProgress)
-    override fun size(path: String): Long = 1000
-    override fun move(from: String, to: String) { moved += from to to }
+    /** Files not on the "phone" (a cut not made yet); every other path has 1000 bytes. */
+    val missing = mutableSetOf<String>()
+    val cuts = mutableListOf<String>()
+    override fun size(path: String): Long = if (path in missing) 0 else 1000
+    override fun move(from: String, to: String) {
+      moved += from to to
+      missing += from
+      missing -= to
+    }
+    override fun cut(source: String, out: String, startMs: Double, endMs: Double, muted: Boolean) {
+      cuts += "$source>$out@$startMs-$endMs${if (muted) " muted" else ""}"
+      missing -= out
+    }
 
     fun answer(url: String, status: Int) = pending.remove(url)!!.complete(status)
     fun fail(url: String) = pending.remove(url)!!.completeExceptionally(IOException("network down"))
@@ -57,6 +68,35 @@ class TransferEngineTest {
     TransferEngine.Item(id = "s/clips/$n/video.mp4", path = "/f/$n.mp4", url = "u$n", contentType = "video/mp4", cellular = cellular, priority = -1.0)
 
   private fun statusOf(e: TransferEngine, id: String) = e.state().first { it["id"] == id }["status"]
+
+  private fun cutUp(n: Int) = up(n).copy(cut = TransferEngine.Cut("/src/$n.mp4", 2000.0, 9000.0, true))
+
+  @Test fun aClipsCutIsMadeIntoASideFileThenSent() {
+    val e = engine()
+    transport.missing += "/f/1.mp4"
+    e.start(listOf(cutUp(1)), paused = false)
+    assertEquals(listOf("/src/1.mp4>/f/1.mp4.part@2000.0-9000.0 muted"), transport.cuts)
+    assertEquals(listOf("/f/1.mp4.part" to "/f/1.mp4"), transport.moved)
+    assertEquals(listOf("u1"), transport.calls)
+    transport.answer("u1", 200)
+    assertEquals("done", statusOf(e, "s/clips/1/video.mp4"))
+    assertEquals(1000.0, events.first { it.first == "onUploadDone" }.second["bytes"])
+  }
+
+  @Test fun aCutAlreadyMadeIsNotMadeAgain() {
+    val e = engine()
+    e.start(listOf(cutUp(1)), paused = false)
+    assertTrue(transport.cuts.isEmpty())
+    assertEquals(listOf("u1"), transport.calls)
+  }
+
+  @Test fun aCutWhoseSourceIsGoneFailsWithoutSending() {
+    val e = engine()
+    transport.missing += listOf("/f/1.mp4", "/src/1.mp4")
+    e.start(listOf(cutUp(1)), paused = false)
+    assertEquals("failed", statusOf(e, "s/clips/1/video.mp4"))
+    assertTrue(transport.calls.isEmpty())
+  }
 
   @Test fun startsFourAtATimeInTheClipsOrder() {
     val e = engine()

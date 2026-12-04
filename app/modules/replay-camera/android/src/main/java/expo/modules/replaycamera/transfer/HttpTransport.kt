@@ -90,6 +90,14 @@ class HttpTransport : TransferEngine.Transport {
 
   override fun size(path: String): Long = File(path).length()
 
+  override fun exists(path: String): Boolean = File(path).let { it.isFile && it.length() > 0 }
+
+  override fun cut(source: String, out: String, startMs: Double, endMs: Double, muted: Boolean) {
+    File(out).parentFile?.mkdirs()
+    File(out).delete()
+    expo.modules.replaycamera.ClipCut.cut(source, out, startMs, endMs, muted)
+  }
+
   override fun move(from: String, to: String) {
     val source = File(from)
     val target = File(to)
