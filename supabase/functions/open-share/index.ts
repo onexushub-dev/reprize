@@ -154,6 +154,8 @@ async function recordingAnswer(share: ShareRow, from: string | null): Promise<Re
     .eq('share_id', share.id)
     .order('position');
   if (clips.error) return json({ error: 'server' }, 500);
+  // Clips taken out in the Studio (studio function, shares.edit) are not offered.
+  clips.data = (clips.data || []).filter((clip) => (clip.edit as Record<string, unknown> | null)?.studioRemoved !== true);
 
   const seconds = Math.max(60, Math.floor((Date.parse(share.expires_at) - Date.now()) / 1000));
   const prefix = `shares/${share.id}/clips`;

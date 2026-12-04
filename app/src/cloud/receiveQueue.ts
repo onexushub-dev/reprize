@@ -52,6 +52,8 @@ export type ReceiveDeps = {
     /** `remote: undefined` makes the clip one of the phone's (its video arrived). */
     updateClip(id: string, patch: { remote?: Clip['remote'] }): void;
     setReceivedEnded(id: string, ended: ReceivedEnd): void;
+    /** The link's clip count changed (clips taken out of it after it was shared). */
+    setReceivedTotal(id: string, total: number): void;
     deleteClip(id: string): void;
     /** Returns the files of its clips, for `removeFile`. */
     deleteSession(id: string): string[];
@@ -354,11 +356,11 @@ export function createReceiveQueue(deps: ReceiveDeps) {
   }
 
   /** Takes a clip still in the cloud out of the recording, with its still and framing files. */
-  function drop(shareId: string, clip: Clip): void {
+  function drop(shareId: string, clip: Clip, keepStill = false): void {
     deps.repo.deleteClip(clip.id);
     if (clip.sharePosition !== undefined) {
       settle(shareId, clip.sharePosition, false);
-      stillsOf(shareId).delete(clip.sharePosition);
+      if (!keepStill) stillsOf(shareId).delete(clip.sharePosition);
     }
     if (clip.sharePosition !== undefined) promote.delete(placeOf(shareId, clip.sharePosition));
     if (deps.removeFile === undefined) return;
@@ -367,7 +369,7 @@ export function createReceiveQueue(deps: ReceiveDeps) {
     const here = clip.remote !== undefined && clip.remote.here === true;
     const base = clip.path.replace(/\.[^./]+$/, '');
     [
-      thumbnailPath(clip.path),
+      keepStill ? undefined : thumbnailPath(clip.path),
       clip.focus ? clip.focus.file : undefined,
       clip.ball ? clip.ball.file : undefined,
       here ? clip.path : undefined,
@@ -467,6 +469,37 @@ export function createReceiveQueue(deps: ReceiveDeps) {
     );
   }
 
+  /**
+   * The link changed after this phone listed its clips (2026-12-04: the Reprize Studio edits a shared recording): a clip
+   * no longer offered leaves, and a clip whose edit changed leaves to be listed again with the new cut, name and
+   * framing (its framing files come down again; its still stays). Only clips still in the cloud: a clip saved on the
+   * phone is the person's and is never touched.
+   */
+  function follow(session: Session, before: OpenedClip[] | undefined, now: OpenedClip[], total: number): void {
+    const received = session.received;
+    if (received === undefined) return;
+    const offered = new Map(now.map((c) => [c.position, c]));
+    const was = new Map((before || []).map((c) => [c.position, c]));
+    let gone = 0;
+    let edited = 0;
+    for (const clip of deps.repo.listClips(session.id)) {
+      if (clip.remote === undefined || clip.sharePosition === undefined) continue;
+      const next = offered.get(clip.sharePosition);
+      if (next === undefined) {
+        drop(received.shareId, clip);
+        gone++;
+        continue;
+      }
+      const prev = was.get(clip.sharePosition);
+      if (prev !== undefined && JSON.stringify(prev.edit) !== JSON.stringify(next.edit)) {
+        drop(received.shareId, clip, true);
+        edited++;
+      }
+    }
+    if (total !== received.total) deps.repo.setReceivedTotal(session.id, total);
+    if (gone > 0 || edited > 0) deps.log(`recebidas: link mudou (${gone} clipes sairam, ${edited} com edicao nova)`);
+  }
+
   async function run(sessionId: string, look = false): Promise<void> {
     if (running.has(sessionId)) {
       again.add(sessionId);
@@ -512,6 +545,7 @@ export function createReceiveQueue(deps: ReceiveDeps) {
         return;
       }
       states.set(sessionId, 'active');
+      follow(session, deps.meta.get(opened.shareId), opened.clips, opened.total);
       deps.meta.set(opened.shareId, opened.clips.map(({ video: _v, focus: _f, ball: _b, thumb: _t, ...rest }) => rest));
       const addresses = new Map<number, string>();
       for (const clip of opened.clips) if (clip.ready && clip.video !== undefined) addresses.set(clip.position, clip.video);
