@@ -1,0 +1,427 @@
+// The Reprize Studio CMS (the Mac app) writes the web gallery through this function: championships, games, clips,
+// athletes, tags, uploads and publishing. Plan: "Reprize Studio: galeria e venda de clipes" (Claude Doc) and the
+// migration 20261203200000_events.sql.
+//
+// Who may call: the team, with the key the Studio keeps in the Mac's Keychain (header x-studio-key = STUDIO_KEY). A
+// staff login replaces the key later.
+//
+// Body: { action: string, ...arguments }. Answers JSON; errors are { error: code } with a 4xx or 5xx status.
+//
+// Files: covers and watermarked previews go to the public bucket (R2_EVENTS_PUBLIC_BUCKET, served by its own domain,
+// cached), originals to the private one (R2_BUCKET, only through signed URLs after payment). Without a public bucket
+// configured, everything goes to R2_BUCKET.
+//
+// Secrets: STUDIO_KEY, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, optional
+// R2_EVENTS_PUBLIC_BUCKET. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY come with every Edge Function.
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+import { deleteKey, env, json, listKeys, objectSize, presignIn } from '../_shared/r2.ts';
+
+const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
+const privateBucket = env('R2_BUCKET');
+const publicBucket = Deno.env.get('R2_EVENTS_PUBLIC_BUCKET') || privateBucket;
+
+/** Days a championship sells after it is published, and the most the Studio may extend it to. */
+const SALES_DAYS = 30;
+const MAX_SALES_DAYS = 60;
+const UPLOAD_SECONDS = 3600;
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const slug = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+async function sha256(text: string): Promise<Uint8Array> {
+  return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+}
+
+/** Compares the keys' digests, so the time taken says nothing about the key. */
+async function teamCalls(req: Request): Promise<boolean> {
+  const given = await sha256(req.headers.get('x-studio-key') || '');
+  const want = await sha256(env('STUDIO_KEY'));
+  let diff = 0;
+  for (let i = 0; i < want.length; i++) diff |= given[i] ^ want[i];
+  return diff === 0;
+}
+
+class Bad extends Error {
+  constructor(public code: string, public status = 400) {
+    super(code);
+  }
+}
+
+const str = (v: unknown, max: number, name: string, required = false): string | null => {
+  if (v === undefined || v === null || v === '') {
+    if (required) throw new Bad(`missing_${name}`);
+    return null;
+  }
+  if (typeof v !== 'string' || v.length > max) throw new Bad(`bad_${name}`);
+  return v.trim();
+};
+const id = (v: unknown, name: string): string => {
+  if (typeof v !== 'string' || !uuid.test(v)) throw new Bad(`bad_${name}`);
+  return v;
+};
+const cents = (v: unknown, name: string): number | null => {
+  if (v === undefined || v === null) return null;
+  if (!Number.isInteger(v) || (v as number) <= 0 || (v as number) > 10_000_000) throw new Bad(`bad_${name}`);
+  return v as number;
+};
+const check = <T>(r: { data: T; error: { message: string } | null }): T => {
+  if (r.error) {
+    // A unique slug or name already taken is the Studio's to fix; the rest is ours.
+    if (/duplicate key/.test(r.error.message)) throw new Bad('taken', 409);
+    console.error('studio db', r.error.message);
+    throw new Bad('server', 500);
+  }
+  return r.data;
+};
+
+// Championships ------------------------------------------------------------------------------------------------------
+
+async function eventsList() {
+  const events = check(
+    await db
+      .from('events')
+      .select('id, slug, name, sport, starts_on, ends_on, state, published_at, sales_end_at, updated_at')
+      .order('created_at', { ascending: false }),
+  );
+  return { events };
+}
+
+/** Everything of one championship, for the Studio to show and sync. */
+async function eventGet(a: Record<string, unknown>) {
+  const eventId = id(a.id, 'id');
+  const event = check(await db.from('events').select('*').eq('id', eventId).maybeSingle());
+  if (event === null) throw new Bad('not_found', 404);
+  const games = check(await db.from('event_games').select('*').eq('event_id', eventId).order('position'));
+  const clips = check(await db.from('event_clips').select('*').eq('event_id', eventId).order('position'));
+  const athletes = check(await db.from('event_athletes').select('*').eq('event_id', eventId).order('name'));
+  const athleteIds = (athletes as { id: string }[]).map((x) => x.id);
+  const tags = athleteIds.length === 0 ? [] : check(await db.from('clip_tags').select('*').in('athlete_id', athleteIds));
+  return { event, games, clips, athletes, tags };
+}
+
+function tiers(v: unknown): { min: number; pct: number }[] {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v) || v.length > 6) throw new Bad('bad_discount_tiers');
+  const out = v.map((t) => {
+    const min = (t as { min?: unknown }).min, pct = (t as { pct?: unknown }).pct;
+    if (!Number.isInteger(min) || (min as number) < 2 || !Number.isInteger(pct) || (pct as number) < 1 || (pct as number) > 90) {
+      throw new Bad('bad_discount_tiers');
+    }
+    return { min: min as number, pct: pct as number };
+  });
+  return out.sort((x, y) => x.min - y.min);
+}
+
+async function eventSave(a: Record<string, unknown>) {
+  const e = (a.event ?? {}) as Record<string, unknown>;
+  const row: Record<string, unknown> = {
+    slug: str(e.slug, 80, 'slug', true),
+    name: str(e.name, 120, 'name', true),
+    sport: str(e.sport, 20, 'sport', true),
+    starts_on: str(e.startsOn, 10, 'starts_on'),
+    ends_on: str(e.endsOn, 10, 'ends_on'),
+    venue: str(e.venue, 120, 'venue'),
+    city: str(e.city, 80, 'city'),
+    currency: str(e.currency, 3, 'currency') ?? 'brl',
+    price_clip_cents: cents(e.priceClipCents, 'price_clip'),
+    price_game_cents: cents(e.priceGameCents, 'price_game'),
+    discount_tiers: tiers(e.discountTiers),
+    indexable: e.indexable === true,
+  };
+  if (!slug.test(row.slug as string)) throw new Bad('bad_slug');
+  if (!['basquete', 'beachTennis', 'tenis'].includes(row.sport as string)) throw new Bad('bad_sport');
+  if (e.id !== undefined) {
+    const eventId = id(e.id, 'id');
+    // Extending the sales, never past MAX_SALES_DAYS after publishing.
+    if (e.salesEndAt !== undefined) {
+      const current = check(await db.from('events').select('published_at').eq('id', eventId).maybeSingle());
+      if (current === null) throw new Bad('not_found', 404);
+      const end = Date.parse(String(e.salesEndAt));
+      const published = current.published_at ? Date.parse(current.published_at) : NaN;
+      if (Number.isNaN(end) || Number.isNaN(published) || end > published + MAX_SALES_DAYS * 864e5) {
+        throw new Bad('bad_sales_end');
+      }
+      row.sales_end_at = new Date(end).toISOString();
+    }
+    const saved = check(await db.from('events').update(row).eq('id', eventId).select('*').maybeSingle());
+    if (saved === null) throw new Bad('not_found', 404);
+    return { event: saved };
+  }
+  return { event: check(await db.from('events').insert(row).select('*').single()) };
+}
+
+/** Publishing opens the sales for SALES_DAYS (counted from the first publish); unpublishing hides it again. */
+async function eventPublish(a: Record<string, unknown>) {
+  const eventId = id(a.id, 'id');
+  const current = check(await db.from('events').select('state, published_at, sales_end_at').eq('id', eventId).maybeSingle());
+  if (current === null) throw new Bad('not_found', 404);
+  if (current.state === 'closed') throw new Bad('closed', 409);
+  if (a.publish === false) {
+    return { event: check(await db.from('events').update({ state: 'draft' }).eq('id', eventId).select('*').single()) };
+  }
+  const now = new Date();
+  const publishedAt = current.published_at ?? now.toISOString();
+  const salesEnd = current.sales_end_at ?? new Date(Date.parse(publishedAt) + SALES_DAYS * 864e5).toISOString();
+  return {
+    event: check(
+      await db
+        .from('events')
+        .update({ state: 'published', published_at: publishedAt, sales_end_at: salesEnd })
+        .eq('id', eventId)
+        .select('*')
+        .single(),
+    ),
+  };
+}
+
+// Games and clips ------------------------------------------------------------------------------------------------------
+
+async function gameSave(a: Record<string, unknown>) {
+  const g = (a.game ?? {}) as Record<string, unknown>;
+  const teams = g.teams === undefined ? [] : g.teams;
+  if (!Array.isArray(teams) || teams.length > 4 || teams.some((t) => typeof t !== 'string' || t.length > 80)) {
+    throw new Bad('bad_teams');
+  }
+  const row: Record<string, unknown> = {
+    event_id: id(g.eventId, 'event_id'),
+    slug: str(g.slug, 80, 'slug', true),
+    name: str(g.name, 120, 'name', true),
+    round: str(g.round, 60, 'round'),
+    court: str(g.court, 60, 'court'),
+    starts_at: str(g.startsAt, 40, 'starts_at'),
+    teams,
+    price_game_cents: cents(g.priceGameCents, 'price_game'),
+    source_share_id: g.sourceShareId === undefined || g.sourceShareId === null ? null : id(g.sourceShareId, 'source_share_id'),
+    position: Number.isInteger(g.position) ? g.position : 0,
+    published: g.published === true,
+  };
+  if (!slug.test(row.slug as string)) throw new Bad('bad_slug');
+  if (g.id !== undefined) {
+    const saved = check(await db.from('event_games').update(row).eq('id', id(g.id, 'id')).select('*').maybeSingle());
+    if (saved === null) throw new Bad('not_found', 404);
+    return { game: saved };
+  }
+  return { game: check(await db.from('event_games').insert(row).select('*').single()) };
+}
+
+/** A clip by its game and position: made the first time, changed after (the Studio sends it again on every edit). */
+async function clipSave(a: Record<string, unknown>) {
+  const c = (a.clip ?? {}) as Record<string, unknown>;
+  const gameId = id(c.gameId, 'game_id');
+  const game = check(await db.from('event_games').select('event_id').eq('id', gameId).maybeSingle());
+  if (game === null) throw new Bad('not_found', 404);
+  if (!Number.isInteger(c.position) || (c.position as number) < 1 || (c.position as number) > 999) {
+    throw new Bad('bad_position');
+  }
+  const row: Record<string, unknown> = {
+    game_id: gameId,
+    event_id: game.event_id,
+    position: c.position,
+    name: str(c.name, 120, 'name'),
+    duration_ms: Number.isInteger(c.durationMs) && (c.durationMs as number) > 0 ? c.durationMs : null,
+    mode: str(c.mode, 10, 'mode', true),
+    format: str(c.format, 12, 'format', true),
+  };
+  if (c.published !== undefined) row.published = c.published === true;
+  if (!['ball', 'players', 'original'].includes(row.mode as string)) throw new Bad('bad_mode');
+  if (!['vertical', 'horizontal'].includes(row.format as string)) throw new Bad('bad_format');
+  return {
+    clip: check(
+      await db.from('event_clips').upsert(row, { onConflict: 'game_id,position' }).select('*').single(),
+    ),
+  };
+}
+
+async function remove(table: 'event_games' | 'event_clips' | 'event_athletes', a: Record<string, unknown>) {
+  const ids = Array.isArray(a.ids) ? a.ids.map((x) => id(x, 'ids')) : [id(a.id, 'id')];
+  if (ids.length > 500) throw new Bad('too_many');
+  // The clips' files go with them (a game's clips: through its clips).
+  if (table !== 'event_athletes') {
+    const clips = check(
+      await db
+        .from('event_clips')
+        .select('event_id, id, original_key')
+        .in(table === 'event_games' ? 'game_id' : 'id', ids),
+    ) as { event_id: string; id: string; original_key: string | null }[];
+    for (const clip of clips) await deleteClipFiles(clip.event_id, clip.id, clip.original_key);
+  }
+  check(await db.from(table).delete().in('id', ids));
+  return { deleted: ids.length };
+}
+
+async function deleteClipFiles(eventId: string, clipId: string, originalKey: string | null) {
+  for (const key of await listKeys(`events/${eventId}/${clipId}/`, publicBucket)) await deleteKey(key, publicBucket);
+  if (originalKey) await deleteKey(originalKey, privateBucket);
+}
+
+/** Publishes or hides clips (and the games they are in, when asked). */
+async function clipsPublish(a: Record<string, unknown>) {
+  const ids = Array.isArray(a.ids) ? a.ids.map((x) => id(x, 'ids')) : [];
+  if (ids.length === 0 || ids.length > 500) throw new Bad('bad_ids');
+  const publish = a.publish !== false;
+  if (publish) {
+    // Only clips whose three files arrived can be published.
+    const clips = check(
+      await db.from('event_clips').select('id, cover_key, preview_key, original_key').in('id', ids),
+    ) as { id: string; cover_key: string | null; preview_key: string | null; original_key: string | null }[];
+    const missing = clips.filter((c) => !c.cover_key || !c.preview_key || !c.original_key).map((c) => c.id);
+    if (missing.length > 0) return json({ error: 'files_missing', missing }, 409);
+  }
+  check(await db.from('event_clips').update({ published: publish }).in('id', ids));
+  return { published: publish ? ids.length : 0 };
+}
+
+// Uploads --------------------------------------------------------------------------------------------------------------
+
+type Part = 'cover' | 'preview' | 'original';
+const partKey = (eventId: string, clipId: string, part: Part, nonce: string) =>
+  part === 'original'
+    ? `events-private/${eventId}/${clipId}/${nonce}.mp4`
+    : `events/${eventId}/${clipId}/${part === 'cover' ? `cover-${nonce}.jpg` : `preview-${nonce}.mp4`}`;
+
+/** Upload addresses for a clip's files. Every upload gets new names, so a cached old preview is never served. */
+async function uploadsSign(a: Record<string, unknown>) {
+  const clipId = id(a.clipId, 'clip_id');
+  const parts = (Array.isArray(a.parts) ? a.parts : ['cover', 'preview', 'original']) as Part[];
+  if (parts.length === 0 || parts.some((p) => !['cover', 'preview', 'original'].includes(p))) throw new Bad('bad_parts');
+  const clip = check(await db.from('event_clips').select('event_id').eq('id', clipId).maybeSingle());
+  if (clip === null) throw new Bad('not_found', 404);
+  const nonce = crypto.randomUUID().replaceAll('-', '');
+  const uploads: Record<string, { key: string; url: string }> = {};
+  for (const part of parts) {
+    const key = partKey(clip.event_id, clipId, part, nonce);
+    uploads[part] = { key, url: await presignIn(part === 'original' ? privateBucket : publicBucket, key, 'PUT', UPLOAD_SECONDS) };
+  }
+  return { uploads };
+}
+
+/** After the uploads: checks each file is there and points the clip at it; the files it replaces are deleted. */
+async function uploadsConfirm(a: Record<string, unknown>) {
+  const clipId = id(a.clipId, 'clip_id');
+  const keys = (a.keys ?? {}) as Partial<Record<Part, string>>;
+  const clip = check(
+    await db.from('event_clips').select('event_id, cover_key, preview_key, original_key').eq('id', clipId).maybeSingle(),
+  );
+  if (clip === null) throw new Bad('not_found', 404);
+  const update: Record<string, unknown> = {};
+  const replaced: { bucket: string; key: string }[] = [];
+  for (const part of ['cover', 'preview', 'original'] as Part[]) {
+    const key = keys[part];
+    if (key === undefined) continue;
+    const prefix = part === 'original' ? `events-private/${clip.event_id}/${clipId}/` : `events/${clip.event_id}/${clipId}/`;
+    if (typeof key !== 'string' || !key.startsWith(prefix) || key.includes('..')) throw new Bad(`bad_${part}_key`);
+    const bucket = part === 'original' ? privateBucket : publicBucket;
+    const size = await objectSize(key, bucket);
+    if (size === null || size === 0) return json({ error: 'not_uploaded', part }, 409);
+    const column = `${part}_key` as const;
+    const old = clip[column] as string | null;
+    if (old && old !== key) replaced.push({ bucket, key: old });
+    update[column] = key;
+    if (part === 'original') update.original_bytes = size;
+  }
+  const saved = check(await db.from('event_clips').update(update).eq('id', clipId).select('*').single());
+  for (const r of replaced) {
+    try {
+      await deleteKey(r.key, r.bucket);
+    } catch (e) {
+      console.error('studio: old file kept', r.key, String(e));
+    }
+  }
+  return { clip: saved };
+}
+
+/** The cover of a championship (public bucket). */
+async function coverSign(a: Record<string, unknown>) {
+  const eventId = id(a.eventId, 'event_id');
+  const key = `events/${eventId}/cover-${crypto.randomUUID().replaceAll('-', '')}.jpg`;
+  return { key, url: await presignIn(publicBucket, key, 'PUT', UPLOAD_SECONDS) };
+}
+
+async function coverConfirm(a: Record<string, unknown>) {
+  const eventId = id(a.eventId, 'event_id');
+  const key = str(a.key, 200, 'key', true) as string;
+  if (!key.startsWith(`events/${eventId}/cover-`)) throw new Bad('bad_key');
+  if (!(await objectSize(key, publicBucket))) return json({ error: 'not_uploaded' }, 409);
+  return { event: check(await db.from('events').update({ cover_key: key }).eq('id', eventId).select('*').single()) };
+}
+
+// Athletes and tags ----------------------------------------------------------------------------------------------------
+
+/** Adds or changes athletes of a championship (by id, or by name when new). */
+async function athletesSave(a: Record<string, unknown>) {
+  const eventId = id(a.eventId, 'event_id');
+  const list = Array.isArray(a.athletes) ? a.athletes : [];
+  if (list.length === 0 || list.length > 500) throw new Bad('bad_athletes');
+  const saved = [];
+  for (const raw of list as Record<string, unknown>[]) {
+    let instagram = str(raw.instagram, 31, 'instagram');
+    if (instagram) instagram = instagram.replace(/^@/, '');
+    if (instagram && !/^[A-Za-z0-9._]{1,30}$/.test(instagram)) throw new Bad('bad_instagram');
+    const row = { event_id: eventId, name: str(raw.name, 80, 'name', true), team: str(raw.team, 80, 'team'), instagram };
+    saved.push(
+      raw.id === undefined
+        ? check(await db.from('event_athletes').insert(row).select('*').single())
+        : check(await db.from('event_athletes').update(row).eq('id', id(raw.id, 'id')).select('*').single()),
+    );
+  }
+  return { athletes: saved };
+}
+
+/** Sets who appears in a clip or a whole game (replaces what was there). */
+async function tagsSet(a: Record<string, unknown>) {
+  const clipId = a.clipId === undefined ? null : id(a.clipId, 'clip_id');
+  const gameId = a.gameId === undefined ? null : id(a.gameId, 'game_id');
+  if ((clipId === null) === (gameId === null)) throw new Bad('clip_or_game');
+  const athletes = Array.isArray(a.athleteIds) ? a.athleteIds.map((x) => id(x, 'athlete_ids')) : [];
+  if (athletes.length > 50) throw new Bad('too_many');
+  const column = clipId ? 'clip_id' : 'game_id';
+  const target = (clipId ?? gameId) as string;
+  check(await db.from('clip_tags').delete().eq(column, target));
+  if (athletes.length > 0) {
+    check(await db.from('clip_tags').insert(athletes.map((athlete_id) => ({ athlete_id, [column]: target }))));
+  }
+  return { tagged: athletes.length };
+}
+
+// -----------------------------------------------------------------------------------------------------------------------
+
+const actions: Record<string, (a: Record<string, unknown>) => Promise<unknown>> = {
+  'events.list': eventsList,
+  'events.get': eventGet,
+  'events.save': eventSave,
+  'events.publish': eventPublish,
+  'events.coverSign': coverSign,
+  'events.coverConfirm': coverConfirm,
+  'games.save': gameSave,
+  'games.delete': (a) => remove('event_games', a),
+  'clips.save': clipSave,
+  'clips.delete': (a) => remove('event_clips', a),
+  'clips.publish': clipsPublish,
+  'uploads.sign': uploadsSign,
+  'uploads.confirm': uploadsConfirm,
+  'athletes.save': athletesSave,
+  'athletes.delete': (a) => remove('event_athletes', a),
+  'tags.set': tagsSet,
+};
+
+Deno.serve(async (req) => {
+  if (req.method !== 'POST') return json({ error: 'method' }, 405);
+  if (!(await teamCalls(req))) return json({ error: 'forbidden' }, 403);
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: 'body' }, 400);
+  }
+  const run = actions[String(body.action)];
+  if (run === undefined) return json({ error: 'action' }, 400);
+  try {
+    const out = await run(body);
+    return out instanceof Response ? out : json(out);
+  } catch (e) {
+    if (e instanceof Bad) return json({ error: e.code }, e.status);
+    console.error('studio', String(e));
+    return json({ error: 'server' }, 500);
+  }
+});
