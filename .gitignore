@@ -5,6 +5,7 @@
 supabase/.reset-key
 # Supabase CLI state (which project this machine is linked to)
 supabase/.temp/
+supabase/.branches/
 
 # Local only, anywhere in the repo (2026-11-21)
 # Python caches and virtual environments of the lab and editing scripts

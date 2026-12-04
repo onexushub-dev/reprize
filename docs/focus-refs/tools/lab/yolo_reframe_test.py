@@ -19,7 +19,7 @@ import numpy as np
 from scipy.signal import savgol_filter
 from ultralytics import YOLO
 
-UP = "/mnt/user-data/uploads/Lance/docs/focus-refs"
+UP = "/mnt/user-data/uploads/reprize/docs/focus-refs"
 OUT = "/home/claude/lab/out"
 CLIPS = ["basket-rp-1105-h", "bt-rz-1105-a", "bt-rz-1105-b", "yt-basket-04", "yt1105-basket-a", "yt1105-basket-b",
          "yt1105-bt", "yt1105-futevolei", "yt1105-volei-a", "yt1105-volei-b", "yt1105-voleipraia"]

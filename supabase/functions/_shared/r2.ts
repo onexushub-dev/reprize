@@ -8,7 +8,10 @@ export function env(name: string): string {
   return value;
 }
 
-const base = `https://${env('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com/${env('R2_BUCKET')}`;
+// R2_ENDPOINT replaces the account's endpoint only for local tests (an S3 server such as MinIO on this machine).
+const endpoint = Deno.env.get('R2_ENDPOINT') || `https://${env('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com`;
+const bucketBase = (bucket: string) => `${endpoint}/${bucket}`;
+const base = bucketBase(env('R2_BUCKET'));
 const r2 = new AwsClient({
   accessKeyId: env('R2_ACCESS_KEY_ID'),
   secretAccessKey: env('R2_SECRET_ACCESS_KEY'),
@@ -17,9 +20,19 @@ const r2 = new AwsClient({
 });
 
 /** A presigned URL for one object (query-string signature, so a background upload can use it as is). */
-export async function presign(key: string, method: 'PUT' | 'GET' | 'HEAD', seconds: number): Promise<string> {
+export function presign(key: string, method: 'PUT' | 'GET' | 'HEAD', seconds: number): Promise<string> {
+  return presignIn(env('R2_BUCKET'), key, method, seconds);
+}
+
+/** The same, in another bucket of the account (the gallery's public bucket). */
+export async function presignIn(
+  bucket: string,
+  key: string,
+  method: 'PUT' | 'GET' | 'HEAD',
+  seconds: number,
+): Promise<string> {
   const path = key.split('/').map(encodeURIComponent).join('/');
-  const url = new URL(`${base}/${path}`);
+  const url = new URL(`${bucketBase(bucket)}/${path}`);
   url.searchParams.set('X-Amz-Expires', String(seconds));
   const signed = await r2.sign(new Request(url, { method }), { aws: { signQuery: true } });
   return signed.url;
@@ -34,12 +47,12 @@ function unescapeXml(text: string): string {
     .replaceAll('&amp;', '&');
 }
 
-/** Every object key under this prefix (ListObjectsV2, 1000 a page). */
-export async function listKeys(prefix: string): Promise<string[]> {
+/** Every object key under this prefix (ListObjectsV2, 1000 a page), in R2_BUCKET unless another bucket is named. */
+export async function listKeys(prefix: string, bucket?: string): Promise<string[]> {
   const keys: string[] = [];
   let token = '';
   for (;;) {
-    const url = new URL(base);
+    const url = new URL(bucket ? bucketBase(bucket) : base);
     url.searchParams.set('list-type', '2');
     url.searchParams.set('prefix', prefix);
     if (token !== '') url.searchParams.set('continuation-token', token);
@@ -54,18 +67,18 @@ export async function listKeys(prefix: string): Promise<string[]> {
   return keys;
 }
 
-/** The size of an object in bytes, or null when it is not there. */
-export async function objectSize(key: string): Promise<number | null> {
+/** The size of an object in bytes, or null when it is not there (in R2_BUCKET unless another bucket is named). */
+export async function objectSize(key: string, bucket?: string): Promise<number | null> {
   const path = key.split('/').map(encodeURIComponent).join('/');
-  const response = await r2.fetch(`${base}/${path}`, { method: 'HEAD' });
+  const response = await r2.fetch(`${bucket ? bucketBase(bucket) : base}/${path}`, { method: 'HEAD' });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`head ${key}: HTTP ${response.status}`);
   return Number(response.headers.get('content-length') || '0');
 }
 
-export async function deleteKey(key: string): Promise<void> {
+export async function deleteKey(key: string, bucket?: string): Promise<void> {
   const path = key.split('/').map(encodeURIComponent).join('/');
-  const response = await r2.fetch(`${base}/${path}`, { method: 'DELETE' });
+  const response = await r2.fetch(`${bucket ? bucketBase(bucket) : base}/${path}`, { method: 'DELETE' });
   // 404: already gone, which is what we want.
   if (!response.ok && response.status !== 404) throw new Error(`delete ${key}: HTTP ${response.status}`);
 }

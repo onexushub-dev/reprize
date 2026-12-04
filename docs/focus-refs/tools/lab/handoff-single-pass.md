@@ -10,7 +10,7 @@ Continuação do laboratório do Modo Foco (app Lance/Repplay, iPhone). Sou o Vi
 - **Não altere o código do app** (`app/`): isto é teste. Tudo fica em `docs/focus-refs/tools/lab/`.
 - `app/src/payments/fieldTest.ts` é mudança minha não commitada: fica fora de commits.
 
-## Onde está tudo (no meu Mac, pasta conectada `~/Documents/Projetos/Nexus/Lance`)
+## Onde está tudo (no meu Mac, pasta conectada `~/Documents/Projetos/Nexus/reprize`)
 - Leia primeiro: `docs/focus-refs/tools/lab/README.md` (testes 1–11, resultados) e a spec
   `docs/superpowers/specs/2026-11-04-focus-mode-ball-design.md` (seção 3 = fatos, 4.4 = ROI, 4.5 = regras de enquadramento,
   10 item 5 = este trabalho).

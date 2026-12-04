@@ -20,7 +20,7 @@ movimento de câmera que eu quero, mas custa caro: 1 passada ~27 s por clipe e e
 a jogada, mais movimento e zoom — **com o custo de hoje** (perto de 15 s por clipe, sem esquentar). Não precisa ser
 igual ao modo bola; precisa ficar mais "transmissão de TV" que o atual.
 
-## Onde está tudo (no meu Mac, pasta conectada `~/Documents/Projetos/Nexus/Lance`)
+## Onde está tudo (no meu Mac, pasta conectada `~/Documents/Projetos/Nexus/reprize`)
 - Leia primeiro:
   - `docs/superpowers/specs/2026-10-23-focus-mode-design.md` (Modo Foco atual: §4.1 análise, §4.2 regras do caminho
     e as emendas v13/v15).

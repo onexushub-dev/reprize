@@ -12,7 +12,7 @@ of the **Story 9:16 export**: the camera should follow the ball. Tests 1–38 ar
 **Always answer me in Portuguese.** Specs, docs, code comments and file names are in English.
 
 ## Where things are
-- Repo "Lance" on my Mac: `/Users/victorhm/Documents/Projetos/Nexus/Lance` (GitHub onexushub-dev/repplay). The lab is
+- Repo "reprize" on my Mac: `/Users/victorhm/Documents/Projetos/Nexus/reprize` (GitHub onexushub-dev/repplay). The lab is
   in `docs/focus-refs/`; tools in `docs/focus-refs/tools/lab/`; data, models and results in `docs/focus-refs/lab/`
   (gitignored).
 - **Read `docs/focus-refs/tools/lab/README.md` first.** It is the full log:
