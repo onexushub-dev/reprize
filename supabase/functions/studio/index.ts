@@ -332,6 +332,24 @@ async function uploadsConfirm(a: Record<string, unknown>) {
 }
 
 /** The cover of a championship (public bucket). */
+/**
+ * Deletes a championship with everything in it (games, clips, athletes, tags) and its files in both buckets. Only
+ * while it has no order at all: once someone has bought, the championship is closed instead (orders keep it).
+ */
+async function eventDelete(a: Record<string, unknown>) {
+  const eventId = id(a.id, 'id');
+  const { count, error } = await db.from('orders').select('id', { count: 'exact', head: true }).eq('event_id', eventId);
+  if (error) throw error;
+  if ((count ?? 0) > 0) throw new Bad('has_orders', 409);
+  const clips = check(await db.from('event_clips').select('original_key').eq('event_id', eventId)) as {
+    original_key: string | null;
+  }[];
+  for (const c of clips) if (c.original_key) await deleteKey(c.original_key, privateBucket);
+  for (const key of await listKeys(`events/${eventId}/`, publicBucket)) await deleteKey(key, publicBucket);
+  check(await db.from('events').delete().eq('id', eventId));
+  return { deleted: 1 };
+}
+
 async function coverSign(a: Record<string, unknown>) {
   const eventId = id(a.eventId, 'event_id');
   const key = `events/${eventId}/cover-${crypto.randomUUID().replaceAll('-', '')}.jpg`;
@@ -384,6 +402,139 @@ async function tagsSet(a: Record<string, unknown>) {
   return { tagged: athletes.length };
 }
 
+// Shared links -------------------------------------------------------------------------------------------------------
+// The Studio edits a recording someone shared (cut, Modo Foco, names) and puts those edits on the link, so whoever opens
+// it afterwards gets the clips as the Studio left them, as if the sender had edited them on the phone (2026-12-04).
+// Only what a phone's own share carries changes: each clip's edit data (cut, name, framing mode, the framings' ranges)
+// and its framing files (focus.json, ball.json, the phone's format, made by the same code). The video stays as sent.
+
+const SHARE_CODE = /^[0-9A-Za-z]{22}$/;
+const FRAMING_MAX = 2_000_000;
+
+async function hex(text: string): Promise<string> {
+  return Array.from(await sha256(text), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** A range of ms inside the clip, whole numbers. */
+function msRange(v: unknown, durationMs: number, name: string): { startMs: number; endMs: number } {
+  const r = v as Record<string, unknown> | null;
+  const a = r && typeof r.startMs === 'number' ? Math.round(r.startMs) : NaN;
+  const b = r && typeof r.endMs === 'number' ? Math.round(r.endMs) : NaN;
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a < 0 || b <= a) throw new Bad(`bad_${name}`);
+  // framings may reach a little past the clip's end (the analysis' margin), the cut may not
+  if (name === 'trim' && (b > durationMs + 50 || b - a < 300)) throw new Bad('bad_trim');
+  return { startMs: a, endMs: b };
+}
+
+/** A framing file as the phone writes it: `{ v: 1, startMs, stepMs, ... }`, sent as text. */
+function framingText(v: unknown, name: string): string {
+  if (typeof v !== 'string' || v.length === 0 || v.length > FRAMING_MAX) throw new Bad(`bad_${name}`);
+  let f: Record<string, unknown>;
+  try {
+    f = JSON.parse(v);
+  } catch {
+    throw new Bad(`bad_${name}`);
+  }
+  if (f === null || typeof f !== 'object' || f.v !== 1 || typeof f.startMs !== 'number' || typeof f.stepMs !== 'number') {
+    throw new Bad(`bad_${name}`);
+  }
+  return v;
+}
+
+async function putShareFile(key: string, text: string): Promise<void> {
+  const url = await presignIn(privateBucket, key, 'PUT', 300);
+  const res = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: text });
+  if (!res.ok) {
+    console.error('studio share put', key, res.status, await res.text());
+    throw new Bad('upload', 502);
+  }
+}
+
+/**
+ * { code, shareId?, clips: [{ position, trim: {startMs, endMs}, name?: string | null, framing: 'ball' | 'focus' | 'none',
+ *   focus?: { startMs, endMs, file }, ball?: { startMs, endMs, sport, rules, file } }] } → { updated, skipped }
+ * `code` is the link's; `shareId` names the recording when the link is a group. A clip not uploaded yet is skipped.
+ * `name` null takes the clip's name off; absent leaves it.
+ */
+async function sharesEdit(a: Record<string, unknown>) {
+  const code = typeof a.code === 'string' ? a.code : '';
+  if (!SHARE_CODE.test(code)) throw new Bad('bad_code');
+  const link = check(await db.from('shares').select('id, kind, state, expires_at').eq('token_hash', `\\x${await hex(code)}`).maybeSingle());
+  if (link === null) throw new Bad('not_found', 404);
+  if (link.state === 'off') throw new Bad('share_off', 409);
+  if (link.state === 'expired' || Date.parse(link.expires_at) <= Date.now()) throw new Bad('share_expired', 409);
+  const reported = await db.from('reports').select('id', { count: 'exact', head: true }).eq('share_id', link.id).in('state', ['open', 'removed']);
+  if (reported.error) throw new Bad('server', 500);
+  if ((reported.count ?? 0) > 0) throw new Bad('share_removed', 409);
+
+  let shareId = link.id as string;
+  if (link.kind === 'group') {
+    const child = id(a.shareId, 'shareId');
+    const row = check(await db.from('shares').select('id').eq('id', child).eq('group_id', link.id).maybeSingle());
+    if (row === null) throw new Bad('not_found', 404);
+    shareId = child;
+  } else if (a.shareId !== undefined && a.shareId !== link.id) {
+    throw new Bad('not_found', 404);
+  }
+
+  const clips = Array.isArray(a.clips) ? (a.clips as Record<string, unknown>[]) : [];
+  if (clips.length === 0 || clips.length > 20) throw new Bad('bad_clips');
+  const rows = check(
+    await db.from('share_clips').select('position, duration_ms, edit, has_focus, has_ball, upload_state').eq('share_id', shareId)
+      .in('position', clips.map((c) => Number(c.position))),
+  ) as { position: number; duration_ms: number; edit: Record<string, unknown> | null; has_focus: boolean; has_ball: boolean; upload_state: string }[];
+
+  let updated = 0;
+  const skipped: number[] = [];
+  for (const c of clips) {
+    const row = rows.find((r) => r.position === Number(c.position));
+    if (row === undefined || row.upload_state !== 'done') {
+      skipped.push(Number(c.position));
+      continue;
+    }
+    const duration = Number(row.duration_ms);
+    const trim = msRange(c.trim, duration, 'trim');
+    const framing = c.framing;
+    if (framing !== 'ball' && framing !== 'focus' && framing !== 'none') throw new Bad('bad_framing');
+    const meta: Record<string, unknown> = { ...(row.edit ?? {}) };
+    const inner: Record<string, unknown> = { muted: false, ...((meta.edit as Record<string, unknown> | undefined) ?? {}) };
+    inner.framing = framing;
+    meta.edit = inner;
+    meta.trim = trim;
+    if (meta.bounds === undefined) meta.bounds = { startMs: 0, endMs: duration };
+    if (c.name === null) delete meta.name;
+    else if (c.name !== undefined) {
+      const name = str(c.name, 60, 'name');
+      if (name) meta.name = name;
+      else delete meta.name;
+    }
+    const prefix = `shares/${shareId}/clips/${row.position}`;
+    let hasFocus = row.has_focus;
+    let hasBall = row.has_ball;
+    if (c.focus !== undefined && c.focus !== null) {
+      const f = c.focus as Record<string, unknown>;
+      await putShareFile(`${prefix}/focus.json`, framingText(f.file, 'focus'));
+      meta.focus = msRange(f, duration, 'focus');
+      hasFocus = true;
+    }
+    if (c.ball !== undefined && c.ball !== null) {
+      const b = c.ball as Record<string, unknown>;
+      await putShareFile(`${prefix}/ball.json`, framingText(b.file, 'ball'));
+      const sport = str(b.sport, 20, 'sport');
+      const rules = str(b.rules, 40, 'rules');
+      meta.ball = { ...msRange(b, duration, 'ball'), ...(sport ? { sport } : {}), ...(rules ? { rules } : {}) };
+      hasBall = true;
+    }
+    meta.studioAt = new Date().toISOString();
+    check(
+      await db.from('share_clips').update({ edit: meta, has_focus: hasFocus, has_ball: hasBall })
+        .eq('share_id', shareId).eq('position', row.position),
+    );
+    updated++;
+  }
+  return { updated, skipped };
+}
+
 // -----------------------------------------------------------------------------------------------------------------------
 
 const actions: Record<string, (a: Record<string, unknown>) => Promise<unknown>> = {
@@ -391,6 +542,7 @@ const actions: Record<string, (a: Record<string, unknown>) => Promise<unknown>> 
   'events.get': eventGet,
   'events.save': eventSave,
   'events.publish': eventPublish,
+  'events.delete': eventDelete,
   'events.coverSign': coverSign,
   'events.coverConfirm': coverConfirm,
   'games.save': gameSave,
@@ -403,6 +555,7 @@ const actions: Record<string, (a: Record<string, unknown>) => Promise<unknown>> 
   'athletes.save': athletesSave,
   'athletes.delete': (a) => remove('event_athletes', a),
   'tags.set': tagsSet,
+  'shares.edit': sharesEdit,
 };
 
 Deno.serve(async (req) => {
