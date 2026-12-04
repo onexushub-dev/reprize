@@ -24,7 +24,7 @@ $$;
 
 create table public.events (
   id uuid primary key default gen_random_uuid(),
-  -- The address: reprizeapp.com/events/<slug>.
+  -- The address: reprizeapp.com/eventos/<slug>.
   slug text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(slug) <= 80),
   name text not null check (char_length(name) between 1 and 120),
   sport text not null check (sport in ('basquete', 'beachTennis', 'tenis')),

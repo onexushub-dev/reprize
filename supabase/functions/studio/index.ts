@@ -24,6 +24,14 @@ const publicBucket = Deno.env.get('R2_EVENTS_PUBLIC_BUCKET') || privateBucket;
 /** Days a championship sells after it is published, and the most the Studio may extend it to. */
 const SALES_DAYS = 30;
 const MAX_SALES_DAYS = 60;
+
+/** Where the sales window starts: when the event is published, or the day after it ends if it was published early
+ * (an upcoming event shows "Em breve" on the site, and its sales days only start counting once it is over). */
+function salesStart(publishedAt: number, startsOn: string | null, endsOn: string | null): number {
+  const last = endsOn ?? startsOn;
+  const after = last ? Date.parse(`${last}T00:00:00-03:00`) + 864e5 : NaN;
+  return Number.isNaN(after) ? publishedAt : Math.max(publishedAt, after);
+}
 const UPLOAD_SECONDS = 3600;
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -115,6 +123,33 @@ function tiers(v: unknown): { min: number; pct: number }[] {
   return out.sort((x, y) => x.min - y.min);
 }
 
+// The Brazilian states, for the filter on the events home.
+const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ',
+  'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
+
+/** The athlete pack's discount: a whole percentage from 0 (no pack) to 90. */
+function pct(v: unknown): number {
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > 90) throw new Bad('bad_athlete_pack');
+  return v;
+}
+
+const ORGANIZER = ['name', 'instagram', 'whatsapp', 'facebook', 'site', 'tiktok', 'youtube', 'email'];
+
+/** Who runs the event and where to find them: only the known keys, short strings, empty ones left out. */
+function organizer(v: unknown): Record<string, string> {
+  if (v === undefined || v === null) return {};
+  if (typeof v !== 'object' || Array.isArray(v)) throw new Bad('bad_organizer');
+  const out: Record<string, string> = {};
+  for (const [k, raw] of Object.entries(v as Record<string, unknown>)) {
+    if (!ORGANIZER.includes(k)) throw new Bad('bad_organizer');
+    if (typeof raw !== 'string') throw new Bad('bad_organizer');
+    const t = raw.trim();
+    if (t.length > 200) throw new Bad('bad_organizer');
+    if (t) out[k] = t;
+  }
+  return out;
+}
+
 async function eventSave(a: Record<string, unknown>) {
   const e = (a.event ?? {}) as Record<string, unknown>;
   const row: Record<string, unknown> = {
@@ -130,18 +165,26 @@ async function eventSave(a: Record<string, unknown>) {
     price_game_cents: cents(e.priceGameCents, 'price_game'),
     discount_tiers: tiers(e.discountTiers),
     indexable: e.indexable === true,
+    description: str(e.description, 2000, 'description'),
+    organizer: organizer(e.organizer),
+    uf: str(e.uf, 2, 'uf'),
+    athlete_pack_pct: e.athletePackPct === undefined || e.athletePackPct === null ? 20 : pct(e.athletePackPct),
   };
+  if (row.uf !== null && !UFS.includes(row.uf as string)) throw new Bad('bad_uf');
   if (!slug.test(row.slug as string)) throw new Bad('bad_slug');
   if (!['basquete', 'beachTennis', 'tenis'].includes(row.sport as string)) throw new Bad('bad_sport');
   if (e.id !== undefined) {
     const eventId = id(e.id, 'id');
     // Extending the sales, never past MAX_SALES_DAYS after publishing.
     if (e.salesEndAt !== undefined) {
-      const current = check(await db.from('events').select('published_at').eq('id', eventId).maybeSingle());
+      const current = check(
+        await db.from('events').select('published_at, starts_on, ends_on').eq('id', eventId).maybeSingle(),
+      );
       if (current === null) throw new Bad('not_found', 404);
       const end = Date.parse(String(e.salesEndAt));
       const published = current.published_at ? Date.parse(current.published_at) : NaN;
-      if (Number.isNaN(end) || Number.isNaN(published) || end > published + MAX_SALES_DAYS * 864e5) {
+      const start = Number.isNaN(published) ? NaN : salesStart(published, current.starts_on, current.ends_on);
+      if (Number.isNaN(end) || Number.isNaN(start) || end > start + MAX_SALES_DAYS * 864e5) {
         throw new Bad('bad_sales_end');
       }
       row.sales_end_at = new Date(end).toISOString();
@@ -156,7 +199,9 @@ async function eventSave(a: Record<string, unknown>) {
 /** Publishing opens the sales for SALES_DAYS (counted from the first publish); unpublishing hides it again. */
 async function eventPublish(a: Record<string, unknown>) {
   const eventId = id(a.id, 'id');
-  const current = check(await db.from('events').select('state, published_at, sales_end_at').eq('id', eventId).maybeSingle());
+  const current = check(
+    await db.from('events').select('state, published_at, sales_end_at, starts_on, ends_on').eq('id', eventId).maybeSingle(),
+  );
   if (current === null) throw new Bad('not_found', 404);
   if (current.state === 'closed') throw new Bad('closed', 409);
   if (a.publish === false) {
@@ -164,7 +209,8 @@ async function eventPublish(a: Record<string, unknown>) {
   }
   const now = new Date();
   const publishedAt = current.published_at ?? now.toISOString();
-  const salesEnd = current.sales_end_at ?? new Date(Date.parse(publishedAt) + SALES_DAYS * 864e5).toISOString();
+  const start = salesStart(Date.parse(publishedAt), current.starts_on, current.ends_on);
+  const salesEnd = current.sales_end_at ?? new Date(start + SALES_DAYS * 864e5).toISOString();
   return {
     event: check(
       await db
@@ -254,7 +300,10 @@ async function remove(table: 'event_games' | 'event_clips' | 'event_athletes', a
 
 async function deleteClipFiles(eventId: string, clipId: string, originalKey: string | null) {
   for (const key of await listKeys(`events/${eventId}/${clipId}/`, publicBucket)) await deleteKey(key, publicBucket);
-  if (originalKey) await deleteKey(originalKey, privateBucket);
+  // The original and the Modo Foco: Bola file live in the clip's private folder.
+  const kept = await listKeys(`events-private/${eventId}/${clipId}/`, privateBucket);
+  for (const key of kept) await deleteKey(key, privateBucket);
+  if (originalKey && !kept.includes(originalKey)) await deleteKey(originalKey, privateBucket);
 }
 
 /** Publishes or hides clips (and the games they are in, when asked). */
@@ -276,24 +325,33 @@ async function clipsPublish(a: Record<string, unknown>) {
 
 // Uploads --------------------------------------------------------------------------------------------------------------
 
-type Part = 'cover' | 'preview' | 'original';
+// A clip's files: its cover and 2 watermarked previews (public: the Modo Foco: Bola one and the original framing one),
+// and the 2 files a buyer gets (private): the original and the Modo Foco: Bola version (vertical 9:16, the camera
+// follows the ball), all made by the Studio.
+type Part = 'cover' | 'preview' | 'preview_original' | 'original' | 'focus';
+const PARTS: Part[] = ['cover', 'preview', 'preview_original', 'original', 'focus'];
+const isPrivate = (part: Part) => part === 'original' || part === 'focus';
 const partKey = (eventId: string, clipId: string, part: Part, nonce: string) =>
   part === 'original'
     ? `events-private/${eventId}/${clipId}/${nonce}.mp4`
-    : `events/${eventId}/${clipId}/${part === 'cover' ? `cover-${nonce}.jpg` : `preview-${nonce}.mp4`}`;
+    : part === 'focus'
+      ? `events-private/${eventId}/${clipId}/focus-${nonce}.mp4`
+      : `events/${eventId}/${clipId}/${
+          part === 'cover' ? `cover-${nonce}.jpg` : part === 'preview_original' ? `preview-original-${nonce}.mp4` : `preview-${nonce}.mp4`
+        }`;
 
 /** Upload addresses for a clip's files. Every upload gets new names, so a cached old preview is never served. */
 async function uploadsSign(a: Record<string, unknown>) {
   const clipId = id(a.clipId, 'clip_id');
   const parts = (Array.isArray(a.parts) ? a.parts : ['cover', 'preview', 'original']) as Part[];
-  if (parts.length === 0 || parts.some((p) => !['cover', 'preview', 'original'].includes(p))) throw new Bad('bad_parts');
+  if (parts.length === 0 || parts.some((p) => !PARTS.includes(p))) throw new Bad('bad_parts');
   const clip = check(await db.from('event_clips').select('event_id').eq('id', clipId).maybeSingle());
   if (clip === null) throw new Bad('not_found', 404);
   const nonce = crypto.randomUUID().replaceAll('-', '');
   const uploads: Record<string, { key: string; url: string }> = {};
   for (const part of parts) {
     const key = partKey(clip.event_id, clipId, part, nonce);
-    uploads[part] = { key, url: await presignIn(part === 'original' ? privateBucket : publicBucket, key, 'PUT', UPLOAD_SECONDS) };
+    uploads[part] = { key, url: await presignIn(isPrivate(part) ? privateBucket : publicBucket, key, 'PUT', UPLOAD_SECONDS) };
   }
   return { uploads };
 }
@@ -303,17 +361,21 @@ async function uploadsConfirm(a: Record<string, unknown>) {
   const clipId = id(a.clipId, 'clip_id');
   const keys = (a.keys ?? {}) as Partial<Record<Part, string>>;
   const clip = check(
-    await db.from('event_clips').select('event_id, cover_key, preview_key, original_key').eq('id', clipId).maybeSingle(),
+    await db
+      .from('event_clips')
+      .select('event_id, cover_key, preview_key, preview_original_key, original_key, focus_key')
+      .eq('id', clipId)
+      .maybeSingle(),
   );
   if (clip === null) throw new Bad('not_found', 404);
   const update: Record<string, unknown> = {};
   const replaced: { bucket: string; key: string }[] = [];
-  for (const part of ['cover', 'preview', 'original'] as Part[]) {
+  for (const part of PARTS) {
     const key = keys[part];
     if (key === undefined) continue;
-    const prefix = part === 'original' ? `events-private/${clip.event_id}/${clipId}/` : `events/${clip.event_id}/${clipId}/`;
+    const prefix = isPrivate(part) ? `events-private/${clip.event_id}/${clipId}/` : `events/${clip.event_id}/${clipId}/`;
     if (typeof key !== 'string' || !key.startsWith(prefix) || key.includes('..')) throw new Bad(`bad_${part}_key`);
-    const bucket = part === 'original' ? privateBucket : publicBucket;
+    const bucket = isPrivate(part) ? privateBucket : publicBucket;
     const size = await objectSize(key, bucket);
     if (size === null || size === 0) return json({ error: 'not_uploaded', part }, 409);
     const column = `${part}_key` as const;
@@ -321,6 +383,7 @@ async function uploadsConfirm(a: Record<string, unknown>) {
     if (old && old !== key) replaced.push({ bucket, key: old });
     update[column] = key;
     if (part === 'original') update.original_bytes = size;
+    if (part === 'focus') update.focus_bytes = size;
   }
   const saved = check(await db.from('event_clips').update(update).eq('id', clipId).select('*').single());
   for (const r of replaced) {
@@ -346,7 +409,9 @@ async function eventDelete(a: Record<string, unknown>) {
   const clips = check(await db.from('event_clips').select('original_key').eq('event_id', eventId)) as {
     original_key: string | null;
   }[];
-  for (const c of clips) if (c.original_key) await deleteKey(c.original_key, privateBucket);
+  const kept = await listKeys(`events-private/${eventId}/`, privateBucket);
+  for (const key of kept) await deleteKey(key, privateBucket);
+  for (const c of clips) if (c.original_key && !kept.includes(c.original_key)) await deleteKey(c.original_key, privateBucket);
   for (const key of await listKeys(`events/${eventId}/`, publicBucket)) await deleteKey(key, publicBucket);
   check(await db.from('events').delete().eq('id', eventId));
   return { deleted: 1 };
