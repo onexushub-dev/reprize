@@ -69,6 +69,8 @@ const check = <T>(r: { data: T; error: { message: string } | null }): T => {
   if (r.error) {
     // A unique slug or name already taken is the Studio's to fix; the rest is ours.
     if (/duplicate key/.test(r.error.message)) throw new Bad('taken', 409);
+    // The gallery tables are not in this project yet (migration not pushed): say so instead of a bare 500.
+    if (/schema cache|relation .* does not exist/.test(r.error.message)) throw new Bad('gallery_off', 503);
     console.error('studio db', r.error.message);
     throw new Bad('server', 500);
   }
