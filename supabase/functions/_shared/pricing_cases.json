@@ -1,0 +1,201 @@
+[
+  {
+    "name": "one clip",
+    "picked": [
+      "c1"
+    ],
+    "games": [],
+    "prices": {
+      "clipCents": 1000,
+      "gameCents": null,
+      "tiers": []
+    },
+    "totalCents": 1000,
+    "wholeGames": []
+  },
+  {
+    "name": "three clips, tier 3/20",
+    "picked": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "games": [],
+    "prices": {
+      "clipCents": 1000,
+      "gameCents": null,
+      "tiers": [
+        {
+          "min": 3,
+          "pct": 20
+        }
+      ]
+    },
+    "totalCents": 2400,
+    "wholeGames": []
+  },
+  {
+    "name": "six clips, tiers 3/20 and 6/30",
+    "picked": [
+      "c1",
+      "c2",
+      "c3",
+      "c4",
+      "c5",
+      "c6"
+    ],
+    "games": [],
+    "prices": {
+      "clipCents": 1000,
+      "gameCents": null,
+      "tiers": [
+        {
+          "min": 3,
+          "pct": 20
+        },
+        {
+          "min": 6,
+          "pct": 30
+        }
+      ]
+    },
+    "totalCents": 4200,
+    "wholeGames": []
+  },
+  {
+    "name": "whole game cheaper",
+    "picked": [
+      "c1",
+      "c2",
+      "c3",
+      "c4"
+    ],
+    "games": [
+      {
+        "id": "g1",
+        "clips": [
+          "c1",
+          "c2",
+          "c3",
+          "c4"
+        ]
+      }
+    ],
+    "prices": {
+      "clipCents": 1000,
+      "gameCents": 3000,
+      "tiers": []
+    },
+    "totalCents": 3000,
+    "wholeGames": [
+      "g1"
+    ]
+  },
+  {
+    "name": "whole game dearer than tiered clips",
+    "picked": [
+      "c1",
+      "c2",
+      "c3",
+      "c4"
+    ],
+    "games": [
+      {
+        "id": "g1",
+        "clips": [
+          "c1",
+          "c2",
+          "c3",
+          "c4"
+        ]
+      }
+    ],
+    "prices": {
+      "clipCents": 1000,
+      "gameCents": 3500,
+      "tiers": [
+        {
+          "min": 3,
+          "pct": 20
+        }
+      ]
+    },
+    "totalCents": 3200,
+    "wholeGames": []
+  },
+  {
+    "name": "game own price over event price",
+    "picked": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "games": [
+      {
+        "id": "g1",
+        "clips": [
+          "c1",
+          "c2",
+          "c3"
+        ],
+        "gameCents": 2000
+      }
+    ],
+    "prices": {
+      "clipCents": 1000,
+      "gameCents": 5000,
+      "tiers": []
+    },
+    "totalCents": 2000,
+    "wholeGames": [
+      "g1"
+    ]
+  },
+  {
+    "name": "game incomplete",
+    "picked": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "games": [
+      {
+        "id": "g1",
+        "clips": [
+          "c1",
+          "c2",
+          "c3",
+          "c4"
+        ]
+      }
+    ],
+    "prices": {
+      "clipCents": 1000,
+      "gameCents": 1500,
+      "tiers": []
+    },
+    "totalCents": 3000,
+    "wholeGames": []
+  },
+  {
+    "name": "rounding",
+    "picked": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "games": [],
+    "prices": {
+      "clipCents": 990,
+      "gameCents": null,
+      "tiers": [
+        {
+          "min": 3,
+          "pct": 10
+        }
+      ]
+    },
+    "totalCents": 2673,
+    "wholeGames": []
+  }
+]
