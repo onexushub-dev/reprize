@@ -1,0 +1,39 @@
+{
+  "id": "evt_1Pix00002",
+  "object": "event",
+  "api_version": "2026-11-17.clover",
+  "created": 1796385600,
+  "livemode": false,
+  "pending_webhooks": 1,
+  "request": {
+    "id": null,
+    "idempotency_key": null
+  },
+  "type": "checkout.session.async_payment_succeeded",
+  "data": {
+    "object": {
+      "id": "cs_test_pix00001",
+      "object": "checkout.session",
+      "amount_subtotal": 3600,
+      "amount_total": 3600,
+      "currency": "brl",
+      "customer_details": {
+        "email": "bruno@example.com",
+        "name": "Ana Souza",
+        "phone": null,
+        "tax_exempt": "none"
+      },
+      "customer_email": null,
+      "expires_at": 1796387400,
+      "livemode": false,
+      "metadata": {
+        "order_id": "0b6f3c2e-5a1d-4c8e-9f7a-2d4e6b8c0a12"
+      },
+      "mode": "payment",
+      "payment_intent": "pi_3QxPix00001",
+      "payment_status": "paid",
+      "status": "complete",
+      "ui_mode": "embedded_page"
+    }
+  }
+}

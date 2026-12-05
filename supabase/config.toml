@@ -49,3 +49,8 @@ verify_jwt = false
 # Public: the site's /api/events/checkout opens the payment of a cart of event clips (no sign-in).
 [functions.event-checkout]
 verify_jwt = false
+
+# Public: Stripe's webhook (checks the Stripe-Signature header itself) turns payments, expiries and refunds into order
+# state changes.
+[functions.stripe-webhook]
+verify_jwt = false
