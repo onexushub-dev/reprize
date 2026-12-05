@@ -141,6 +141,8 @@ function organizer(v: unknown): Record<string, string> {
   if (typeof v !== 'object' || Array.isArray(v)) throw new Bad('bad_organizer');
   const out: Record<string, string> = {};
   for (const [k, raw] of Object.entries(v as Record<string, unknown>)) {
+    // The logo is set by events.logoConfirm only (an uploaded file); a save keeps the one there (eventSave).
+    if (k === 'logo') continue;
     if (!ORGANIZER.includes(k)) throw new Bad('bad_organizer');
     if (typeof raw !== 'string') throw new Bad('bad_organizer');
     const t = raw.trim();
@@ -189,6 +191,10 @@ async function eventSave(a: Record<string, unknown>) {
       }
       row.sales_end_at = new Date(end).toISOString();
     }
+    // The organizer's logo is not in the form: kept as it is.
+    const had = check(await db.from('events').select('organizer').eq('id', eventId).maybeSingle());
+    const logo = (had?.organizer as Record<string, unknown> | null)?.logo;
+    if (typeof logo === 'string') row.organizer = { ...(row.organizer as Record<string, string>), logo };
     const saved = check(await db.from('events').update(row).eq('id', eventId).select('*').maybeSingle());
     if (saved === null) throw new Bad('not_found', 404);
     return { event: saved };
@@ -445,6 +451,38 @@ async function coverConfirm(a: Record<string, unknown>) {
   if (!key.startsWith(`events/${eventId}/cover-`)) throw new Bad('bad_key');
   if (!(await objectSize(key, publicBucket))) return json({ error: 'not_uploaded' }, 409);
   return { event: check(await db.from('events').update({ cover_key: key }).eq('id', eventId).select('*').single()) };
+}
+
+/** The organizer's logo (public bucket, square JPEG made by the Studio): signed, then confirmed into organizer.logo. */
+async function logoSign(a: Record<string, unknown>) {
+  const eventId = id(a.eventId, 'event_id');
+  const key = `events/${eventId}/logo-${crypto.randomUUID().replaceAll('-', '')}.jpg`;
+  return { key, url: await presignIn(publicBucket, key, 'PUT', UPLOAD_SECONDS) };
+}
+
+/** { eventId, key } puts the uploaded logo on the event; { eventId, key: null } takes it off. The old file is deleted. */
+async function logoConfirm(a: Record<string, unknown>) {
+  const eventId = id(a.eventId, 'event_id');
+  const key = a.key === null ? null : (str(a.key, 200, 'key', true) as string);
+  if (key !== null) {
+    if (!key.startsWith(`events/${eventId}/logo-`)) throw new Bad('bad_key');
+    if (!(await objectSize(key, publicBucket))) return json({ error: 'not_uploaded' }, 409);
+  }
+  const current = check(await db.from('events').select('organizer').eq('id', eventId).maybeSingle());
+  if (current === null) throw new Bad('not_found', 404);
+  const organizer = { ...((current.organizer ?? {}) as Record<string, string>) };
+  const old = organizer.logo;
+  if (key === null) delete organizer.logo;
+  else organizer.logo = key;
+  const event = check(await db.from('events').update({ organizer }).eq('id', eventId).select('*').single());
+  if (old && old !== key) {
+    try {
+      await deleteKey(old, publicBucket);
+    } catch (e) {
+      console.error('studio: old logo kept', old, String(e));
+    }
+  }
+  return { event };
 }
 
 // Athletes and tags ----------------------------------------------------------------------------------------------------
@@ -723,6 +761,8 @@ const actions: Record<string, (a: Record<string, unknown>) => Promise<unknown>> 
   'events.delete': eventDelete,
   'events.coverSign': coverSign,
   'events.coverConfirm': coverConfirm,
+  'events.logoSign': logoSign,
+  'events.logoConfirm': logoConfirm,
   'games.save': gameSave,
   'games.delete': (a) => remove('event_games', a),
   'clips.save': clipSave,
