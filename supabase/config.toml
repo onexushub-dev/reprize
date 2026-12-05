@@ -54,3 +54,7 @@ verify_jwt = false
 # state changes.
 [functions.stripe-webhook]
 verify_jwt = false
+
+# Public: the site's order page asks for an order by its code and gets its state and signed downloads (no sign-in).
+[functions.order]
+verify_jwt = false

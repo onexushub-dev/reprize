@@ -24,15 +24,17 @@ export function presign(key: string, method: 'PUT' | 'GET' | 'HEAD', seconds: nu
   return presignIn(env('R2_BUCKET'), key, method, seconds);
 }
 
-/** The same, in another bucket of the account (the gallery's public bucket). */
+/** The same, in another bucket of the account (the gallery's public bucket). `query` is signed with the URL. */
 export async function presignIn(
   bucket: string,
   key: string,
   method: 'PUT' | 'GET' | 'HEAD',
   seconds: number,
+  query?: Record<string, string>,
 ): Promise<string> {
   const path = key.split('/').map(encodeURIComponent).join('/');
   const url = new URL(`${bucketBase(bucket)}/${path}`);
+  for (const [name, value] of Object.entries(query ?? {})) url.searchParams.set(name, value);
   url.searchParams.set('X-Amz-Expires', String(seconds));
   const signed = await r2.sign(new Request(url, { method }), { aws: { signQuery: true } });
   return signed.url;
