@@ -5,6 +5,7 @@
 //   { state: 'active', kind, title, sport, clips, from, expiresAt, cover: { video, image } | null }
 //   a group (docs/superpowers/specs/2026-11-22-multi-recording-share-design.md §7) adds
 //   recordings: [{ title, clips }] in the sender's order; its title and sport are null ("N gravações de Ana").
+//   A joined group (cameras of one game, 2026-12-05) answers as kind 'recording', with the first camera's title and sport.
 // Never the clips themselves.
 //   { state: 'expired' | 'off' | 'removed' }  (removed: reported, down until reviewed, §8.3)
 //   404 { state: 'not_found' }
@@ -22,7 +23,7 @@ Deno.serve(async (req) => {
 
   const found = await db
     .from('shares')
-    .select('id, owner, kind, title, sport, clip_count, state, expires_at')
+    .select('id, owner, kind, title, sport, clip_count, state, expires_at, joined')
     .eq('token_hash', `\\x${await sha256Hex(code)}`)
     .maybeSingle();
   if (found.error) return json({ error: 'server' }, 500);
@@ -44,10 +45,18 @@ Deno.serve(async (req) => {
 
   // A group lists its recordings by title and clip count only (the page shows the list; the clips stay in the app).
   let recordings: { title: string | null; clips: number }[] | undefined = undefined;
+  let kind = share.kind, title = share.title, sport = share.sport;
   if (share.kind === 'group') {
-    const children = await db.from('shares').select('title, clip_count').eq('group_id', share.id).order('group_position');
+    const children = await db.from('shares').select('title, sport, clip_count').eq('group_id', share.id).order('group_position');
     if (children.error) return json({ error: 'server' }, 500);
-    recordings = (children.data || []).map((r) => ({ title: r.title, clips: r.clip_count }));
+    if (share.joined === true) {
+      // Cameras joined into one game (2026-12-05 join-camera design): the app opens it as one recording, so does the page.
+      kind = 'recording';
+      title = children.data?.[0]?.title ?? null;
+      sport = children.data?.[0]?.sport ?? null;
+    } else {
+      recordings = (children.data || []).map((r) => ({ title: r.title, clips: r.clip_count }));
+    }
   }
 
   // The cover exists once the sender's phone uploaded it; until then the page shows the share without a preview.
@@ -69,9 +78,9 @@ Deno.serve(async (req) => {
 
   return json({
     state: 'active',
-    kind: share.kind,
-    title: share.title,
-    sport: share.sport,
+    kind,
+    title,
+    sport,
     clips: share.clip_count,
     from,
     expiresAt: share.expires_at,
