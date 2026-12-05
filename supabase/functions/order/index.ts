@@ -14,7 +14,7 @@ const check = <T>(r: { data: T; error: { message: string } | null }): T => {
   return r.data;
 };
 
-type ClipRow = { id: string; position: number; name: string | null; original_key: string | null; focus_key: string | null };
+type ClipRow = { id: string; position: number; name: string | null; original_key: string | null; focus_key: string | null; cover_key: string | null };
 
 const toClip = (c: ClipRow, label: string, fileLabel?: string): OrderClip => ({
   id: c.id,
@@ -22,8 +22,9 @@ const toClip = (c: ClipRow, label: string, fileLabel?: string): OrderClip => ({
   fileLabel,
   originalKey: c.original_key,
   focusKey: c.focus_key,
+  coverKey: c.cover_key,
 });
-const gone = (label: string): OrderClip => ({ id: '', label, originalKey: null, focusKey: null });
+const gone = (label: string): OrderClip => ({ id: '', label, originalKey: null, focusKey: null, coverKey: null });
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
@@ -39,14 +40,14 @@ Deno.serve(async (req) => {
     const row = check(
       await db
         .from('orders')
-        .select('id, state, download_until, events(name, slug)')
+        .select('id, state, download_until, email, events(name, slug)')
         .eq('code_hash', `\\x${await sha256Hex(code)}`)
         .maybeSingle(),
     );
     const ev = row === null ? null : (Array.isArray(row.events) ? row.events[0] : row.events);
     const order = row === null || !ev
       ? null
-      : { state: row.state, downloadUntil: row.download_until, event: { name: ev.name, slug: ev.slug } };
+      : { state: row.state, downloadUntil: row.download_until, email: row.email, event: { name: ev.name, slug: ev.slug } };
 
     const items: { kind: 'clip' | 'game' | 'athlete'; label: string; clips: OrderClip[] }[] = [];
     if (order !== null && order.state === 'paid') {
@@ -55,7 +56,7 @@ Deno.serve(async (req) => {
       ) ?? [];
       const clipIds = rows.flatMap((r) => (r.kind === 'clip' && r.clip_id ? [r.clip_id as string] : []));
       const gameIds = rows.flatMap((r) => (r.kind === 'game' && r.game_id ? [r.game_id as string] : []));
-      const columns = 'id, game_id, position, name, original_key, focus_key';
+      const columns = 'id, game_id, position, name, original_key, focus_key, cover_key';
       // What was paid stays the buyer's: published or not.
       const single = clipIds.length === 0
         ? []

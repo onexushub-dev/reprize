@@ -5,12 +5,13 @@ import { buildAnswer, fileName, type OrderClip, sortItems, validCode } from './v
 const event = { name: 'Copa X', slug: 'copa-x' };
 const now = new Date('2026-12-10T12:00:00Z');
 const until = '2026-12-14T12:00:00Z';
-const paid = { state: 'paid' as const, downloadUntil: until, event };
+const paid = { state: 'paid' as const, downloadUntil: until, event, email: 'ana@example.com' };
 const clip = (id: string, label: string, original: string | null = `o/${id}`, focus: string | null = `f/${id}`): OrderClip => ({
   id,
   label,
   originalKey: original,
   focusKey: focus,
+  coverKey: `c/${id}`,
 });
 
 function spy() {
@@ -39,7 +40,7 @@ Deno.test('unknown order is not_found', async () => {
 Deno.test('pending, expired and refunded orders answer their state without signing', async () => {
   for (const state of ['pending', 'expired', 'refunded'] as const) {
     const { calls, sign } = spy();
-    const answer = await buildAnswer({ state, downloadUntil: until, event }, [{ label: 'x', clips: [clip('1', 'x')] }], now, sign);
+    const answer = await buildAnswer({ state, downloadUntil: until, event, email: 'ana@example.com' }, [{ label: 'x', clips: [clip('1', 'x')] }], now, sign);
     assert.deepEqual(answer, { state });
     assert.equal(calls.length, 0);
   }
@@ -52,12 +53,14 @@ Deno.test('paid within the window signs both files of every clip', async () => {
     state: 'paid',
     event,
     downloadUntil: until,
+    email: 'ana@example.com',
     items: [{
       label: 'Final · Clipe 3',
       files: [{
         label: 'Final · Clipe 3',
         original: 'signed:o/1:copa-x-final-clipe-3.mp4',
         focus: 'signed:f/1:copa-x-final-clipe-3-foco.mp4',
+        cover: 'c/1',
         removed: false,
       }],
     }],
@@ -77,7 +80,7 @@ Deno.test('a clip whose files are gone is removed and not signed', async () => {
   const answer = await buildAnswer(paid, [{ label: 'Old', clips: [clip('', 'Old', null, null)] }], now, sign);
   assert.equal(answer.state, 'paid');
   if (answer.state === 'paid') {
-    assert.deepEqual(answer.items[0].files, [{ label: 'Old', original: null, focus: null, removed: true }]);
+    assert.deepEqual(answer.items[0].files, [{ label: 'Old', original: null, focus: null, cover: 'c/', removed: true }]);
   }
   assert.equal(calls.length, 0);
 });
@@ -102,6 +105,7 @@ Deno.test('after download_until the order has ended', async () => {
     state: 'ended',
     event,
     downloadUntil: until,
+    email: 'ana@example.com',
   });
   assert.equal(calls.length, 0);
 });
@@ -136,4 +140,23 @@ Deno.test('two games\' clip 1 get different file names with their game names', a
     assert.equal(answer.items[0].files[0].original, 'signed:o/Final:copa-x-final-clipe-1.mp4');
     assert.equal(answer.items[1].files[0].focus, 'signed:f/Semifinal:copa-x-semifinal-clipe-1-foco.mp4');
   }
+});
+
+Deno.test('paid answer carries the e-mail and each file\'s cover key', async () => {
+  const a = await buildAnswer(paid, [{ label: 'Clipe 1', clips: [clip('1', 'Clipe 1')] }], now, spy().sign);
+  assert.equal(a.state, 'paid');
+  if (a.state !== 'paid') return;
+  assert.equal(a.email, 'ana@example.com');
+  assert.equal(a.items[0].files[0].cover, 'c/1');
+});
+Deno.test('a removed file keeps its cover; a clip without one answers null', async () => {
+  const removed = { ...clip('2', 'X', null), coverKey: 'c/2' };
+  const bare = { ...clip('3', 'Y'), coverKey: null };
+  const a = await buildAnswer(paid, [{ label: 'J', clips: [removed, bare] }], now, spy().sign);
+  if (a.state !== 'paid') throw new Error(a.state);
+  assert.deepEqual(a.items[0].files.map((f) => f.cover), ['c/2', null]);
+});
+Deno.test('ended answer carries the e-mail', async () => {
+  const a = await buildAnswer(paid, [], new Date('2026-12-20T00:00:00Z'), spy().sign);
+  assert.deepEqual(a, { state: 'ended', event, downloadUntil: until, email: 'ana@example.com' });
 });

@@ -11,15 +11,24 @@ export type OrderClip = {
   fileLabel?: string;
   originalKey: string | null;
   focusKey: string | null;
+  coverKey: string | null;
 };
-export type OrderFile = { label: string; original: string | null; focus: string | null; removed: boolean };
+// `cover` is the clip's cover key in the public bucket, not a URL.
+export type OrderFile = {
+  label: string;
+  original: string | null;
+  focus: string | null;
+  cover: string | null;
+  removed: boolean;
+};
 export type OrderAnswer =
   | { state: 'not_found' | 'pending' | 'expired' | 'refunded' }
-  | { state: 'ended'; event: { name: string; slug: string }; downloadUntil: string }
+  | { state: 'ended'; event: { name: string; slug: string }; downloadUntil: string; email: string }
   | {
     state: 'paid';
     event: { name: string; slug: string };
     downloadUntil: string;
+    email: string;
     items: { label: string; files: OrderFile[] }[];
   };
 
@@ -27,6 +36,7 @@ type Order = {
   state: 'pending' | 'paid' | 'refunded' | 'expired';
   downloadUntil: string | null;
   event: { name: string; slug: string };
+  email: string;
 };
 
 export function validCode(code: unknown): code is string {
@@ -63,7 +73,7 @@ export async function buildAnswer(
   const until = order.downloadUntil;
   // A paid order always has a window; without one nothing is signed.
   if (until === null || now.getTime() > new Date(until).getTime()) {
-    return { state: 'ended', event: order.event, downloadUntil: until ?? '' };
+    return { state: 'ended', event: order.event, downloadUntil: until ?? '', email: order.email };
   }
   const slug = order.event.slug;
   const result: { label: string; files: OrderFile[] }[] = [];
@@ -71,7 +81,7 @@ export async function buildAnswer(
     const files: OrderFile[] = [];
     for (const clip of item.clips) {
       if (clip.originalKey === null) {
-        files.push({ label: clip.label, original: null, focus: null, removed: true });
+        files.push({ label: clip.label, original: null, focus: null, cover: clip.coverKey, removed: true });
         continue;
       }
       const base = clip.fileLabel ?? clip.label;
@@ -79,9 +89,9 @@ export async function buildAnswer(
         sign(clip.originalKey, fileName(slug, base, false)),
         clip.focusKey === null ? Promise.resolve(null) : sign(clip.focusKey, fileName(slug, base, true)),
       ]);
-      files.push({ label: clip.label, original, focus, removed: false });
+      files.push({ label: clip.label, original, focus, cover: clip.coverKey, removed: false });
     }
     result.push({ label: item.label, files });
   }
-  return { state: 'paid', event: order.event, downloadUntil: until, items: result };
+  return { state: 'paid', event: order.event, downloadUntil: until, email: order.email, items: result };
 }
