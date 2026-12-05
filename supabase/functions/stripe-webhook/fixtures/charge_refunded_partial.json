@@ -1,0 +1,30 @@
+{
+  "id": "evt_1Ref00002",
+  "object": "event",
+  "api_version": "2026-11-17.clover",
+  "created": 1796990400,
+  "livemode": false,
+  "pending_webhooks": 1,
+  "request": {
+    "id": null,
+    "idempotency_key": null
+  },
+  "type": "charge.refunded",
+  "data": {
+    "object": {
+      "id": "ch_3QxCard0001",
+      "object": "charge",
+      "amount": 3600,
+      "amount_captured": 3600,
+      "amount_refunded": 1000,
+      "captured": true,
+      "currency": "brl",
+      "livemode": false,
+      "metadata": {},
+      "paid": true,
+      "payment_intent": "pi_3QxCard0001",
+      "refunded": false,
+      "status": "succeeded"
+    }
+  }
+}
