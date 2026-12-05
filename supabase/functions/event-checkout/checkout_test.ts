@@ -94,7 +94,6 @@ Deno.test('refuses a missing or unpublished event', () => {
   const notFound = { status: 404, error: 'not_found' };
   assertEquals(refusal(planOrder(body([g1Clips[0]]), null, games, NOW)), notFound);
   assertEquals(refusal(planOrder(body([g1Clips[0]]), event({ state: 'draft' }), games, NOW)), notFound);
-  assertEquals(refusal(planOrder(body([g1Clips[0]]), event({ state: 'closed' }), games, NOW)), notFound);
   assertEquals(
     refusal(planOrder(body([g1Clips[0]]), event({ filesDeletedAt: '2026-12-01T00:00:00Z' }), games, NOW)),
     notFound,
@@ -105,6 +104,11 @@ Deno.test('refuses a missing or unpublished event', () => {
 
 Deno.test('refuses after sales end', () => {
   const closed = { status: 410, error: 'sales_closed' };
+  assertEquals(refusal(planOrder(body([g1Clips[0]]), event({ state: 'closed' }), games, NOW)), closed);
+  assertEquals(
+    refusal(planOrder(body([g1Clips[0]]), event({ state: 'closed', filesDeletedAt: '2026-12-01T00:00:00Z' }), games, NOW)),
+    { status: 404, error: 'not_found' },
+  );
   const ended = new Date(NOW.getTime() - 1000).toISOString();
   assertEquals(refusal(planOrder(body([g1Clips[0]]), event({ salesEndAt: ended }), games, NOW)), closed);
   assertEquals(refusal(planOrder(body([g1Clips[0]]), event({ salesEndAt: NOW.toISOString() }), games, NOW)), closed);
@@ -220,7 +224,7 @@ Deno.test('sessionParams', () => {
       price_data: { currency: 'brl', unit_amount: 4900, product_data: { name: 'Copa Verão · 3 clipes e 1 jogo' } },
     },
   ]);
-  assertEquals(p.expires_at, NOW.getTime() / 1000 + 1800);
+  assertEquals(p.expires_at, NOW.getTime() / 1000 + 1800 + 120);
   assertEquals(p.payment_method_options?.pix?.expires_after_seconds, 1800);
   assertEquals(p.metadata, { order_id: orderId });
   assertEquals(p.payment_intent_data?.metadata, { order_id: orderId });
@@ -234,8 +238,10 @@ Deno.test('the session never expires before 30 minutes', () => {
   const now = new Date('2026-12-04T12:00:00.400Z');
   const site = 'https://reprizeapp.com';
   const p = sessionParams({ orderId: uuid(1), code: 'x', eventName: 'E', summary: '1 clipe', totalCents: 1, siteUrl: site, now });
-  ok((p.expires_at as number) * 1000 >= now.getTime() + 1800 * 1000);
+  // Two minutes beyond Stripe's 30-minute minimum, for its creation time coming after ours.
+  ok((p.expires_at as number) * 1000 >= now.getTime() + (1800 + 120) * 1000);
   ok(Number.isInteger(p.expires_at));
+  assertEquals(p.payment_method_options?.pix?.expires_after_seconds, 1800);
 });
 
 Deno.test('newCode', () => {

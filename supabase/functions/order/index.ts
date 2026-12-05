@@ -93,7 +93,9 @@ Deno.serve(async (req) => {
       new Date(),
       (key, name) =>
         presignIn(env('R2_BUCKET'), key, 'GET', 900, {
-          'response-content-disposition': `attachment; filename="${name}"`,
+          // No space and no quotes: a space travels as '+' in the signed query, which the bucket may not accept.
+          // The names are [a-z0-9.-] only, so a bare token is valid.
+          'response-content-disposition': `attachment;filename=${name}`,
         }),
     );
     return json(answer, answer.state === 'not_found' ? 404 : 200);

@@ -51,16 +51,26 @@ Copy the endpoint's signing secret (`whsec_...`) for step 4. While testing DEVL 
 ## 4. Function secrets
 
 Also create the API key: Developers → API keys → a **restricted key** with **Checkout Sessions: Write** (enough for the
-function). Test key in DEVL, live key in PROD. The code uses Stripe 23 with `ui_mode: 'embedded_page'`.
+function). Test key in DEVL, live key in PROD. The code uses Stripe 23 with `ui_mode: 'embedded_page'`. Verify it in
+DEVL (check 1 of step 8 creates a session): if Stripe refuses the key, its error names the missing permission; add that
+permission to the restricted key and try again. Give the live key the same permissions.
 
-Write the secrets in a file outside the repository, set them, then delete the file:
+Write the secrets in a file outside the repository, readable only by you, set them, then delete the file:
+
+```
+touch ~/reprize-event-checkout.env && chmod 600 ~/reprize-event-checkout.env   # before writing anything into it
+```
 
 ```
 # ~/reprize-event-checkout.env (outside reprize, deleted afterwards)
 STRIPE_SECRET_KEY=...              # restricted key (rk_test_... in DEVL, rk_live_... in PROD)
 STRIPE_WEBHOOK_SECRET=whsec_...    # of the endpoint made in step 3
-SITE_URL=https://reprizeapp.com    # optional; default is https://reprizeapp.com (base of the order link in the receipt)
+SITE_URL=...                       # base of the order link in the receipt; see below
 ```
+
+`SITE_URL`: in **DEVL**, the site the tester uses — the Vercel Preview URL (`https://<preview>.vercel.app`) or
+`http://localhost:4321` — so test receipts do not link to production. In **PROD**, `https://reprizeapp.com` (also the
+default when unset).
 
 ```
 cd reprize/supabase
@@ -73,10 +83,13 @@ The R2 secrets (`R2_*`) already exist from the sharing setup; the downloads sign
 
 ## 5. Stripe Dashboard settings (once per mode)
 
+Live mode needs the Stripe account **activated** (business details and bank account accepted) and **Pix approved** for
+the account (Settings → Payment methods shows Pix as active, not pending). Until both are done, live sessions fail.
+
 1. **Payment methods** (Settings → Payment methods): **Pix ON** (and cards). The functions ask for
    `allowed_payment_method_types: ['card', 'pix']`; without Pix on, session creation fails.
 2. **Receipts:** Settings → Customer emails → **Successful payments** on. The receipt carries the order link
-   `https://reprizeapp.com/orders/<code>`. In test mode Stripe does not send receipts by itself: send them by hand from
+   `<SITE_URL>/orders/<code>` (`https://reprizeapp.com/orders/<code>` in PROD). In test mode Stripe does not send receipts by itself: send them by hand from
    the payment's page ("Send receipt").
 
 ## 6. Site (Vercel, project reprize-lp)
@@ -99,8 +112,9 @@ While testing against DEVL, forward Stripe's events to the function:
 stripe listen --forward-to https://wkscydgikynfpfltpmht.supabase.co/functions/v1/stripe-webhook
 ```
 
-Its `whsec_...` (printed on start) goes into DEVL's `STRIPE_WEBHOOK_SECRET` while testing (set it as in step 4), and the
-Dashboard endpoint's secret goes back afterwards.
+Its `whsec_...` (printed on start) goes into DEVL's `STRIPE_WEBHOOK_SECRET` while testing (set it as in step 4). When the
+`stripe listen` session ends, **put the endpoint's own `whsec_...` back** into `STRIPE_WEBHOOK_SECRET` (same way, step
+4); otherwise every event the Dashboard endpoint delivers fails its signature check.
 
 ## 8. Checks
 
@@ -112,8 +126,10 @@ On DEVL (test keys, Preview site):
 3. Reload the page during the Pix wait: the order is still pending and then completes.
 4. Open `/orders/<code>` from the receipt link (send the receipt by hand in test mode).
 5. Full refund of the payment in the Dashboard: the order page says "Este pedido foi reembolsado."
+6. Dashboard → Developers → Webhooks → the endpoint → recent deliveries: every event answered **200**.
 
 On PROD (live keys, Production site):
 
-6. One real low-value purchase on `reprizeapp.com/eventos`, receipt received, download works, then refund it in the
+7. One real low-value purchase on `reprizeapp.com/eventos`, receipt received, download works, then refund it in the
    Dashboard and check the order page shows the refunded message.
+8. Dashboard (live mode) → Developers → Webhooks → the endpoint → recent deliveries: every event answered **200**.

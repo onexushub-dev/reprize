@@ -52,6 +52,9 @@ export type Refusal = {
 export const MAX_CLIPS = 200;
 /** The Checkout Session and its Pix code last this long (Stripe's minimum for a session). */
 export const SESSION_SECONDS = 1800;
+/** Added to the session's expires_at: Stripe measures the 30 minutes from its own creation time, which comes after
+ * ours (network, clock skew), and refuses a session that would expire sooner. */
+export const SESSION_SLACK_SECONDS = 120;
 /** order_items.label's limit in the database. */
 const LABEL_MAX = 200;
 
@@ -100,6 +103,7 @@ export function planOrder(
 
   // The event: public, with its files, on sale, in BRL.
   if (event === null || event.id.toLowerCase() !== eventId) return refuse(404, 'not_found');
+  if (event.state === 'closed' && event.filesDeletedAt === null) return refuse(410, 'sales_closed');
   if (event.state !== 'published' || event.filesDeletedAt !== null) return refuse(404, 'not_found');
   const end = event.salesEndAt === null ? NaN : Date.parse(event.salesEndAt);
   if (Number.isNaN(end) || end <= now.getTime() || !(event.prices.clipCents > 0)) return refuse(410, 'sales_closed');
@@ -199,8 +203,9 @@ export function sessionParams(a: {
         },
       },
     ],
-    // Rounded up: Stripe refuses a session that expires sooner than 30 minutes after it is created.
-    expires_at: Math.ceil(a.now.getTime() / 1000) + SESSION_SECONDS,
+    // Stripe refuses a session that expires sooner than 30 minutes after it creates it, by its own clock: rounded up,
+    // plus a margin. The Pix code still lasts exactly 30 minutes.
+    expires_at: Math.ceil(a.now.getTime() / 1000) + SESSION_SECONDS + SESSION_SLACK_SECONDS,
     payment_method_options: { pix: { expires_after_seconds: SESSION_SECONDS } },
     metadata: { order_id: a.orderId },
     payment_intent_data: {
