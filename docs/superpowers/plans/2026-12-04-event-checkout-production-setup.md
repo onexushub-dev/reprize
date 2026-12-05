@@ -101,8 +101,9 @@ PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...   # Preview
 PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_...   # Production
 ```
 
-Redeploy after setting them (the key is read at build time). `GALLERY_FUNCTIONS_BASE` only needs setting if the gallery
-functions live in a different project than `SHARE_API_BASE`'s; otherwise leave it unset.
+Redeploy after setting them (the key is read at build time). The functions are called in the gallery's project, with its key:
+`GALLERY_REST_BASE`'s project, else `SHARE_API_BASE`. `GALLERY_FUNCTIONS_BASE` only needs setting to call them
+elsewhere; otherwise leave it unset.
 
 ## 7. Local test of the webhook (DEVL, optional)
 
