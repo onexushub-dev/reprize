@@ -3,7 +3,15 @@
 // Spec: docs/superpowers/specs/2026-12-04-event-clip-checkout-design.md §1.3 and §2.3.
 import { CODE } from '../_shared/codes.ts';
 
-export type OrderClip = { id: string; label: string; originalKey: string | null; focusKey: string | null };
+// `fileLabel` is what the download file name is built from when it differs from the shown label (a game's clip adds
+// the game's name, so two games' "Clipe 1" do not collide).
+export type OrderClip = {
+  id: string;
+  label: string;
+  fileLabel?: string;
+  originalKey: string | null;
+  focusKey: string | null;
+};
 export type OrderFile = { label: string; original: string | null; focus: string | null; removed: boolean };
 export type OrderAnswer =
   | { state: 'not_found' | 'pending' | 'expired' | 'refunded' }
@@ -66,9 +74,10 @@ export async function buildAnswer(
         files.push({ label: clip.label, original: null, focus: null, removed: true });
         continue;
       }
+      const base = clip.fileLabel ?? clip.label;
       const [original, focus] = await Promise.all([
-        sign(clip.originalKey, fileName(slug, clip.label, false)),
-        clip.focusKey === null ? Promise.resolve(null) : sign(clip.focusKey, fileName(slug, clip.label, true)),
+        sign(clip.originalKey, fileName(slug, base, false)),
+        clip.focusKey === null ? Promise.resolve(null) : sign(clip.focusKey, fileName(slug, base, true)),
       ]);
       files.push({ label: clip.label, original, focus, removed: false });
     }

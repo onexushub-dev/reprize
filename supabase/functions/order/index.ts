@@ -16,9 +16,10 @@ const check = <T>(r: { data: T; error: { message: string } | null }): T => {
 
 type ClipRow = { id: string; position: number; name: string | null; original_key: string | null; focus_key: string | null };
 
-const toClip = (c: ClipRow, label: string): OrderClip => ({
+const toClip = (c: ClipRow, label: string, fileLabel?: string): OrderClip => ({
   id: c.id,
   label,
+  fileLabel,
   originalKey: c.original_key,
   focusKey: c.focus_key,
 });
@@ -62,18 +63,25 @@ Deno.serve(async (req) => {
       const ofGames = gameIds.length === 0
         ? []
         : check(await db.from('event_clips').select(columns).in('game_id', gameIds).order('position')) ?? [];
+      const games = gameIds.length === 0
+        ? []
+        : check(await db.from('event_games').select('id, name').in('id', gameIds)) ?? [];
       for (const r of rows) {
         if (r.kind === 'clip') {
           const c = single.find((x) => x.id === r.clip_id);
           items.push({ kind: 'clip', label: r.label, clips: [c ? toClip(c, r.label) : gone(r.label)] });
         } else if (r.kind === 'game') {
+          const gameName = games.find((g) => g.id === r.game_id)?.name ?? r.label;
           const clips = ofGames.filter((x) => x.game_id === r.game_id).sort((a, b) => a.position - b.position);
           items.push({
             kind: 'game',
             label: r.label,
             clips: clips.length === 0
               ? [gone(r.label)]
-              : clips.map((c) => toClip(c, c.name || `Clipe ${c.position}`)),
+              : clips.map((c) => {
+                const label = c.name || `Clipe ${c.position}`;
+                return toClip(c, label, `${gameName} · ${label}`);
+              }),
           });
         }
       }

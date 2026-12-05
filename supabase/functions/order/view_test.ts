@@ -122,3 +122,18 @@ Deno.test('sortItems puts games first, then by label', () => {
   ]);
   assert.deepEqual(sorted.map((i) => i.label), ['M', 'Z', 'A', 'B']);
 });
+
+Deno.test('two games\' clip 1 get different file names with their game names', async () => {
+  const { sign } = spy();
+  const game = (name: string): { label: string; clips: OrderClip[] } => ({
+    label: `Jogo: ${name}`,
+    clips: [{ ...clip(name, 'Clipe 1'), fileLabel: `${name} · Clipe 1` }],
+  });
+  const answer = await buildAnswer(paid, [game('Final'), game('Semifinal')], now, sign);
+  assert.equal(answer.state, 'paid');
+  if (answer.state === 'paid') {
+    assert.deepEqual(answer.items.map((i) => i.files[0].label), ['Clipe 1', 'Clipe 1']);
+    assert.equal(answer.items[0].files[0].original, 'signed:o/Final:copa-x-final-clipe-1.mp4');
+    assert.equal(answer.items[1].files[0].focus, 'signed:f/Semifinal:copa-x-semifinal-clipe-1-foco.mp4');
+  }
+});
