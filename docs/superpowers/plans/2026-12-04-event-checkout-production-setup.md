@@ -16,7 +16,7 @@ with admin access to the Supabase project.
 
 ## 1. Database
 
-Migration `20261205020000_order_payment_intent.sql` (the payment intent index). From `reprize/supabase`:
+Migration `20261205030000_order_payment_intent.sql` (the payment intent index). From `reprize/supabase`:
 
 ```
 npx supabase link --project-ref <ref>
