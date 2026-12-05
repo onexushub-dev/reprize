@@ -17,12 +17,17 @@
 //     durationMs, edit, ready, video?, focus?, ball?, thumb? }] }
 //   { state: 'active', kind: 'group', shareId, from, expiresAt, total, recordings: [{ shareId, title, sport, total,
 //     bytes, recordedMs }] }
+//   A joined link (several phones filming one game, joined in the Studio: docs/superpowers/specs/2026-12-05-join-camera-
+//   recordings-design.md) answers as ONE recording, every camera's clips in the order the plays happened (the app
+//   needs no change). Each clip's position comes from its time, so it stays the same while a phone is still uploading;
+//   edit.number counts them 1, 2, 3. The Studio sends `cameras: true` and gets the group answer, its cameras apart.
 //   { state: 'own' }  the sender's own link
 //   { state: 'update' }  a group link opened by an app that does not send `groups: true` (from before group links)
 //   { state: 'expired' | 'off' | 'removed' }, 404 { state: 'not_found' }
 // URLs are presigned GETs valid until the share expires.
 import { caller, db } from '../_shared/auth.ts';
 import { json, objectSize, presign } from '../_shared/r2.ts';
+import { joinClips } from '../_shared/joinedClips.ts';
 import { CODE, firstName, sha256Hex } from '../_shared/shares.ts';
 
 const DEVICE = /^[0-9A-Za-z-]{8,64}$/;
@@ -39,8 +44,9 @@ type ShareRow = {
   total_bytes: number | null;
   state: string;
   expires_at: string;
+  joined?: boolean;
 };
-const COLUMNS = 'id, owner, kind, title, sport, clip_count, recorded_ms, total_bytes, state, expires_at';
+const COLUMNS = 'id, owner, kind, title, sport, clip_count, recorded_ms, total_bytes, state, expires_at, joined';
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
@@ -48,12 +54,14 @@ Deno.serve(async (req) => {
   let childId: string | null = null;
   let deviceId: string | null = null;
   let groups = false;
+  let cameras = false;
   try {
     const body = await req.json();
     code = typeof body.code === 'string' ? body.code : '';
     childId = typeof body.shareId === 'string' && UUID.test(body.shareId) ? body.shareId : null;
     deviceId = typeof body.deviceId === 'string' && DEVICE.test(body.deviceId) ? body.deviceId : null;
     groups = body.groups === true;
+    cameras = body.cameras === true;
   } catch {
     return json({ error: 'body' }, 400);
   }
@@ -86,6 +94,14 @@ Deno.serve(async (req) => {
     return await recordingAnswer(share, await firstName(share.owner));
   }
 
+  if (share.joined === true && childId === null && !cameras) {
+    const children = await db.from('shares').select(COLUMNS).eq('group_id', share.id).order('group_position');
+    if (children.error) return json({ error: 'server' }, 500);
+    const recordings = (children.data || []) as ShareRow[];
+    await register([share.id, ...recordings.map((r) => r.id)], user === null ? null : user.id, deviceId);
+    return await joinedAnswer(share, recordings, await firstName(share.owner));
+  }
+
   // An app from before group links reads any active answer as one recording's: it is told to update instead, and
   // nothing is registered (it would count as an opening that showed nothing).
   if (!groups) return json({ state: 'update' });
@@ -107,6 +123,8 @@ Deno.serve(async (req) => {
     state: 'active',
     kind: 'group',
     shareId: share.id,
+    // Made in the Studio out of several phones' links of one game (one camera each): the app ignores it.
+    joined: share.joined === true,
     from: await firstName(share.owner),
     expiresAt: share.expires_at,
     total: share.clip_count,
@@ -147,17 +165,66 @@ async function register(shareIds: string[], account: string | null, deviceId: st
 }
 
 /** One recording's clips, with presigned GETs for those whose video is in R2 (and their thumbnails). */
+type OutClip = {
+  position: number;
+  bytes: number;
+  durationMs: number;
+  edit: Record<string, unknown> | null;
+  ready: boolean;
+  video?: string;
+  focus?: string;
+  ball?: string;
+  thumb?: string;
+};
+
 async function recordingAnswer(share: ShareRow, from: string | null): Promise<Response> {
+  const out = await clipsOf(share, share.expires_at);
+  if (out === null) return json({ error: 'server' }, 500);
+  return json({
+    state: 'active',
+    shareId: share.id,
+    kind: share.kind,
+    title: share.title,
+    sport: share.sport,
+    from,
+    expiresAt: share.expires_at,
+    total: share.clip_count,
+    recordedMs: share.recorded_ms,
+    clips: out,
+  });
+}
+
+async function joinedAnswer(group: ShareRow, cameras: ShareRow[], from: string | null): Promise<Response> {
+  const parts = await Promise.all(cameras.map((c) => clipsOf(c, group.expires_at)));
+  if (parts.some((p) => p === null)) return json({ error: 'server' }, 500);
+  const clips = joinClips(parts as OutClip[][]);
+  const first = cameras[0];
+  return json({
+    state: 'active',
+    shareId: group.id,
+    kind: 'recording',
+    title: first?.title ?? null,
+    sport: first?.sport ?? null,
+    from,
+    expiresAt: group.expires_at,
+    total: cameras.reduce((n, c) => n + Number(c.clip_count || 0), 0),
+    recordedMs: cameras.reduce<number | null>((n, c) => (c.recorded_ms === null ? n : Math.max(n ?? 0, c.recorded_ms)), null),
+    clips,
+  });
+}
+
+/** A recording's clips with their addresses (valid until `expiresAt`), null when the database fails. */
+async function clipsOf(share: ShareRow, expiresAt: string): Promise<OutClip[] | null> {
   const clips = await db
     .from('share_clips')
     .select('position, bytes, duration_ms, edit, has_thumb, has_focus, has_ball, upload_state')
     .eq('share_id', share.id)
     .order('position');
-  if (clips.error) return json({ error: 'server' }, 500);
+  if (clips.error) return null;
   // Clips taken out in the Studio (studio function, shares.edit) are not offered.
   clips.data = (clips.data || []).filter((clip) => (clip.edit as Record<string, unknown> | null)?.studioRemoved !== true);
 
-  const seconds = Math.max(60, Math.floor((Date.parse(share.expires_at) - Date.now()) / 1000));
+  const seconds = Math.max(60, Math.floor((Date.parse(expiresAt) - Date.now()) / 1000));
   const prefix = `shares/${share.id}/clips`;
   // A clip whose video is in R2 with its full size counts as uploaded even if the sender's phone has not confirmed it
   // yet (it confirms with the sender's session, which may be signed out or offline right then): marked here.
@@ -215,19 +282,7 @@ async function recordingAnswer(share: ShareRow, from: string | null): Promise<Re
       };
     }),
   );
-
-  return json({
-    state: 'active',
-    shareId: share.id,
-    kind: share.kind,
-    title: share.title,
-    sport: share.sport,
-    from,
-    expiresAt: share.expires_at,
-    total: share.clip_count,
-    recordedMs: share.recorded_ms,
-    clips: out,
-  });
+  return out;
 }
 
 /** How many R2 HEAD requests one open sends at once. */

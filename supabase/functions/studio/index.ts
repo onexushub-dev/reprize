@@ -245,6 +245,16 @@ async function gameSave(a: Record<string, unknown>) {
     published: g.published === true,
   };
   if (!slug.test(row.slug as string)) throw new Bad('bad_slug');
+  // Another camera of a game (docs/superpowers/specs/2026-12-05-join-camera-recordings-design.md): shown in that game.
+  // Absent leaves it as it is.
+  if (g.joinedTo !== undefined) {
+    row.joined_to = g.joinedTo === null ? null : id(g.joinedTo, 'joined_to');
+    if (row.joined_to !== null) {
+      if (g.id !== undefined && row.joined_to === g.id) throw new Bad('bad_joined_to');
+      const main = check(await db.from('event_games').select('event_id, joined_to').eq('id', row.joined_to as string).maybeSingle());
+      if (main === null || main.event_id !== row.event_id || main.joined_to !== null) throw new Bad('bad_joined_to');
+    }
+  }
   if (g.id !== undefined) {
     const saved = check(await db.from('event_games').update(row).eq('id', id(g.id, 'id')).select('*').maybeSingle());
     if (saved === null) throw new Bad('not_found', 404);
@@ -272,6 +282,12 @@ async function clipSave(a: Record<string, unknown>) {
     format: str(c.format, 12, 'format', true),
   };
   if (c.published !== undefined) row.published = c.published === true;
+  // When the play happened (the phone's clip time, ms since 1970): a game's cameras are shown in this order.
+  if (c.takenAtMs !== undefined && c.takenAtMs !== null) {
+    const t = Number(c.takenAtMs);
+    if (!Number.isInteger(t) || t < Date.UTC(2020, 0, 1) || t > Date.now() + 864e5) throw new Bad('bad_taken_at');
+    row.taken_at = new Date(t).toISOString();
+  }
   if (!['ball', 'players', 'original'].includes(row.mode as string)) throw new Bad('bad_mode');
   if (!['vertical', 'horizontal'].includes(row.format as string)) throw new Bad('bad_format');
   return {
@@ -517,6 +533,72 @@ async function putShareFile(key: string, text: string): Promise<void> {
   }
 }
 
+const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+
+/** A new link code: 22 base62 characters without modulo bias (as create-share makes them). */
+function newCode(): string {
+  let code = '';
+  while (code.length < 22) {
+    for (const b of crypto.getRandomValues(new Uint8Array(32))) {
+      if (b < 248 && code.length < 22) code += BASE62[b % 62];
+    }
+  }
+  return code;
+}
+
+/**
+ * { codes: [code, …] } → { code } (2 to 10 codes)
+ * Joins the links of phones that filmed the same game (one camera each) into one link: a group the app opens as 2
+ * recordings, and the Studio as paired cameras of one game (docs/superpowers/specs/2026-12-05-join-camera-recordings-
+ * design.md). Each code must be a recording's own link, active and not reported. The old links stop opening.
+ */
+async function sharesJoin(a: Record<string, unknown>) {
+  const codes = Array.isArray(a.codes) ? (a.codes as unknown[]) : [];
+  if (codes.length < 2 || codes.length > 10 || codes.some((c) => typeof c !== 'string' || !SHARE_CODE.test(c))) {
+    throw new Bad('bad_codes');
+  }
+  if (new Set(codes).size !== codes.length) throw new Bad('same_code');
+  const ids: string[] = [];
+  for (const code of codes as string[]) {
+    const link = check(
+      await db.from('shares').select('id, kind, state, expires_at').eq('token_hash', `\\x${await hex(code)}`).maybeSingle(),
+    );
+    if (link === null) throw new Bad('not_found', 404);
+    if (link.kind === 'group') throw new Bad('group_link', 409);
+    if (link.kind !== 'recording') throw new Bad('not_recording', 409);
+    if (link.state === 'off') throw new Bad('share_off', 409);
+    if (link.state === 'expired' || Date.parse(link.expires_at) <= Date.now()) throw new Bad('share_expired', 409);
+    const reported = await db.from('reports').select('id', { count: 'exact', head: true }).eq('share_id', link.id).in('state', ['open', 'removed']);
+    if (reported.error) throw new Bad('server', 500);
+    if ((reported.count ?? 0) > 0) throw new Bad('share_removed', 409);
+    ids.push(link.id as string);
+  }
+  const code = newCode();
+  const joined = await db.rpc('join_shares', { p_ids: ids, p_token_hash: `\\x${await hex(code)}` });
+  if (joined.error) {
+    console.error('studio join', joined.error.message);
+    throw new Bad(joined.error.message.includes('not_joinable') ? 'not_joinable' : 'server', joined.error.message.includes('not_joinable') ? 409 : 500);
+  }
+  return { code, groupId: joined.data };
+}
+
+/**
+ * { code } → { state: 'off' | 'expired' }. Turns off a link the Studio joined (shares.join): it stops opening at once,
+ * for every camera, and the files leave R2 on the next cleanup. Only joined links: any other link is its sender's.
+ */
+async function sharesOff(a: Record<string, unknown>) {
+  const code = typeof a.code === 'string' ? a.code : '';
+  if (!SHARE_CODE.test(code)) throw new Bad('bad_code');
+  const link = check(
+    await db.from('shares').select('id, kind, state, joined').eq('token_hash', `\\x${await hex(code)}`).maybeSingle(),
+  );
+  if (link === null) throw new Bad('not_found', 404);
+  if (link.kind !== 'group' || link.joined !== true) throw new Bad('not_joined', 409);
+  if (link.state !== 'active') return { state: link.state };
+  check(await db.from('shares').update({ state: 'off' }).or(`id.eq.${link.id},group_id.eq.${link.id}`).eq('state', 'active'));
+  return { state: 'off' };
+}
+
 /**
  * { code, shareId?, clips: [{ position, trim: {startMs, endMs}, name?: string | null, framing: 'ball' | 'focus' | 'none',
  *   focus?: { startMs, endMs, file }, ball?: { startMs, endMs, sport, rules, file } }] } → { updated, skipped }
@@ -652,6 +734,8 @@ const actions: Record<string, (a: Record<string, unknown>) => Promise<unknown>> 
   'athletes.delete': (a) => remove('event_athletes', a),
   'tags.set': tagsSet,
   'shares.edit': sharesEdit,
+  'shares.join': sharesJoin,
+  'shares.off': sharesOff,
 };
 
 Deno.serve(async (req) => {
