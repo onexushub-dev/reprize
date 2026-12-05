@@ -6,7 +6,7 @@
 
 **Architecture:** Three Supabase Edge Functions in this repository (`event-checkout`, `stripe-webhook`, `order`), each a thin `index.ts` over a pure, tested module. The site (`reprize-lp`) forwards calls through two API routes, opens Stripe Embedded Checkout in a panel on the event page, polls the order and shows the downloads; `/orders/<code>` shows the same order from the Stripe receipt.
 
-**Tech Stack:** Deno 2 Edge Functions, `npm:stripe@18` (pin the exact version in the import), `@supabase/supabase-js@2`, R2 via `aws4fetch` (existing `_shared/r2.ts`); Astro 7 + TypeScript on Vercel, `@stripe/stripe-js`, `node --test` (Node 24 strips types).
+**Tech Stack:** Deno 2 Edge Functions, `npm:stripe@23.2.0`, `@supabase/supabase-js@2`, R2 via `aws4fetch` (existing `_shared/r2.ts`); Astro 7 + TypeScript on Vercel, `@stripe/stripe-js`, `node --test` (Node 24 strips types).
 
 **Spec:** `docs/superpowers/specs/2026-12-04-event-clip-checkout-design.md` (this repository).
 
@@ -18,7 +18,7 @@
 
 - Code, file names, comments, commits and URL paths in English; visible copy in Portuguese (pt-BR). Site file names in kebab-case. The order page path is `/orders/<code>` (never a Portuguese slug).
 - Money is integer cents. v1 sells events with `currency = 'brl'` only.
-- Payment methods: `['card', 'pix']`. Stripe Embedded Checkout: `ui_mode: 'embedded'`, `redirect_on_completion: 'never'`.
+- Payment methods: `allowed_payment_method_types: ['card', 'pix']` (Pix must also be on in the Stripe Dashboard). Stripe Embedded Checkout: `ui_mode: 'embedded_page'`, `redirect_on_completion: 'never'`.
 - Session and Pix expire 30 minutes after creation (`expires_at`, `payment_method_options.pix.expires_after_seconds: 1800`).
 - Order code: 22 characters `[0-9A-Za-z]` (`CODE` in `_shared/shares.ts`); only its SHA-256 is stored, in `orders.code_hash` (bytea, written as `\x<hex>`). The code is never logged.
 - Downloads: signed GET URLs of 15 minutes (900 s), from the private bucket (`R2_BUCKET`), for 7 days after payment (`download_until = paid_at + 7 days`).
@@ -110,7 +110,7 @@
   - `sells a complete game as a game item` (all of g1 + 1 of g2) → one `game` item (2500, gameId g1, label `Jogo: <g1 name>`) and one `clip` item;
   - `clip items add up to the discounted total` (3 loose clips with `clipCents` 990 and tier 3/10 → total 2673) → sum of `priceCents` = 2673, every item ≥ 0;
   - `subtotal is the price without discounts` → `subtotalCents` = clips × `clipCents`;
-  - `sessionParams` → `ui_mode: 'embedded'`, `redirect_on_completion: 'never'`, `mode: 'payment'`, `payment_method_types: ['card','pix']`, one line item in `brl` with `unit_amount` = total and quantity 1, `expires_at` = now + 1800 s (seconds), `payment_method_options.pix.expires_after_seconds: 1800`, `metadata.order_id` and `payment_intent_data.metadata.order_id` = orderId, `payment_intent_data.description` containing `https://reprizeapp.com/orders/<code>`;
+  - `sessionParams` → `ui_mode: 'embedded_page'`, `redirect_on_completion: 'never'`, `mode: 'payment'`, `allowed_payment_method_types: ['card', 'pix']`, one line item in `brl` with `unit_amount` = total and quantity 1, `expires_at` = now + 1800 s (seconds), `payment_method_options.pix.expires_after_seconds: 1800`, `metadata.order_id` and `payment_intent_data.metadata.order_id` = orderId, `payment_intent_data.description` containing `https://reprizeapp.com/orders/<code>`;
   - `newCode` → 1000 codes all match `CODE`, all distinct.
 - [ ] **Step 2: Run** `deno test supabase/functions/event-checkout/` — expect FAIL.
 - [ ] **Step 3: Implement `checkout.ts`.** Body validation: `event` a uuid, `clips` an array of uuid strings (deduplicated), `expectedCents` an integer. Check order: empty/too_many → event → sales → currency → clips → price. Item split: whole games take their game price; loose clips share the rest — each gets `floor(rest / n)` and the last gets the remainder. Clip label: `"<game name> · <clip name>"` when named, else `"<game name> · Clipe <position>"`. `summary`: `"3 clipes"`, `"1 jogo"`, `"3 clipes e 1 jogo"` (Portuguese plurals), used in the line item name `"<event name> · <summary>"`.

@@ -36,7 +36,7 @@ and the Modo Foco: Bola file. The buyer has no account. The order also has its o
 | Question | Decision |
 |---|---|
 | Payment methods | Pix and card. The Stripe account is approved for both. |
-| Where payment happens | Stripe Embedded Checkout (`ui_mode: 'embedded'`, `redirect_on_completion: 'never'`) in a panel on the event page. |
+| Where payment happens | Stripe Embedded Checkout (`ui_mode: 'embedded_page'`, `redirect_on_completion: 'never'`) in a panel on the event page. |
 | Where the logic lives | Supabase Edge Functions in this repository (`event-checkout`, `stripe-webhook`, `order`). The site only forwards calls, as it already does for `report-share`. |
 | How the buyer keeps the link | `reprizeapp.com/orders/<code>` in the payment's description, which Stripe prints on the receipt. |
 | Athlete pack, app discount | Not in v1. |
@@ -72,8 +72,8 @@ event page (reprize-lp)                 Supabase functions (this repo)          
    per loose clip (its share of the discounted total, so the items add up to the total; the last item absorbs rounding).
    Item labels are what the buyer reads: "Jogo: <game name>" and "<game name> · Clipe <n>" (or the clip's name).
 7. Creates the Stripe Checkout Session:
-   - `ui_mode: 'embedded'`, `redirect_on_completion: 'never'`, `mode: 'payment'`;
-   - `payment_method_types: ['card', 'pix']`, `currency: 'brl'`;
+   - `ui_mode: 'embedded_page'`, `redirect_on_completion: 'never'`, `mode: 'payment'`;
+   - `allowed_payment_method_types: ['card', 'pix']`, `currency: 'brl'`;
    - one line item with the order total, named after the event ("<event name> · 3 clipes e 1 jogo"), so the Stripe page
      shows the same total as the cart without repeating the discount rules in Stripe;
    - `expires_at`: 30 minutes from now (Stripe's minimum); `payment_method_options.pix.expires_after_seconds`: 1800;
