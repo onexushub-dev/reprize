@@ -45,3 +45,7 @@ verify_jwt = false
 # The Mac Studio (the gallery's CMS): checks its own team key (x-studio-key).
 [functions.studio]
 verify_jwt = false
+
+# Public: the site's /api/events/checkout opens the payment of a cart of event clips (no sign-in).
+[functions.event-checkout]
+verify_jwt = false
