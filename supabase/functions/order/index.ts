@@ -16,12 +16,13 @@ const check = <T>(r: { data: T; error: { message: string } | null }): T => {
 
 type ClipRow = { id: string; position: number; name: string | null; original_key: string | null; focus_key: string | null; cover_key: string | null };
 
-const toClip = (c: ClipRow, label: string, fileLabel?: string): OrderClip => ({
+// originalOnly: the clip's game offers only the original (event_games.formats), so the Modo Foco file is not given.
+const toClip = (c: ClipRow, label: string, fileLabel?: string, originalOnly = false): OrderClip => ({
   id: c.id,
   label,
   fileLabel,
   originalKey: c.original_key,
-  focusKey: c.focus_key,
+  focusKey: originalOnly ? null : c.focus_key,
   coverKey: c.cover_key,
 });
 const gone = (label: string): OrderClip => ({ id: '', label, originalKey: null, focusKey: null, coverKey: null });
@@ -67,10 +68,18 @@ Deno.serve(async (req) => {
       const games = gameIds.length === 0
         ? []
         : check(await db.from('event_games').select('id, name').in('id', gameIds)) ?? [];
+      // The games whose clips are offered as the original only.
+      const clipGames = [...new Set([...single, ...ofGames].map((c) => c.game_id as string))];
+      const originalOnly = new Set(
+        clipGames.length === 0
+          ? []
+          : (check(await db.from('event_games').select('id, formats').in('id', clipGames)) ?? [])
+            .filter((g) => g.formats === 'original').map((g) => g.id as string),
+      );
       for (const r of rows) {
         if (r.kind === 'clip') {
           const c = single.find((x) => x.id === r.clip_id);
-          items.push({ kind: 'clip', label: r.label, clips: [c ? toClip(c, r.label) : gone(r.label)] });
+          items.push({ kind: 'clip', label: r.label, clips: [c ? toClip(c, r.label, undefined, originalOnly.has(c.game_id as string)) : gone(r.label)] });
         } else if (r.kind === 'game') {
           const gameName = games.find((g) => g.id === r.game_id)?.name ?? r.label;
           const clips = ofGames.filter((x) => x.game_id === r.game_id).sort((a, b) => a.position - b.position);
@@ -81,7 +90,7 @@ Deno.serve(async (req) => {
               ? [gone(r.label)]
               : clips.map((c) => {
                 const label = c.name || `Clipe ${c.position}`;
-                return toClip(c, label, `${gameName} · ${label}`);
+                return toClip(c, label, `${gameName} · ${label}`, originalOnly.has(c.game_id as string));
               }),
           });
         }

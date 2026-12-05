@@ -257,8 +257,11 @@ async function gameSave(a: Record<string, unknown>) {
     row.joined_to = g.joinedTo === null ? null : id(g.joinedTo, 'joined_to');
     if (row.joined_to !== null) {
       if (g.id !== undefined && row.joined_to === g.id) throw new Bad('bad_joined_to');
-      const main = check(await db.from('event_games').select('event_id, joined_to').eq('id', row.joined_to as string).maybeSingle());
+      const main = check(
+        await db.from('event_games').select('event_id, joined_to, formats').eq('id', row.joined_to as string).maybeSingle(),
+      );
       if (main === null || main.event_id !== row.event_id || main.joined_to !== null) throw new Bad('bad_joined_to');
+      row.formats = main.formats;
     }
   }
   if (g.id !== undefined) {
@@ -267,6 +270,22 @@ async function gameSave(a: Record<string, unknown>) {
     return { game: saved };
   }
   return { game: check(await db.from('event_games').insert(row).select('*').single()) };
+}
+
+/**
+ * { gameId, formats: 'both' | 'original' } chooses which files the site offers for the game's clips: the original and
+ * the Modo Foco: Bola version, or only the original. The game's other cameras follow. Takes effect at once (the files
+ * stay as they are; the site and the orders read the choice).
+ */
+async function gameFormats(a: Record<string, unknown>) {
+  const gameId = id(a.gameId, 'game_id');
+  if (a.formats !== 'both' && a.formats !== 'original') throw new Bad('bad_formats');
+  const saved = check(
+    await db.from('event_games').update({ formats: a.formats }).or(`id.eq.${gameId},joined_to.eq.${gameId}`).select('*'),
+  ) as { id: string }[];
+  const game = saved.find((g) => g.id === gameId);
+  if (!game) throw new Bad('not_found', 404);
+  return { game };
 }
 
 /** A clip by its game and position: made the first time, changed after (the Studio sends it again on every edit). */
@@ -764,6 +783,7 @@ const actions: Record<string, (a: Record<string, unknown>) => Promise<unknown>> 
   'events.logoSign': logoSign,
   'events.logoConfirm': logoConfirm,
   'games.save': gameSave,
+  'games.formats': gameFormats,
   'games.delete': (a) => remove('event_games', a),
   'clips.save': clipSave,
   'clips.delete': (a) => remove('event_clips', a),
