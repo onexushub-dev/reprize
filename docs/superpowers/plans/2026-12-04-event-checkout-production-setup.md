@@ -26,33 +26,39 @@ npx supabase migration list --remote          # every migration in both columns
 
 Do DEVL first, then PROD (`nrghzfivcbluwqctkkug`). Link back to DEVL afterwards.
 
-## 2. Stripe Dashboard (once per mode: test, then live)
+## 2. Functions
 
-1. **Payment methods** (Settings → Payment methods): **Pix ON** (and cards). The functions ask for
-   `allowed_payment_method_types: ['card', 'pix']`; without Pix on, session creation fails.
-2. **API key:** Developers → API keys → a **restricted key** with **Checkout Sessions: Write** (enough for the function).
-   Test key in DEVL, live key in PROD. The code uses Stripe 23 with `ui_mode: 'embedded_page'`.
-3. **Receipts:** Settings → Customer emails → **Successful payments** on. The receipt carries the order link
-   `https://reprizeapp.com/orders/<code>`. In test mode Stripe does not send receipts by itself: send them by hand from
-   the payment's page ("Send receipt").
-4. **Webhook endpoint** (after the functions are deployed, step 4): Developers → Webhooks → Add endpoint
-   `https://<ref>.supabase.co/functions/v1/stripe-webhook` with these 5 events:
-   - `checkout.session.completed`
-   - `checkout.session.async_payment_succeeded`
-   - `checkout.session.async_payment_failed`
-   - `checkout.session.expired`
-   - `charge.refunded`
+```
+npx supabase functions deploy event-checkout stripe-webhook order --project-ref <ref>
+```
 
-   Copy the endpoint's signing secret (`whsec_...`) for step 3.
+`verify_jwt = false` for the three comes from `supabase/config.toml`. They answer errors until the secrets of step 4 are
+set.
 
-## 3. Function secrets
+## 3. Stripe webhook endpoint (once per mode: test, then live)
 
-Write them in a file outside the repository, set them, then delete the file:
+Developers → Webhooks → Add endpoint `https://<ref>.supabase.co/functions/v1/stripe-webhook` with these 5 events:
+
+- `checkout.session.completed`
+- `checkout.session.async_payment_succeeded`
+- `checkout.session.async_payment_failed`
+- `checkout.session.expired`
+- `charge.refunded`
+
+Copy the endpoint's signing secret (`whsec_...`) for step 4. While testing DEVL locally, see step 7 for the
+`stripe listen` secret.
+
+## 4. Function secrets
+
+Also create the API key: Developers → API keys → a **restricted key** with **Checkout Sessions: Write** (enough for the
+function). Test key in DEVL, live key in PROD. The code uses Stripe 23 with `ui_mode: 'embedded_page'`.
+
+Write the secrets in a file outside the repository, set them, then delete the file:
 
 ```
 # ~/reprize-event-checkout.env (outside reprize, deleted afterwards)
 STRIPE_SECRET_KEY=...              # restricted key (rk_test_... in DEVL, rk_live_... in PROD)
-STRIPE_WEBHOOK_SECRET=whsec_...    # of the endpoint made in step 2.4
+STRIPE_WEBHOOK_SECRET=whsec_...    # of the endpoint made in step 3
 SITE_URL=https://reprizeapp.com    # optional; default is https://reprizeapp.com (base of the order link in the receipt)
 ```
 
@@ -65,15 +71,15 @@ rm ~/reprize-event-checkout.env
 The R2 secrets (`R2_*`) already exist from the sharing setup; the downloads sign URLs from the private bucket
 (`R2_BUCKET`).
 
-## 4. Functions
+## 5. Stripe Dashboard settings (once per mode)
 
-```
-npx supabase functions deploy event-checkout stripe-webhook order --project-ref <ref>
-```
+1. **Payment methods** (Settings → Payment methods): **Pix ON** (and cards). The functions ask for
+   `allowed_payment_method_types: ['card', 'pix']`; without Pix on, session creation fails.
+2. **Receipts:** Settings → Customer emails → **Successful payments** on. The receipt carries the order link
+   `https://reprizeapp.com/orders/<code>`. In test mode Stripe does not send receipts by itself: send them by hand from
+   the payment's page ("Send receipt").
 
-`verify_jwt = false` for the three comes from `supabase/config.toml`.
-
-## 5. Site (Vercel, project reprize-lp)
+## 6. Site (Vercel, project reprize-lp)
 
 Environment variables:
 
@@ -85,7 +91,7 @@ PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_...   # Production
 Redeploy after setting them (the key is read at build time). `GALLERY_FUNCTIONS_BASE` only needs setting if the gallery
 functions live in a different project than `SHARE_API_BASE`'s; otherwise leave it unset.
 
-## 6. Local test of the webhook (DEVL)
+## 7. Local test of the webhook (DEVL, optional)
 
 While testing against DEVL, forward Stripe's events to the function:
 
@@ -93,10 +99,10 @@ While testing against DEVL, forward Stripe's events to the function:
 stripe listen --forward-to https://wkscydgikynfpfltpmht.supabase.co/functions/v1/stripe-webhook
 ```
 
-Its `whsec_...` (printed on start) goes into DEVL's `STRIPE_WEBHOOK_SECRET` while testing (step 3), and the Dashboard
-endpoint's secret goes back afterwards.
+Its `whsec_...` (printed on start) goes into DEVL's `STRIPE_WEBHOOK_SECRET` while testing (set it as in step 4), and the
+Dashboard endpoint's secret goes back afterwards.
 
-## 7. Checks
+## 8. Checks
 
 On DEVL (test keys, Preview site):
 
