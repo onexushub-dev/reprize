@@ -251,6 +251,11 @@ async function gameSave(a: Record<string, unknown>) {
     published: g.published === true,
   };
   if (!slug.test(row.slug as string)) throw new Bad('bad_slug');
+  // Which files the site offers (absent leaves it as it is; a new game takes the database's default, both).
+  if (g.formats !== undefined) {
+    if (g.formats !== 'both' && g.formats !== 'original' && g.formats !== 'focus') throw new Bad('bad_formats');
+    row.formats = g.formats;
+  }
   // Another camera of a game (docs/superpowers/specs/2026-12-05-join-camera-recordings-design.md): shown in that game.
   // Absent leaves it as it is.
   if (g.joinedTo !== undefined) {
@@ -273,19 +278,32 @@ async function gameSave(a: Record<string, unknown>) {
 }
 
 /**
- * { gameId, formats: 'both' | 'original' } chooses which files the site offers for the game's clips: the original and
- * the Modo Foco: Bola version, or only the original. The game's other cameras follow. Takes effect at once (the files
+ * { gameId, formats: 'both' | 'original' | 'focus' } chooses which files the site offers for the game's clips: the
+ * original and the Modo Foco version, only the original, or only the Modo Foco one. The game's other cameras follow. Takes effect at once (the files
  * stay as they are; the site and the orders read the choice).
  */
 async function gameFormats(a: Record<string, unknown>) {
   const gameId = id(a.gameId, 'game_id');
-  if (a.formats !== 'both' && a.formats !== 'original') throw new Bad('bad_formats');
+  if (a.formats !== 'both' && a.formats !== 'original' && a.formats !== 'focus') throw new Bad('bad_formats');
   const saved = check(
     await db.from('event_games').update({ formats: a.formats }).or(`id.eq.${gameId},joined_to.eq.${gameId}`).select('*'),
   ) as { id: string }[];
   const game = saved.find((g) => g.id === gameId);
   if (!game) throw new Bad('not_found', 404);
   return { game };
+}
+
+/**
+ * { clipId, formats: 'both' | 'original' | 'focus' | null } sets what one clip is sold as, over its game's choice
+ * (null: as the game). Takes effect at once on the site and in new orders.
+ */
+async function clipFormats(a: Record<string, unknown>) {
+  const clipId = id(a.clipId, 'clip_id');
+  const f = a.formats;
+  if (f !== null && f !== 'both' && f !== 'original' && f !== 'focus') throw new Bad('bad_formats');
+  const clip = check(await db.from('event_clips').update({ formats: f }).eq('id', clipId).select('*').maybeSingle());
+  if (clip === null) throw new Bad('not_found', 404);
+  return { clip };
 }
 
 /** A clip by its game and position: made the first time, changed after (the Studio sends it again on every edit). */
@@ -353,11 +371,33 @@ async function clipsPublish(a: Record<string, unknown>) {
   if (ids.length === 0 || ids.length > 500) throw new Bad('bad_ids');
   const publish = a.publish !== false;
   if (publish) {
-    // Only clips whose three files arrived can be published.
+    // Only clips whose files arrived can be published: the cover, and the preview and the file of each version its
+    // game offers (event_games.formats: both, only the original, or only the Modo Foco: Bola one).
     const clips = check(
-      await db.from('event_clips').select('id, cover_key, preview_key, original_key').in('id', ids),
-    ) as { id: string; cover_key: string | null; preview_key: string | null; original_key: string | null }[];
-    const missing = clips.filter((c) => !c.cover_key || !c.preview_key || !c.original_key).map((c) => c.id);
+      await db
+        .from('event_clips')
+        .select('id, formats, cover_key, preview_key, preview_original_key, original_key, focus_key, event_games(formats)')
+        .in('id', ids),
+    ) as {
+      id: string;
+      formats: string | null;
+      cover_key: string | null;
+      preview_key: string | null;
+      preview_original_key: string | null;
+      original_key: string | null;
+      focus_key: string | null;
+      event_games: { formats: string } | { formats: string }[] | null;
+    }[];
+    // The clip's own choice, or its game's.
+    const formatsOf = (c: (typeof clips)[number]) =>
+      c.formats ?? (Array.isArray(c.event_games) ? c.event_games[0]?.formats : c.event_games?.formats) ?? 'both';
+    const missing = clips.filter((c) => {
+      const f = formatsOf(c);
+      // 'both' keeps the old rule (clips sent before the original's preview existed have only preview + original).
+      if (f === 'original') return !c.cover_key || !c.preview_original_key || !c.original_key;
+      if (f === 'focus') return !c.cover_key || !c.preview_key || !c.focus_key;
+      return !c.cover_key || !c.preview_key || !c.original_key;
+    }).map((c) => c.id);
     if (missing.length > 0) return json({ error: 'files_missing', missing }, 409);
   }
   check(await db.from('event_clips').update({ published: publish }).in('id', ids));
@@ -786,6 +826,7 @@ const actions: Record<string, (a: Record<string, unknown>) => Promise<unknown>> 
   'games.formats': gameFormats,
   'games.delete': (a) => remove('event_games', a),
   'clips.save': clipSave,
+  'clips.formats': clipFormats,
   'clips.delete': (a) => remove('event_clips', a),
   'clips.publish': clipsPublish,
   'uploads.sign': uploadsSign,

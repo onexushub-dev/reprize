@@ -14,15 +14,23 @@ const check = <T>(r: { data: T; error: { message: string } | null }): T => {
   return r.data;
 };
 
-type ClipRow = { id: string; position: number; name: string | null; original_key: string | null; focus_key: string | null; cover_key: string | null };
+type ClipRow = {
+  id: string;
+  position: number;
+  name: string | null;
+  original_key: string | null;
+  focus_key: string | null;
+  cover_key: string | null;
+  formats?: string | null;
+};
 
-// originalOnly: the clip's game offers only the original (event_games.formats), so the Modo Foco file is not given.
-const toClip = (c: ClipRow, label: string, fileLabel?: string, originalOnly = false): OrderClip => ({
+// formats: what the clip's game offers (event_games.formats): both files, only the original or only the Modo Foco one.
+const toClip = (c: ClipRow, label: string, fileLabel?: string, formats = 'both'): OrderClip => ({
   id: c.id,
   label,
   fileLabel,
-  originalKey: c.original_key,
-  focusKey: originalOnly ? null : c.focus_key,
+  originalKey: formats === 'focus' ? null : c.original_key,
+  focusKey: formats === 'original' ? null : c.focus_key,
   coverKey: c.cover_key,
 });
 const gone = (label: string): OrderClip => ({ id: '', label, originalKey: null, focusKey: null, coverKey: null });
@@ -57,7 +65,7 @@ Deno.serve(async (req) => {
       ) ?? [];
       const clipIds = rows.flatMap((r) => (r.kind === 'clip' && r.clip_id ? [r.clip_id as string] : []));
       const gameIds = rows.flatMap((r) => (r.kind === 'game' && r.game_id ? [r.game_id as string] : []));
-      const columns = 'id, game_id, position, name, original_key, focus_key, cover_key';
+      const columns = 'id, game_id, position, name, original_key, focus_key, cover_key, formats';
       // What was paid stays the buyer's: published or not.
       const single = clipIds.length === 0
         ? []
@@ -68,18 +76,18 @@ Deno.serve(async (req) => {
       const games = gameIds.length === 0
         ? []
         : check(await db.from('event_games').select('id, name').in('id', gameIds)) ?? [];
-      // The games whose clips are offered as the original only.
+      // What each clip's game offers (both files, only the original, or only the Modo Foco one).
       const clipGames = [...new Set([...single, ...ofGames].map((c) => c.game_id as string))];
-      const originalOnly = new Set(
+      const formats = new Map(
         clipGames.length === 0
           ? []
           : (check(await db.from('event_games').select('id, formats').in('id', clipGames)) ?? [])
-            .filter((g) => g.formats === 'original').map((g) => g.id as string),
+            .map((g) => [g.id as string, g.formats as string]),
       );
       for (const r of rows) {
         if (r.kind === 'clip') {
           const c = single.find((x) => x.id === r.clip_id);
-          items.push({ kind: 'clip', label: r.label, clips: [c ? toClip(c, r.label, undefined, originalOnly.has(c.game_id as string)) : gone(r.label)] });
+          items.push({ kind: 'clip', label: r.label, clips: [c ? toClip(c, r.label, undefined, c.formats ?? formats.get(c.game_id as string)) : gone(r.label)] });
         } else if (r.kind === 'game') {
           const gameName = games.find((g) => g.id === r.game_id)?.name ?? r.label;
           const clips = ofGames.filter((x) => x.game_id === r.game_id).sort((a, b) => a.position - b.position);
@@ -90,7 +98,7 @@ Deno.serve(async (req) => {
               ? [gone(r.label)]
               : clips.map((c) => {
                 const label = c.name || `Clipe ${c.position}`;
-                return toClip(c, label, `${gameName} · ${label}`, originalOnly.has(c.game_id as string));
+                return toClip(c, label, `${gameName} · ${label}`, c.formats ?? formats.get(c.game_id as string));
               }),
           });
         }
