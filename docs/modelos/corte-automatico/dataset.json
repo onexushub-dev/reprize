@@ -1,0 +1,4259 @@
+[
+ {
+  "id": "8d0aac59-5848-4fde-b9ce-e08eca574cb5",
+  "session": "ad682451-04fa-4685-b0b3-ec75b4c2ba49",
+  "file": "../_gravacoes-do-app/clips/1937B0C3-2F17-4215-91DD-60D15B048606.mp4",
+  "source": "remote",
+  "createdAt": 1792845271780,
+  "day": "2026-10-24 09:34",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   29.984,
+   59.984
+  ],
+  "label": [
+   52.568269662921345,
+   59.984
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "21b76306-34a3-4d4f-9bba-7477116c589e",
+  "session": "ad682451-04fa-4685-b0b3-ec75b4c2ba49",
+  "file": "../_gravacoes-do-app/clips/69A93876-FF9B-4E99-8F4E-F47C62AC1414.mp4",
+  "source": "remote",
+  "createdAt": 1792845324668,
+  "day": "2026-10-24 09:35",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   31.25,
+   60.001
+  ],
+  "label": [
+   53.459339887640446,
+   60.001
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "934477f6-4a00-49ed-8a12-a4e1ee3a81e4",
+  "session": "c36eba86-cc10-4c93-be69-ddf921a35870",
+  "file": "../_gravacoes-do-app/clips/5B8624CD-B29C-4FD4-9801-71952494761B.mp4",
+  "source": "remote",
+  "createdAt": 1792845904068,
+  "day": "2026-10-24 09:45",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   30.003,
+   60.003
+  ],
+  "label": [
+   51.35131460674156,
+   60.003
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "ce5bad5f-1446-4487-9063-88ee6fbe424e",
+  "session": "2eae6272-8876-4ece-87dd-3462d0a6dc3d",
+  "file": "../_gravacoes-do-app/clips/BADCFC77-07EC-471D-8837-136F892DBA5F.mp4",
+  "source": "remote",
+  "createdAt": 1792846041578,
+  "day": "2026-10-24 09:47",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   29.986,
+   59.986
+  ],
+  "label": [
+   50.716337078651684,
+   58.32869662921348
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "997a8247-bd6a-4135-ad43-16611ac9bd8d",
+  "session": "2eae6272-8876-4ece-87dd-3462d0a6dc3d",
+  "file": "../_gravacoes-do-app/clips/5EE5D7B5-22D9-4C3B-82E8-C41A78E550BB.mp4",
+  "source": "remote",
+  "createdAt": 1792846078565,
+  "day": "2026-10-24 09:47",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   30.003,
+   60.003
+  ],
+  "label": [
+   52.53108988764044,
+   58.76704494382022
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "cee74d4d-38b5-4a9a-998b-5760d0695531",
+  "session": "2eae6272-8876-4ece-87dd-3462d0a6dc3d",
+  "file": "../_gravacoes-do-app/clips/160DA797-F410-4AE0-A6BA-E1BB577A110E.mp4",
+  "source": "remote",
+  "createdAt": 1792846199216,
+  "day": "2026-10-24 09:49",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   30.004,
+   60.004
+  ],
+  "label": [
+   51.548943820224714,
+   57.897258426966296
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "f20b0b4d-7317-4dd3-8547-06a5cebf44c3",
+  "session": "4705acfd-8f82-4af8-9edf-91a9d54da057",
+  "file": "../_gravacoes-do-app/clips/87018BDD-39BA-4F6F-A121-4D8F52A18DD6.mp4",
+  "source": "remote",
+  "createdAt": 1792846349689,
+  "day": "2026-10-24 09:52",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   23.009,
+   53.009
+  ],
+  "label": [
+   44.24495505617977,
+   50.84607865168539
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "81c38baf-e567-4a16-840f-a602f4dbba78",
+  "session": "4705acfd-8f82-4af8-9edf-91a9d54da057",
+  "file": "../_gravacoes-do-app/clips/9398F3F9-6E6D-4D41-8D3C-CB1917B1E389.mp4",
+  "source": "remote",
+  "createdAt": 1792846431510,
+  "day": "2026-10-24 09:53",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   30.003,
+   60.003
+  ],
+  "label": [
+   51.71648314606741,
+   58.37378651685393
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "7067e876-28bc-4b9a-be71-ccd279db0e59",
+  "session": "4705acfd-8f82-4af8-9edf-91a9d54da057",
+  "file": "../_gravacoes-do-app/clips/8D90499E-92BA-4CB7-B74C-EAED8CF20C38.mp4",
+  "source": "remote",
+  "createdAt": 1792846607342,
+  "day": "2026-10-24 09:56",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   29.986,
+   59.986
+  ],
+  "label": [
+   53.16015730337078,
+   59.986
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "96f5cf37-6e5f-4b14-97ef-85d7067f52f1",
+  "session": "4705acfd-8f82-4af8-9edf-91a9d54da057",
+  "file": "../_gravacoes-do-app/clips/454F2AF1-4AB4-47A7-8418-2DD0F33BE6F5.mp4",
+  "source": "remote",
+  "createdAt": 1792847382540,
+  "day": "2026-10-24 10:09",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   30.014,
+   60.014
+  ],
+  "label": [
+   53.63759550561798,
+   60.014
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "89b8c1d4-13dc-4d89-b90b-3d7d4ad8c483",
+  "session": "4705acfd-8f82-4af8-9edf-91a9d54da057",
+  "file": "../_gravacoes-do-app/clips/E04277AB-8894-49A8-BD0E-13A035A865D7.mp4",
+  "source": "remote",
+  "createdAt": 1792847473964,
+  "day": "2026-10-24 10:11",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   29.981,
+   59.981
+  ],
+  "label": [
+   52.7057191011236,
+   59.981
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "54874ca9-70a1-4a6d-8582-7986bc247a99",
+  "session": "4705acfd-8f82-4af8-9edf-91a9d54da057",
+  "file": "../_gravacoes-do-app/clips/C6DE0C66-7E57-4058-9461-D76A84FBE0DF.mp4",
+  "source": "remote",
+  "createdAt": 1792847584557,
+  "day": "2026-10-24 10:13",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   30.014,
+   60.014
+  ],
+  "label": [
+   51.64321348314606,
+   60.014
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "5b9eb0a7-b6fa-493c-bb8b-052670f83770",
+  "session": "fc1e890c-3c02-40da-a43b-1bb894362564",
+  "file": "../_gravacoes-do-app/clips/91F26A42-3D7D-49C4-A66D-56D765B83DA7.mp4",
+  "source": "remote",
+  "createdAt": 1792847925769,
+  "day": "2026-10-24 10:18",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   30.003,
+   60.003
+  ],
+  "label": [
+   53.20524719101123,
+   58.31760674157304
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "3c15117d-3304-4bca-8a98-83b270f5e67e",
+  "session": "fc1e890c-3c02-40da-a43b-1bb894362564",
+  "file": "../_gravacoes-do-app/clips/F46D318F-0864-461D-B1B0-386BB8D83FEE.mp4",
+  "source": "remote",
+  "createdAt": 1792848050263,
+  "day": "2026-10-24 10:20",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   30.001,
+   60.001
+  ],
+  "label": [
+   51.74257303370787,
+   57.75380898876404
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "45228c60-2d22-42c3-87cc-5666207b5fc6",
+  "session": "fc1e890c-3c02-40da-a43b-1bb894362564",
+  "file": "../_gravacoes-do-app/clips/B19CE35F-9B7A-4991-8F91-ED8493857577.mp4",
+  "source": "remote",
+  "createdAt": 1792848197492,
+  "day": "2026-10-24 10:23",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   29.986,
+   59.986
+  ],
+  "label": [
+   52.87925842696629,
+   57.82307865168539
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "a2b4dfe3-bec8-43ba-b0fb-c9f6addd83d8",
+  "session": "fc1e890c-3c02-40da-a43b-1bb894362564",
+  "file": "../_gravacoes-do-app/clips/65C701F8-5B8E-4A12-969A-22EE08300BA7.mp4",
+  "source": "remote",
+  "createdAt": 1792848237578,
+  "day": "2026-10-24 10:23",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   30.003,
+   60.003
+  ],
+  "label": [
+   44.38502247191011,
+   58.654685393258426
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "73c090fe-43ac-464b-9752-1e8c8c525cb4",
+  "session": "8b0ea5ed-7731-4b6c-bf12-467ef1343f14",
+  "file": "../_gravacoes-do-app/2026-10-26-gravacao3/clips/8CB51DB7-B783-4123-AD6C-A25A699FBC38.mp4",
+  "source": "remote",
+  "createdAt": 1793055237241,
+  "day": "2026-10-26 19:53",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   30.009,
+   60.009
+  ],
+  "label": [
+   51.009,
+   60.009
+  ],
+  "labelBy": "olho"
+ },
+ {
+  "id": "e8ca6462-8bb3-492c-af87-eeb34f648ae1",
+  "session": "8b0ea5ed-7731-4b6c-bf12-467ef1343f14",
+  "file": "../_gravacoes-do-app/2026-10-26-gravacao3/clips/90E61BC6-41A1-4F9F-A52C-3B79C8705154.mp4",
+  "source": "gesture",
+  "createdAt": 1793055335435,
+  "day": "2026-10-26 19:55",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   29.994,
+   59.994
+  ],
+  "label": [
+   30.994,
+   39.994
+  ],
+  "labelBy": "olho"
+ },
+ {
+  "id": "fde5e395-2b90-4d6a-970a-0b84035c956c",
+  "session": "8b0ea5ed-7731-4b6c-bf12-467ef1343f14",
+  "file": "../_gravacoes-do-app/2026-10-26-gravacao3/clips/3B5E767B-B19F-4755-B4DD-FA56018DE3A6.mp4",
+  "source": "remote",
+  "createdAt": 1793055404050,
+  "day": "2026-10-26 19:56",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   29.994,
+   59.994
+  ],
+  "label": [
+   51.994,
+   59.994
+  ],
+  "labelBy": "olho"
+ },
+ {
+  "id": "39d3e275-ae8e-42e5-a745-e47757fca0fd",
+  "session": "8b0ea5ed-7731-4b6c-bf12-467ef1343f14",
+  "file": "../_gravacoes-do-app/2026-10-26-gravacao3/clips/E5003B6B-23F9-441B-883B-0BB6694302B4.mp4",
+  "source": "remote",
+  "createdAt": 1793055497876,
+  "day": "2026-10-26 19:58",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   29.993,
+   59.993
+  ],
+  "label": [
+   50.992999999999995,
+   59.992999999999995
+  ],
+  "labelBy": "olho"
+ },
+ {
+  "id": "22e4dba7-4088-4f67-bcf8-9e5a4cec88ca",
+  "session": "8b0ea5ed-7731-4b6c-bf12-467ef1343f14",
+  "file": "../_gravacoes-do-app/2026-10-26-gravacao3/clips/FE553F05-9263-4A6F-8231-123D2DA9E08D.mp4",
+  "source": "remote",
+  "createdAt": 1793055559279,
+  "day": "2026-10-26 19:59",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   30.011,
+   60.011
+  ],
+  "label": [
+   52.010999999999996,
+   60.010999999999996
+  ],
+  "labelBy": "olho"
+ },
+ {
+  "id": "36c806d2-14ad-4093-bcda-6af9b5e48add",
+  "session": "8b0ea5ed-7731-4b6c-bf12-467ef1343f14",
+  "file": "../_gravacoes-do-app/2026-10-26-gravacao3/clips/4FAE71F7-45B5-4FEA-B631-B751EA548338.mp4",
+  "source": "remote",
+  "createdAt": 1793055614852,
+  "day": "2026-10-26 20:00",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   29.994,
+   59.994
+  ],
+  "label": [
+   51.994,
+   59.994
+  ],
+  "labelBy": "olho"
+ },
+ {
+  "id": "34b748af-d952-4e74-a013-1665348b82e2",
+  "session": "8b0ea5ed-7731-4b6c-bf12-467ef1343f14",
+  "file": "../_gravacoes-do-app/2026-10-26-gravacao3/clips/0AE39B33-6E44-4ECB-9B42-22DC3F26E1A2.mp4",
+  "source": "remote",
+  "createdAt": 1793055663106,
+  "day": "2026-10-26 20:01",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   30.009,
+   60.009
+  ],
+  "label": [
+   54.009,
+   60.009
+  ],
+  "labelBy": "olho"
+ },
+ {
+  "id": "a2080e48-a5fd-43fa-afae-1543778c78a2",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/C1A8D786-AB35-43BD-B2F7-03D46E124021.mp4",
+  "source": "remote",
+  "createdAt": 1793658187841,
+  "day": "2026-11-02 19:23",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   25.891258426966296,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "265a47d5-3d53-42d7-abbe-39d32107a3c3",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/A70F1B71-855C-43A3-AC3D-E4A0DCD92B93.mp4",
+  "source": "remote",
+  "createdAt": 1793658413373,
+  "day": "2026-11-02 19:26",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   17.74519101123596,
+   30.217101123595505
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "09ed181c-0f1f-4135-b3b4-4bf6a97d7abf",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/3195DA35-0EB4-450D-A222-D9EBB8536D3A.mp4",
+  "source": "remote",
+  "createdAt": 1793658518781,
+  "day": "2026-11-02 19:28",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   12.267662921348313,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "62b0b167-c772-4b5f-a1a8-69307c159311",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/BE6F32EB-9C89-417B-B127-0C064DA1DD6F.mp4",
+  "source": "remote",
+  "createdAt": 1793658538999,
+  "day": "2026-11-02 19:28",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.776,
+   22.994
+  ],
+  "label": [
+   13.131099250936332,
+   20.059739700374532
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "72d359a2-ce92-4206-bcb2-2eadffab202b",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/56818D84-43BB-4E33-84E4-8A3CA93A7688.mp4",
+  "source": "remote",
+  "createdAt": 1793658623223,
+  "day": "2026-11-02 19:30",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   22.15530337078652,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "663ef14a-3ee2-4cbe-a168-ad0d1d550f95",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/531B14C5-2ACD-437E-861C-FE2A8EC9AD39.mp4",
+  "source": "remote",
+  "createdAt": 1793658642757,
+  "day": "2026-11-02 19:30",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.46,
+   21.994
+  ],
+  "label": [
+   13.671930711610488,
+   20.475908239700374
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "2f7b7758-19b6-4abf-a47f-0b535bf5fd65",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/D02EA5D7-F4EF-46A2-BAB8-B6D542C5CD17.mp4",
+  "source": "remote",
+  "createdAt": 1793658665443,
+  "day": "2026-11-02 19:31",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.325,
+   25.011
+  ],
+  "label": [
+   15.643466292134834,
+   25.011
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "609fbe60-fa49-4eda-9472-e37e6523d4c4",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/7BFC7199-7A79-4980-A000-FAEBB9AE65C9.mp4",
+  "source": "remote",
+  "createdAt": 1793658691462,
+  "day": "2026-11-02 19:31",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.977,
+   28.996
+  ],
+  "label": [
+   14.890193820224724,
+   28.996
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "1c43fea8-4349-4c29-a5cc-c3fa5e6a23fe",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/11BAF748-40DF-47A8-A568-FE346CA3459B.mp4",
+  "source": "remote",
+  "createdAt": 1793658730167,
+  "day": "2026-11-02 19:32",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   16.50923595505618,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "b633a477-0add-48eb-a069-ced04441a4bb",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/BE79BA5E-63EE-4557-B05D-77465B6C7591.mp4",
+  "source": "remote",
+  "createdAt": 1793658767152,
+  "day": "2026-11-02 19:32",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   20.750808988764042,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "70f0ef21-4a81-4d8c-80c0-63a343d15c28",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/D49FD4C8-E62D-4D3C-BA38-DA35D65D5FE8.mp4",
+  "source": "remote",
+  "createdAt": 1793658798187,
+  "day": "2026-11-02 19:33",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   16.284516853932587,
+   31.340696629213483
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "c2f844ce-48d4-4e11-b49e-41906239c40d",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/D7EF0856-7BA5-4263-B159-907C24FF5544.mp4",
+  "source": "remote",
+  "createdAt": 1793658948049,
+  "day": "2026-11-02 19:35",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   22.43620224719101,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "b2fb1d4d-13d9-46a4-a07e-b66121429b2e",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/4658F2C2-33BB-427B-92C3-C13D83282020.mp4",
+  "source": "remote",
+  "createdAt": 1793659144256,
+  "day": "2026-11-02 19:39",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.013,
+   32.013
+  ],
+  "label": [
+   14.456820224719104,
+   24.906258426966296
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "7e3f4b58-ee14-43ea-9ded-89283642f958",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/73F59B26-2C5C-4ED4-9642-A906217336FA.mp4",
+  "source": "remote",
+  "createdAt": 1793659229414,
+  "day": "2026-11-02 19:40",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   22.52047191011236,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "07341d0b-f86e-45db-9262-7145a2041f84",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/B0F8BE40-F977-4133-BC9C-90E26ED3AE0A.mp4",
+  "source": "remote",
+  "createdAt": 1793659271035,
+  "day": "2026-11-02 19:41",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   23.531707865168542,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "0a9d542f-2f5d-4d3c-9691-7534c751e959",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/65E8A1FB-523E-4691-BDDF-434A21CDC3F8.mp4",
+  "source": "remote",
+  "createdAt": 1793659442649,
+  "day": "2026-11-02 19:44",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   21.42496629213483,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "7cf8a690-eed0-469c-84b2-c06d0c441d2b",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/746807E9-F2AA-4167-B75E-634AFE68B21B.mp4",
+  "source": "remote",
+  "createdAt": 1793659461219,
+  "day": "2026-11-02 19:44",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.439,
+   21.009
+  ],
+  "label": [
+   13.288887640449436,
+   21.009
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "e72ccdae-f26f-48a6-ac17-226134b78ab5",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/0138C63E-EC32-4BF4-9A4A-78652CF09187.mp4",
+  "source": "remote",
+  "createdAt": 1793659752543,
+  "day": "2026-11-02 19:49",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.999,
+   32.999
+  ],
+  "label": [
+   22.8866404494382,
+   32.999
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "997e0837-a8bc-4475-805d-7d97e7a8808e",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/0B6BE3E4-A1F9-4A51-B080-D77F911710DD.mp4",
+  "source": "remote",
+  "createdAt": 1793659847869,
+  "day": "2026-11-02 19:50",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   21.958674157303363,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "eb03c17f-c8e2-4238-bf36-96770e8e044b",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/4C7865A5-D43A-4D45-A8C7-5BEFB4372C29.mp4",
+  "source": "remote",
+  "createdAt": 1793659880905,
+  "day": "2026-11-02 19:51",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   23.812606741573035,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "4ef50c7a-a0b5-47ac-a57d-8cb291c46dbb",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/1608BA3F-2B43-45E0-9F9B-97624676CBCE.mp4",
+  "source": "remote",
+  "createdAt": 1793659943693,
+  "day": "2026-11-02 19:52",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   24.37440449438202,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "10351fda-077c-4ce6-91b2-8920b3ef975c",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/2A0B7C9A-DADB-456A-B54C-E2275EB3E1AD.mp4",
+  "source": "remote",
+  "createdAt": 1793660010733,
+  "day": "2026-11-02 19:53",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.014,
+   32.014
+  ],
+  "label": [
+   22.379168539325846,
+   32.014
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "d515b874-8fcd-4e50-b7cc-b271a88312ca",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/AA5B70AB-36E7-4157-9DA3-986CCD3325E1.mp4",
+  "source": "remote",
+  "createdAt": 1793660064022,
+  "day": "2026-11-02 19:54",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.999,
+   32.999
+  ],
+  "label": [
+   26.08888764044944,
+   32.999
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "560fb780-87c1-4145-9f3b-5db241a515d3",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/5F84A8F2-71CA-4976-945C-2A55FA33CC36.mp4",
+  "source": "remote",
+  "createdAt": 1793660150245,
+  "day": "2026-11-02 19:55",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.999,
+   32.999
+  ],
+  "label": [
+   17.549561797752805,
+   32.999
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "63e44d54-801e-4143-8e98-bb2570a77136",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/86BCD6AE-28F9-4E0F-83D8-FE34F2B40238.mp4",
+  "source": "remote",
+  "createdAt": 1793660243536,
+  "day": "2026-11-02 19:57",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   21.59350561797752,
+   30.498
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "c7d78c5b-2f29-499f-89db-74e14b73ffd4",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/AE4D2664-2E1E-43C1-9F51-26A1C8498991.mp4",
+  "source": "remote",
+  "createdAt": 1793660308642,
+  "day": "2026-11-02 19:58",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   20.975528089887636,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "a7741243-3560-4a1e-b8a4-2d181abb127f",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/1D72CDDF-E6A0-4788-A6FE-1C19DE37D841.mp4",
+  "source": "remote",
+  "createdAt": 1793660351096,
+  "day": "2026-11-02 19:59",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   22.12721348314607,
+   31.256426966292132
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "e8cae2a2-0a1b-4e38-9e39-93a340c910d8",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/51AE128E-E23B-4397-8763-2BEB22E3A351.mp4",
+  "source": "remote",
+  "createdAt": 1793660399800,
+  "day": "2026-11-02 19:59",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   23.1665393258427,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "ea700fdc-87d7-486a-89d5-9e15a9011e6e",
+  "session": "1ed23e82-70eb-4dde-a191-a077f63a1a0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/04E38548-2112-44BE-BD45-5E9A4B88DDCF.mp4",
+  "source": "remote",
+  "createdAt": 1793660435586,
+  "day": "2026-11-02 20:00",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   23.054179775280893,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "1385b142-d861-400c-85f9-6eb35d375abb",
+  "session": "f2ef0f36-585b-46f0-964a-7f89fc25467d",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/82FCD8A7-458D-4383-B4DC-7C6BCCA5A1D9.mp4",
+  "source": "gesture",
+  "createdAt": 1793830661695,
+  "day": "2026-11-04 19:17",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   24.290134831460676,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "a6f93388-5e49-4462-bbcf-b0d0f2115ca4",
+  "session": "f2ef0f36-585b-46f0-964a-7f89fc25467d",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/A2FE68AB-F94D-4C11-B384-0E9BD04B09D1.mp4",
+  "source": "gesture",
+  "createdAt": 1793830681092,
+  "day": "2026-11-04 19:18",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.596,
+   21.993
+  ],
+  "label": [
+   12.621415730337077,
+   21.993
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "dd90fc04-c496-437b-a7b5-7485141ace26",
+  "session": "f2ef0f36-585b-46f0-964a-7f89fc25467d",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/37E0437E-32F9-4D65-A610-1F6CB45DD0BD.mp4",
+  "source": "gesture",
+  "createdAt": 1793830690228,
+  "day": "2026-11-04 19:18",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.854,
+   11.99
+  ],
+  "label": [
+   3.62388764044944,
+   10.835168539325844
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "4cb72aec-6636-4766-9228-72fd1c70112f",
+  "session": "d038c74d-a91c-4e4a-a90d-be61fb2c9da8",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/9AFEE893-5AF9-495F-B144-4CA623F8918C.mp4",
+  "source": "remote",
+  "createdAt": 1793830752740,
+  "day": "2026-11-04 19:19",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.83,
+   15.998
+  ],
+  "label": [
+   6.923423220973784,
+   15.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "e4aa3dc0-201a-4049-a337-bb71d8b519ea",
+  "session": "d038c74d-a91c-4e4a-a90d-be61fb2c9da8",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/BC69C0A3-F9FA-48D9-908E-C525D78E5C82.mp4",
+  "source": "remote",
+  "createdAt": 1793830765224,
+  "day": "2026-11-04 19:19",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.512,
+   14.996
+  ],
+  "label": [
+   5.703134831460675,
+   14.996
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "530c699e-390e-458b-95ec-40fc2432a7d4",
+  "session": "d038c74d-a91c-4e4a-a90d-be61fb2c9da8",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/D1C7E101-EA15-496B-AB6A-64361D40AA93.mp4",
+  "source": "remote",
+  "createdAt": 1793830797358,
+  "day": "2026-11-04 19:19",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.999,
+   32.999
+  ],
+  "label": [
+   19.48776404494382,
+   32.999
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "c8742eb2-663a-4c24-92da-bc6a90e065ba",
+  "session": "d038c74d-a91c-4e4a-a90d-be61fb2c9da8",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/7EE79BDF-FC7A-4E9F-9979-645A120CF23A.mp4",
+  "source": "remote",
+  "createdAt": 1793830915602,
+  "day": "2026-11-04 19:21",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   18.95305617977528,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "17e9b3d1-5e37-4a6b-a4e5-b163d48c18db",
+  "session": "d038c74d-a91c-4e4a-a90d-be61fb2c9da8",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/FDD8AA6F-AFC5-4837-9CE0-586ECEA850D9.mp4",
+  "source": "remote",
+  "createdAt": 1793831151357,
+  "day": "2026-11-04 19:25",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   13.756426966292134,
+   30.58226966292135
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "69f92c19-3ecf-4313-801b-3928c7b505e3",
+  "session": "d038c74d-a91c-4e4a-a90d-be61fb2c9da8",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/7F9FFE7F-18BD-4A59-AC14-445C6AFD6E6B.mp4",
+  "source": "remote",
+  "createdAt": 1793831178527,
+  "day": "2026-11-04 19:26",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.821,
+   29.991
+  ],
+  "label": [
+   18.848247191011236,
+   28.38827528089888
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "5df2f830-0512-4e1b-84a4-34258aa3ff94",
+  "session": "79d7d7f5-f1d2-40d4-b2ea-36a5dc5f9c3a",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/29F62D65-808E-47D1-A238-0DDCDB0BDE79.mp4",
+  "source": "remote",
+  "createdAt": 1793831640394,
+  "day": "2026-11-04 19:34",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   17.969910112359546,
+   28.840696629213483
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "0228e788-9a93-43e6-b2ed-d5413cdeb8a1",
+  "session": "79d7d7f5-f1d2-40d4-b2ea-36a5dc5f9c3a",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/12A70F16-76A8-4641-A803-BEE8B9BCEF5A.mp4",
+  "source": "remote",
+  "createdAt": 1793831657429,
+  "day": "2026-11-04 19:34",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.974,
+   20.009
+  ],
+  "label": [
+   6.275727528089886,
+   18.318260299625468
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "8a895017-aa22-422e-b385-04f8292ab392",
+  "session": "79d7d7f5-f1d2-40d4-b2ea-36a5dc5f9c3a",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/3267955E-51FA-40B3-8DFC-3CFF8BB4DBB0.mp4",
+  "source": "remote",
+  "createdAt": 1793831850511,
+  "day": "2026-11-04 19:37",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.9,
+   29.996
+  ],
+  "label": [
+   10.96791011235955,
+   29.996
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "682b6110-8b9c-47b0-a7b7-9d726b49984e",
+  "session": "79d7d7f5-f1d2-40d4-b2ea-36a5dc5f9c3a",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/40CADEB7-F4B6-49F3-AECF-166E6C09BD39.mp4",
+  "source": "remote",
+  "createdAt": 1793831935766,
+  "day": "2026-11-04 19:38",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   25.750808988764042,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "7b0ee843-e731-4d47-bdf2-39ba93cefdd6",
+  "session": "5c0969ea-af54-429e-9fb3-8b6ae2f8286d",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/24DCE04E-36C5-4BBA-AA44-72FC39C59A18.mp4",
+  "source": "remote",
+  "createdAt": 1793832378021,
+  "day": "2026-11-04 19:46",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.014,
+   32.014
+  ],
+  "label": [
+   10.974674157303369,
+   19.4016404494382
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "00633def-788d-44c3-b398-8562535540fe",
+  "session": "5c0969ea-af54-429e-9fb3-8b6ae2f8286d",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/F0D5EC2D-963C-4F3C-9D93-94CB362C042E.mp4",
+  "source": "remote",
+  "createdAt": 1793832459695,
+  "day": "2026-11-04 19:47",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   13.278898876404499,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "85cf82ea-e338-4b9d-8d20-c3e9181818c1",
+  "session": "5c0969ea-af54-429e-9fb3-8b6ae2f8286d",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/983E0615-82E1-40ED-BC4B-E82C883B55F4.mp4",
+  "source": "remote",
+  "createdAt": 1793832476663,
+  "day": "2026-11-04 19:47",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.04,
+   19.008
+  ],
+  "label": [
+   9.157662921348315,
+   19.008
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "a97c4575-d960-4bfb-9e9b-d672b0d6b6eb",
+  "session": "5c0969ea-af54-429e-9fb3-8b6ae2f8286d",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/C5666B41-BFE7-45AB-B082-AF1A0531D28E.mp4",
+  "source": "remote",
+  "createdAt": 1793832527573,
+  "day": "2026-11-04 19:48",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   22.21148314606742,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "549f8d19-c4cb-417b-add4-97a0314d70b5",
+  "session": "5c0969ea-af54-429e-9fb3-8b6ae2f8286d",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/64B55DB2-18F6-4E20-A3DE-C9770D73E01B.mp4",
+  "source": "remote",
+  "createdAt": 1793832591442,
+  "day": "2026-11-04 19:49",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.014,
+   32.014
+  ],
+  "label": [
+   21.70501123595506,
+   32.014
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "d8c942c7-7738-46cd-8d38-173359427263",
+  "session": "5c0969ea-af54-429e-9fb3-8b6ae2f8286d",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/F6426B80-850E-4E08-AB97-AE6D506FE1F1.mp4",
+  "source": "gesture",
+  "createdAt": 1793832632808,
+  "day": "2026-11-04 19:50",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "98df789c-f089-4d9a-9162-b696a8a14e1c",
+  "session": "5c0969ea-af54-429e-9fb3-8b6ae2f8286d",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/35297BED-6F33-4373-9752-18B375712E2F.mp4",
+  "source": "remote",
+  "createdAt": 1793832642213,
+  "day": "2026-11-04 19:50",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.585,
+   11.99
+  ],
+  "label": [
+   5.121179775280898,
+   11.99
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "7dbd0bff-f86d-4a82-b4aa-da1468383785",
+  "session": "5c0969ea-af54-429e-9fb3-8b6ae2f8286d",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/FF62FABA-1E86-4A6B-85DE-885068AF4458.mp4",
+  "source": "remote",
+  "createdAt": 1793832656764,
+  "day": "2026-11-04 19:50",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.457,
+   17.008
+  ],
+  "label": [
+   5.904006554307115,
+   17.008
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "9f3cf611-e973-4c9e-8ec6-84f28e92f1b3",
+  "session": "5c0969ea-af54-429e-9fb3-8b6ae2f8286d",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/369593A5-D275-4485-87AF-753DAE9A9AEF.mp4",
+  "source": "remote",
+  "createdAt": 1793832685367,
+  "day": "2026-11-04 19:51",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.395,
+   30.998
+  ],
+  "label": [
+   20.285265917602995,
+   30.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "7e5720c5-00f4-427e-8faa-bf0a6558a3de",
+  "session": "5c0969ea-af54-429e-9fb3-8b6ae2f8286d",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/0E9DD87F-EE3E-472E-A240-D11530824A13.mp4",
+  "source": "remote",
+  "createdAt": 1793832731537,
+  "day": "2026-11-04 19:52",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   25.835078651685393,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "ec91f203-d058-483d-bd6f-c7c514fdccde",
+  "session": "c267b6e1-bb33-40d3-a8fc-19ed8b4efc77",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/B4CD69FC-3B98-4B74-9602-29FE87FDB41C.mp4",
+  "source": "remote",
+  "createdAt": 1793832850113,
+  "day": "2026-11-04 19:54",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   20.329460674157303,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "be863060-658a-4401-8196-ee714ddcdd9f",
+  "session": "c267b6e1-bb33-40d3-a8fc-19ed8b4efc77",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/D1C1C9FD-A810-4817-B552-5D0567441965.mp4",
+  "source": "remote",
+  "createdAt": 1793833139030,
+  "day": "2026-11-04 19:58",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.358,
+   19.993
+  ],
+  "label": [
+   5.313678838951313,
+   19.993
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "37cce1b4-52a9-4605-aa20-eb6cb261ba52",
+  "session": "9cfdd4f4-c716-4ed2-863e-01a4cecd87c6",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/A0537960-580C-49AE-9A15-9FEE917634E2.mp4",
+  "source": "remote",
+  "createdAt": 1793833688801,
+  "day": "2026-11-04 20:08",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.841,
+   18.991
+  ],
+  "label": [
+   6.818013108614233,
+   17.26712359550562
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "f6303389-39b7-457a-9fa9-90e69a2eaaf7",
+  "session": "9cfdd4f4-c716-4ed2-863e-01a4cecd87c6",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/8CB24886-E257-4DE0-8A97-C3C09C737073.mp4",
+  "source": "remote",
+  "createdAt": 1793833725737,
+  "day": "2026-11-04 20:08",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   14.683393258426968,
+   28.89687640449438
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "b8ac2453-67ad-4a5b-93cc-4982c026c9ea",
+  "session": "9cfdd4f4-c716-4ed2-863e-01a4cecd87c6",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/D56D4991-29F6-48A4-B230-674B74F0B855.mp4",
+  "source": "remote",
+  "createdAt": 1793833955273,
+  "day": "2026-11-04 20:12",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   21.36878651685393,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "91848f81-266a-4c62-8615-46ae48712bb5",
+  "session": "fbac5f1e-4c59-45a2-8991-ff8b5e2de7a7",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/12B49744-9D4D-4A84-ACC4-4516DDE5ED83.mp4",
+  "source": "remote",
+  "createdAt": 1794054880956,
+  "day": "2026-11-07 09:34",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.006,
+   17.006
+  ],
+  "label": [
+   6.233528089887641,
+   13.087460674157304
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "e41fbd77-9736-468a-a9c9-1d2bc680d195",
+  "session": "fbac5f1e-4c59-45a2-8991-ff8b5e2de7a7",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/AE147983-9B6C-4D9B-BE0E-6739D8E906B4.mp4",
+  "source": "remote",
+  "createdAt": 1794054956164,
+  "day": "2026-11-07 09:35",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.006,
+   17.006
+  ],
+  "label": [
+   9.604314606741571,
+   17.006
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "e21bbd15-b04c-48b8-ae0b-cad6baf7afc4",
+  "session": "fbac5f1e-4c59-45a2-8991-ff8b5e2de7a7",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/0689878A-990F-4F49-BE9C-A0A27FFAD41B.mp4",
+  "source": "remote",
+  "createdAt": 1794054987482,
+  "day": "2026-11-07 09:36",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.008,
+   17.008
+  ],
+  "label": [
+   8.510808988764046,
+   17.008
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "4c54d7e3-a7ca-47f2-94b0-99759f1e1392",
+  "session": "fbac5f1e-4c59-45a2-8991-ff8b5e2de7a7",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/DB7DF321-BFA8-40A8-A4B1-48C8A1CA891F.mp4",
+  "source": "remote",
+  "createdAt": 1794055119511,
+  "day": "2026-11-07 09:38",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.991,
+   17.991
+  ],
+  "label": [
+   10.799988764044945,
+   16.937629213483145
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "759aa3b2-29d3-4761-9f3f-d5b3647816ea",
+  "session": "d5ef1015-bdd5-4298-8be0-0ce84df50e87",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/6E95ED2D-E47B-4F15-B85C-A57EF2F637F7.mp4",
+  "source": "voice",
+  "createdAt": 1794056167384,
+  "day": "2026-11-07 09:56",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.001,
+   17.001
+  ],
+  "label": [
+   9.234146067415729,
+   14.248191011235956
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "46acc063-9c76-4079-a345-4b324b205772",
+  "session": "2b7905b3-2a9e-4f1b-98e9-6dd80d86ae0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/6FF9B179-FFD0-46A0-B441-B58B281C17DA.mp4",
+  "source": "remote",
+  "createdAt": 1794057553055,
+  "day": "2026-11-07 10:19",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.008,
+   17.008
+  ],
+  "label": [
+   6.58665168539326,
+   14.957438202247191
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "78900176-f373-45fb-8cd8-e94f8cff7510",
+  "session": "2b7905b3-2a9e-4f1b-98e9-6dd80d86ae0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/D1BCE4F6-F236-45B6-95BC-8A6203C7DFB7.mp4",
+  "source": "remote",
+  "createdAt": 1794057581121,
+  "day": "2026-11-07 10:19",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.006,
+   17.006
+  ],
+  "label": [
+   9.281280898876405,
+   17.006
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "5b67e91f-639c-4ac3-9dcd-ecac6c1e2fde",
+  "session": "2b7905b3-2a9e-4f1b-98e9-6dd80d86ae0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/F7F66A32-8198-4F5E-A37B-BB1C968F0DA5.mp4",
+  "source": "remote",
+  "createdAt": 1794057674463,
+  "day": "2026-11-07 10:21",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.991,
+   17.991
+  ],
+  "label": [
+   10.996617977528091,
+   17.991
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "1a4d9e80-b6dd-45a4-b863-e9d6b80c5ce7",
+  "session": "2b7905b3-2a9e-4f1b-98e9-6dd80d86ae0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/E3C963B8-503A-4BA8-AD8B-51D665E3E2E7.mp4",
+  "source": "remote",
+  "createdAt": 1794057755120,
+  "day": "2026-11-07 10:22",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.991,
+   17.991
+  ],
+  "label": [
+   10.40673033707865,
+   17.991
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "db8593e8-0b51-457b-a820-f5b84ed34f1b",
+  "session": "2b7905b3-2a9e-4f1b-98e9-6dd80d86ae0b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/6C22E89D-928F-430A-B4AC-9E3E7249EA85.mp4",
+  "source": "remote",
+  "createdAt": 1794057907386,
+  "day": "2026-11-07 10:25",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.006,
+   17.006
+  ],
+  "label": [
+   10.685775280898875,
+   17.006
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "06d4eb6f-11be-4afb-9b54-0aabbd9f3488",
+  "session": "9f0357f4-c394-4a0a-aedd-5981117d7853",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/5F6895EA-C468-4711-B9B9-273556334855.mp4",
+  "source": "remote",
+  "createdAt": 1794058053816,
+  "day": "2026-11-07 10:27",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.983,
+   9.988
+  ],
+  "label": [
+   3.586426966292135,
+   9.988
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "fe090024-6aa6-494e-b5ee-242968e9458c",
+  "session": "9f0357f4-c394-4a0a-aedd-5981117d7853",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/998F57A4-8258-4527-82BB-A0948B4F5ABF.mp4",
+  "source": "remote",
+  "createdAt": 1794058082252,
+  "day": "2026-11-07 10:28",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.008,
+   17.008
+  ],
+  "label": [
+   10.392831460674158,
+   17.008
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "9e88b99c-cb87-465d-b212-d229d0c60a03",
+  "session": "9f0357f4-c394-4a0a-aedd-5981117d7853",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/BF6ECA73-0F2B-49AA-8156-BB2DFD0CD891.mp4",
+  "source": "remote",
+  "createdAt": 1794058146078,
+  "day": "2026-11-07 10:29",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.008,
+   17.008
+  ],
+  "label": [
+   11.333842696629212,
+   17.008
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "0314cfda-16d1-4c72-9154-35996a0c842b",
+  "session": "9f0357f4-c394-4a0a-aedd-5981117d7853",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/E83296C7-0126-4D26-A0F8-1FA76E3C70A8.mp4",
+  "source": "remote",
+  "createdAt": 1794058196246,
+  "day": "2026-11-07 10:29",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.991,
+   17.991
+  ],
+  "label": [
+   9.535943820224718,
+   16.6286404494382
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "9ac28c9e-d5b5-4008-9e4f-92878f377f9e",
+  "session": "9f0357f4-c394-4a0a-aedd-5981117d7853",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/17B0F2D6-D76A-4630-AAF1-B46303018320.mp4",
+  "source": "remote",
+  "createdAt": 1794058229282,
+  "day": "2026-11-07 10:30",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.008,
+   17.008
+  ],
+  "label": [
+   5.772044943820223,
+   17.008
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "541f0172-9871-4a1a-82b0-48e6196c4ef4",
+  "session": "5a0a7265-a1ec-406d-a5cb-d382213ee1d3",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/3B1F101D-9ABE-492D-B9AE-1B70E9FCCDA1.mp4",
+  "source": "remote",
+  "createdAt": 1794058416634,
+  "day": "2026-11-07 10:33",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   0.0,
+   7.033
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "0aa90328-77b7-40f9-a32b-e436deabb6b5",
+  "session": "5a0a7265-a1ec-406d-a5cb-d382213ee1d3",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/5A307FD6-576A-4AC0-A037-E38ADAB5A94A.mp4",
+  "source": "remote",
+  "createdAt": 1794058493541,
+  "day": "2026-11-07 10:34",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": [
+   9.106741573033707,
+   17.0
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "c6f9b302-5eec-4abf-bb04-d69704074f05",
+  "session": "5a0a7265-a1ec-406d-a5cb-d382213ee1d3",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/E27B0A18-D96D-4358-9CAA-3871F10D2B41.mp4",
+  "source": "gesture",
+  "createdAt": 1794058610784,
+  "day": "2026-11-07 10:36",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "a552b2a6-3a9c-4eb3-a693-a6834678716d",
+  "session": "5a0a7265-a1ec-406d-a5cb-d382213ee1d3",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/769107C7-34A5-4B57-93A6-1FC070665EA2.mp4",
+  "source": "remote",
+  "createdAt": 1794058741048,
+  "day": "2026-11-07 10:39",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": [
+   10.019662921348315,
+   17.0
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "c73abc0b-dec7-464d-96b6-f56482002564",
+  "session": "131648f7-8c53-44ee-883f-0d6e57bee15a",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/2A110D76-8880-444B-842C-9561BF8E05BB.mp4",
+  "source": "remote",
+  "createdAt": 1794058944184,
+  "day": "2026-11-07 10:42",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.991,
+   17.991
+  ],
+  "label": [
+   8.482573033707867,
+   16.024707865168537
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "5285201f-771d-43b4-b7fe-2c54b0ded8ff",
+  "session": "131648f7-8c53-44ee-883f-0d6e57bee15a",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/A749CAA5-BD7E-4903-94EB-D11CB6424256.mp4",
+  "source": "remote",
+  "createdAt": 1794058949102,
+  "day": "2026-11-07 10:42",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   0.0,
+   3.033
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "3ac87999-a4e8-4bfa-ad21-de552227e071",
+  "session": "131648f7-8c53-44ee-883f-0d6e57bee15a",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/067DE85D-57E6-48E1-8E66-4293D046C21C.mp4",
+  "source": "voice",
+  "createdAt": 1794059144178,
+  "day": "2026-11-07 10:45",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.001,
+   17.001
+  ],
+  "label": [
+   7.38021348314607,
+   13.728528089887643
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "fe90a951-5901-44fc-8d02-5743397e73d8",
+  "session": "131648f7-8c53-44ee-883f-0d6e57bee15a",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/E4AFE5D7-12B0-49B2-B3F8-CFFCE67B4376.mp4",
+  "source": "voice",
+  "createdAt": 1794059213262,
+  "day": "2026-11-07 10:46",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": [
+   4.092696629213483,
+   15.721910112359554
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "dab2b6b1-8e42-4f7b-8af0-91dd95fa50ad",
+  "session": "131648f7-8c53-44ee-883f-0d6e57bee15a",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/94EBC501-4672-4597-AD9E-723AF61DA7D2.mp4",
+  "source": "gesture",
+  "createdAt": 1794059256895,
+  "day": "2026-11-07 10:47",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.001,
+   17.001
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "31c86c39-2e61-45f2-a497-60f873180ca0",
+  "session": "131648f7-8c53-44ee-883f-0d6e57bee15a",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/74821FE1-467B-4AD2-BA51-DB378C093EAB.mp4",
+  "source": "remote",
+  "createdAt": 1794059287384,
+  "day": "2026-11-07 10:48",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": [
+   8.249999999999998,
+   14.893258426966291
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "5515baaf-9145-4c53-9d05-da4e54347079",
+  "session": "131648f7-8c53-44ee-883f-0d6e57bee15a",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/2A2963A6-7D75-48A2-92F3-50CF601D974B.mp4",
+  "source": "screen",
+  "createdAt": 1794059369336,
+  "day": "2026-11-07 10:49",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": [
+   9.47191011235955,
+   15.904494382022472
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "27284920-f8e2-4d1e-b8b8-69265996e6a3",
+  "session": "cccc3bfc-c749-40e8-9152-c38bf89e8655",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/DF69F75B-6E55-4717-A729-82C9DD16B8C1.mp4",
+  "source": "gesture",
+  "createdAt": 1794059543173,
+  "day": "2026-11-07 10:52",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.966,
+   17.966
+  ],
+  "label": [
+   11.280606741573033,
+   17.966
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "b9d58da3-622f-4c0d-823b-0fc26aeb069c",
+  "session": "cccc3bfc-c749-40e8-9152-c38bf89e8655",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/B2BD1764-603C-49D2-AD38-05E29EE6305B.mp4",
+  "source": "remote",
+  "createdAt": 1794059640846,
+  "day": "2026-11-07 10:54",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.001,
+   17.001
+  ],
+  "label": [
+   8.672348314606738,
+   17.001
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "bf648afc-b031-494e-93c8-65cf5a54371c",
+  "session": "cccc3bfc-c749-40e8-9152-c38bf89e8655",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/D5310E90-E0F8-4AD7-8ECF-577231928742.mp4",
+  "source": "gesture",
+  "createdAt": 1794059673842,
+  "day": "2026-11-07 10:54",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": [
+   8.769662921348313,
+   17.0
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "3be13ca9-ea06-47aa-ba32-71c00a181460",
+  "session": "cccc3bfc-c749-40e8-9152-c38bf89e8655",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/AE1AE012-42FD-48F1-A801-8E00FD8958CE.mp4",
+  "source": "remote",
+  "createdAt": 1794059746460,
+  "day": "2026-11-07 10:55",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": [
+   10.56741573033708,
+   17.0
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "e0ce3f61-1394-4127-ac77-86a131f631b8",
+  "session": "cccc3bfc-c749-40e8-9152-c38bf89e8655",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/E9671BE0-0F79-4A95-B9B4-12A5E40C8833.mp4",
+  "source": "remote",
+  "createdAt": 1794059832935,
+  "day": "2026-11-07 10:57",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.001,
+   17.001
+  ],
+  "label": [
+   10.41392134831461,
+   17.001
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "edf460b3-d6da-42f6-a086-6f871efe2930",
+  "session": "cccc3bfc-c749-40e8-9152-c38bf89e8655",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/08A30D42-3392-4678-81D1-E1D9B9198ECE.mp4",
+  "source": "remote",
+  "createdAt": 1794059880406,
+  "day": "2026-11-07 10:58",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.233,
+   11.0
+  ],
+  "label": [
+   5.861290262172285,
+   11.0
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "1a1d0789-f864-400a-85fa-f9c83d67cf3c",
+  "session": "cccc3bfc-c749-40e8-9152-c38bf89e8655",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/725B5CDF-B702-4BA3-A996-4F0BF0DE2F81.mp4",
+  "source": "remote",
+  "createdAt": 1794059922676,
+  "day": "2026-11-07 10:58",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": [
+   8.783707865168537,
+   17.0
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "bc12aaa6-9e1d-4fac-b2cd-b039233708fb",
+  "session": "fb3bff08-29e4-4422-943a-213c6c4251dc",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/744778D0-73F5-4E69-AFFC-19D5EB871BD1.mp4",
+  "source": "remote",
+  "createdAt": 1794060133881,
+  "day": "2026-11-07 11:02",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": [
+   11.087078651685395,
+   17.0
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "4db7f139-6a26-46cd-b66f-02c28c0411e5",
+  "session": "fb3bff08-29e4-4422-943a-213c6c4251dc",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/1EC7AE44-A229-45F7-A3BC-5CFF11D8D5D0.mp4",
+  "source": "remote",
+  "createdAt": 1794060159150,
+  "day": "2026-11-07 11:02",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": [
+   12.323033707865168,
+   17.0
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "21e03fd3-82dc-40ff-8f08-9a63c3d84a2d",
+  "session": "fb3bff08-29e4-4422-943a-213c6c4251dc",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/2B43FC20-D043-4B05-A4A5-3DF711C0E973.mp4",
+  "source": "remote",
+  "createdAt": 1794060213939,
+  "day": "2026-11-07 11:03",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.001,
+   17.001
+  ],
+  "label": [
+   10.034707865168537,
+   17.001
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "21b04ab0-7b87-4589-95e4-c74718a23990",
+  "session": "fb3bff08-29e4-4422-943a-213c6c4251dc",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/16EB0706-EBDE-4B31-B4EB-C10467B06966.mp4",
+  "source": "remote",
+  "createdAt": 1794060241959,
+  "day": "2026-11-07 11:04",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": [
+   10.061797752808992,
+   17.0
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "e0b58b11-76ec-4b7d-8fc2-c555144b4124",
+  "session": "fb3bff08-29e4-4422-943a-213c6c4251dc",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/084CB585-80E6-422C-9D01-CA450B0AB20D.mp4",
+  "source": "remote",
+  "createdAt": 1794060313016,
+  "day": "2026-11-07 11:05",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": [
+   9.584269662921349,
+   17.0
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "1ee40b95-72c0-4aff-a958-0c7e4c0c1532",
+  "session": "fb3bff08-29e4-4422-943a-213c6c4251dc",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/8569A4C7-A7B3-41C0-9AB5-02911151A0EC.mp4",
+  "source": "remote",
+  "createdAt": 1794060409205,
+  "day": "2026-11-07 11:06",
+  "sport": "basquete",
+  "shortSide": 1080,
+  "window": [
+   3.001,
+   18.001
+  ],
+  "label": [
+   8.998191011235955,
+   16.16111235955056
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "ce40bc82-6487-4085-8620-cd2748a4d7f5",
+  "session": "99a8060e-a964-4d6b-b26c-deeff032adb4",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/2FB7ADAF-0469-488F-88D3-28038EECE979.mp4",
+  "source": "remote",
+  "createdAt": 1794140704810,
+  "day": "2026-11-08 09:25",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.991,
+   17.991
+  ],
+  "label": [
+   8.510662921348313,
+   17.991
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "bad6281d-2e07-4ae2-8b30-aed4046ceb10",
+  "session": "9b0974fb-75ac-4676-8850-c5e79d3b5dd6",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/CA7342ED-152F-4FEC-A6C2-23F0941AE1AD.mp4",
+  "source": "remote",
+  "createdAt": 1794141279690,
+  "day": "2026-11-08 09:34",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.008,
+   17.008
+  ],
+  "label": [
+   2.008,
+   14.409685393258426
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "d4b75de0-36ae-4349-afc6-70383bcf3476",
+  "session": "9b0974fb-75ac-4676-8850-c5e79d3b5dd6",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/C9D15ACB-5EE1-4D90-9E44-3461419BDDB5.mp4",
+  "source": "remote",
+  "createdAt": 1794141413082,
+  "day": "2026-11-08 09:36",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.991,
+   17.991
+  ],
+  "label": [
+   10.322460674157306,
+   17.991
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "64dc20fd-512e-4310-b484-d650bf39539f",
+  "session": "9b0974fb-75ac-4676-8850-c5e79d3b5dd6",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/F5467672-9315-4242-A01D-8FCBEA77B72A.mp4",
+  "source": "remote",
+  "createdAt": 1794141430635,
+  "day": "2026-11-08 09:37",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.006,
+   17.006
+  ],
+  "label": [
+   6.177348314606743,
+   15.390831460674159
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "275b7aec-5d74-45ad-a789-8874cfb4176e",
+  "session": "9b0974fb-75ac-4676-8850-c5e79d3b5dd6",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/510C3171-992B-4B55-A3B5-CF1CF5A25AD7.mp4",
+  "source": "remote",
+  "createdAt": 1794141510473,
+  "day": "2026-11-08 09:38",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.991,
+   17.991
+  ],
+  "label": [
+   3.3842584269662916,
+   16.78313483146067
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "99113eeb-f259-4264-98fe-a5106066c400",
+  "session": "9b0974fb-75ac-4676-8850-c5e79d3b5dd6",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/47748582-2058-419A-A505-29066969D2CD.mp4",
+  "source": "remote",
+  "createdAt": 1794141594031,
+  "day": "2026-11-08 09:39",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.991,
+   17.991
+  ],
+  "label": [
+   4.086505617977528,
+   16.12302247191011
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "93355832-7105-4178-afd4-de92a5a2daa6",
+  "session": "9b0974fb-75ac-4676-8850-c5e79d3b5dd6",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/C1BB46E1-1B3E-4782-8E12-4D8836180CF9.mp4",
+  "source": "remote",
+  "createdAt": 1794141630016,
+  "day": "2026-11-08 09:40",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.991,
+   17.991
+  ],
+  "label": [
+   5.673584269662921,
+   17.991
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "b4476f49-e671-4810-b7e8-8ff14d71bdd8",
+  "session": "9b0974fb-75ac-4676-8850-c5e79d3b5dd6",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/EF2BCCF3-36B8-4AA2-A813-1D25DEEA2491.mp4",
+  "source": "remote",
+  "createdAt": 1794141716240,
+  "day": "2026-11-08 09:41",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.006,
+   17.006
+  ],
+  "label": [
+   2.006,
+   15.25038202247191
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "4b0ace0f-d688-4c8a-9fb0-81d4e3ac27ce",
+  "session": "598ae37a-f1d6-42c0-9725-fffd822d270e",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/E839D107-C7EA-4FD2-8829-48790A9EB8FF.mp4",
+  "source": "remote",
+  "createdAt": 1794143312816,
+  "day": "2026-11-08 10:08",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.006,
+   17.006
+  ],
+  "label": [
+   5.6576853932584275,
+   17.006
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "56a1b2c0-4f69-4126-8554-de2f8da924f9",
+  "session": "598ae37a-f1d6-42c0-9725-fffd822d270e",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/0AD16D29-4B36-4510-8DE1-32C4CAD3EB5E.mp4",
+  "source": "remote",
+  "createdAt": 1794143779954,
+  "day": "2026-11-08 10:16",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.006,
+   17.006
+  ],
+  "label": [
+   7.525662921348313,
+   17.006
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "43942c88-b972-4424-bfbe-8125df8abbe5",
+  "session": "48a2a20a-6d8e-42ad-b443-7efc15c363a6",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/2FB9FFCA-D1A4-47D2-81D6-FDB0B28AC46E.mp4",
+  "source": "remote",
+  "createdAt": 1794145541431,
+  "day": "2026-11-08 10:45",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.008,
+   17.008
+  ],
+  "label": [
+   6.92373033707865,
+   17.008
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "581cbb49-b6b9-4573-a953-e0d587df8276",
+  "session": "48a2a20a-6d8e-42ad-b443-7efc15c363a6",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/C0E55EA1-8380-4541-B38E-12B1174F67BA.mp4",
+  "source": "remote",
+  "createdAt": 1794145571548,
+  "day": "2026-11-08 10:46",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.006,
+   17.006
+  ],
+  "label": [
+   5.910494382022471,
+   14.168921348314605
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "53a9dc08-eac7-4fa3-966d-c66f5adefae7",
+  "session": "48a2a20a-6d8e-42ad-b443-7efc15c363a6",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/33AEACDD-154F-4840-916E-D1FEBA72849B.mp4",
+  "source": "remote",
+  "createdAt": 1794145641754,
+  "day": "2026-11-08 10:47",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.008,
+   17.008
+  ],
+  "label": [
+   8.300134831460673,
+   17.008
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "b7acc392-957e-4361-a25a-688eb3d4951e",
+  "session": "48a2a20a-6d8e-42ad-b443-7efc15c363a6",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/48BC8E4B-F51C-4597-90BC-5C6D1C819650.mp4",
+  "source": "voice",
+  "createdAt": 1794145717162,
+  "day": "2026-11-08 10:48",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.008,
+   17.008
+  ],
+  "label": [
+   7.415303370786516,
+   14.676539325842697
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "0fff5d96-838b-4577-99dd-c9fa3931928d",
+  "session": "48a2a20a-6d8e-42ad-b443-7efc15c363a6",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/96C18DB6-40C9-4E84-A703-BEAAF3A80F2B.mp4",
+  "source": "screen",
+  "createdAt": 1794145953832,
+  "day": "2026-11-08 10:52",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.991,
+   17.991
+  ],
+  "label": [
+   5.687629213483147,
+   15.785943820224718
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "36511e46-44ee-4e03-90be-7eafb58f92da",
+  "session": "6ce4def7-0bb8-4573-b4d0-ac5f386a027b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/2987AF21-F5CE-451A-B154-186DC092D60C.mp4",
+  "source": "remote",
+  "createdAt": 1794146050453,
+  "day": "2026-11-08 10:54",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.847,
+   16.006
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "7e78ae78-4d19-4c40-af70-93bb83fc05e4",
+  "session": "6ce4def7-0bb8-4573-b4d0-ac5f386a027b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/B5CAA00D-4A23-413A-BBD8-FD0EC686AA82.mp4",
+  "source": "remote",
+  "createdAt": 1794146064188,
+  "day": "2026-11-08 10:54",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.255,
+   15.99
+  ],
+  "label": [
+   9.353988764044944,
+   15.99
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "9c4a2639-582b-4f81-a541-3f900de8f95a",
+  "session": "6ce4def7-0bb8-4573-b4d0-ac5f386a027b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/94784C09-F947-438A-A926-68C6A6ABD5F2.mp4",
+  "source": "remote",
+  "createdAt": 1794146077423,
+  "day": "2026-11-08 10:54",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.756,
+   15.991
+  ],
+  "label": [
+   6.622404494382023,
+   14.91286797752809
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "c4692f04-89f5-4755-8a89-6ccda56d8dd8",
+  "session": "6ce4def7-0bb8-4573-b4d0-ac5f386a027b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/40F86BEB-4163-441F-B25F-765E115B0CC8.mp4",
+  "source": "remote",
+  "createdAt": 1794146092991,
+  "day": "2026-11-08 10:54",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.006,
+   17.006
+  ],
+  "label": [
+   5.812179775280898,
+   17.006
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "5483d84f-e85d-49f2-9859-7f6f985ca545",
+  "session": "6ce4def7-0bb8-4573-b4d0-ac5f386a027b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/CEA2BF13-A30F-414C-9EA2-2C4FBD5E75A1.mp4",
+  "source": "remote",
+  "createdAt": 1794146121743,
+  "day": "2026-11-08 10:55",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.008,
+   17.008
+  ],
+  "label": [
+   4.522044943820223,
+   17.008
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "a74bdd80-c53b-4ba1-bb0e-f15b7294762d",
+  "session": "6ce4def7-0bb8-4573-b4d0-ac5f386a027b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/87DA6533-907D-43A3-8CE5-376DC90FC0AD.mp4",
+  "source": "remote",
+  "createdAt": 1794146185531,
+  "day": "2026-11-08 10:56",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.991,
+   17.991
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "0c6dcbdf-d784-429e-8f18-85955b3381b6",
+  "session": "6ce4def7-0bb8-4573-b4d0-ac5f386a027b",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/96A8A19B-F6A5-405D-9A42-97E68CC5C4A5.mp4",
+  "source": "remote",
+  "createdAt": 1794146229818,
+  "day": "2026-11-08 10:57",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.008,
+   17.008
+  ],
+  "label": [
+   5.856314606741573,
+   17.008
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "1c6bc5e3-96e8-46c1-9e83-c47f90f42ae0",
+  "session": "91113b6f-cef2-430f-b2f4-2140ebc84255",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/934FF8C3-F7A4-46B5-A814-EA59A21C73F2.mp4",
+  "source": "remote",
+  "createdAt": 1794146716088,
+  "day": "2026-11-08 11:05",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.991,
+   17.991
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "e46a8378-dfcd-4dcf-a818-06bc8dd3453a",
+  "session": "91113b6f-cef2-430f-b2f4-2140ebc84255",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/BCDC3461-65EE-4943-9108-729362D71CB0.mp4",
+  "source": "remote",
+  "createdAt": 1794146724522,
+  "day": "2026-11-08 11:05",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.571,
+   11.005
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "a09dc601-90b2-4823-967b-391c4503f3e8",
+  "session": "91113b6f-cef2-430f-b2f4-2140ebc84255",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/1D1E6BE0-05B4-4009-8B80-84A303F44F18.mp4",
+  "source": "remote",
+  "createdAt": 1794146751705,
+  "day": "2026-11-08 11:05",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.991,
+   17.991
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "134dc3fc-2242-44ac-a2f1-9c037820ae9b",
+  "session": "91113b6f-cef2-430f-b2f4-2140ebc84255",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/64724AFD-F98B-41E8-8890-5C03BE292201.mp4",
+  "source": "remote",
+  "createdAt": 1794146895971,
+  "day": "2026-11-08 11:08",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.99,
+   17.99
+  ],
+  "label": [
+   5.223146067415731,
+   15.096741573033707
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "7497186d-172b-4636-94ed-3355c13f8681",
+  "session": "ec8e41ff-8871-47cd-beeb-ea59e9d4d210",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/AEB31C54-689B-439D-9AC3-5599C4D13A06.mp4",
+  "source": "remote",
+  "createdAt": 1794147001544,
+  "day": "2026-11-08 11:10",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.991,
+   17.991
+  ],
+  "label": [
+   5.1820112359550565,
+   15.996617977528091
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "81adb1d9-1a88-4e13-be3f-646223ceb0d5",
+  "session": "ec8e41ff-8871-47cd-beeb-ea59e9d4d210",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/1B40CE9E-3AEB-4131-B888-845649952D35.mp4",
+  "source": "remote",
+  "createdAt": 1794147065067,
+  "day": "2026-11-08 11:11",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.008,
+   17.008
+  ],
+  "label": [
+   2.008,
+   12.443393258426964
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "1013c031-d7d0-4ed6-bbfc-0d06e24fa9df",
+  "session": "ec8e41ff-8871-47cd-beeb-ea59e9d4d210",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/4D4AA26E-41A8-4C4D-A828-1BFC2B1241A1.mp4",
+  "source": "remote",
+  "createdAt": 1794147121804,
+  "day": "2026-11-08 11:12",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.006,
+   17.006
+  ],
+  "label": [
+   2.006,
+   14.112741573033707
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "1b10233e-d247-4f68-94c2-e5836584a3b6",
+  "session": "ec8e41ff-8871-47cd-beeb-ea59e9d4d210",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/BCB0B387-CC70-49E5-B7C7-4EFBE088B3D2.mp4",
+  "source": "remote",
+  "createdAt": 1794147141789,
+  "day": "2026-11-08 11:12",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.991,
+   17.991
+  ],
+  "label": [
+   3.7634719101123597,
+   16.403921348314604
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "9a45b351-d0e1-42d4-862e-cc268f8f132c",
+  "session": "ec8e41ff-8871-47cd-beeb-ea59e9d4d210",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/EA6B440F-5D55-49C9-8BFD-5FD43110FA94.mp4",
+  "source": "remote",
+  "createdAt": 1794147195910,
+  "day": "2026-11-08 11:13",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.008,
+   17.008
+  ],
+  "label": [
+   8.103505617977527,
+   17.008
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "45162e3b-cb06-4b7e-8ee4-898256a98c4e",
+  "session": "ec8e41ff-8871-47cd-beeb-ea59e9d4d210",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/7093E14C-FF32-4C78-B66E-E7CD1FEB278E.mp4",
+  "source": "remote",
+  "createdAt": 1794147227212,
+  "day": "2026-11-08 11:13",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.991,
+   17.991
+  ],
+  "label": [
+   5.153921348314607,
+   17.991
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "f2585080-d905-46f0-8372-316e9c9f087b",
+  "session": "ec8e41ff-8871-47cd-beeb-ea59e9d4d210",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/75A4D3A1-9F4B-4BDE-8D98-F83847ADB042.mp4",
+  "source": "remote",
+  "createdAt": 1794147285185,
+  "day": "2026-11-08 11:14",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.991,
+   17.991
+  ],
+  "label": [
+   4.676393258426967,
+   17.991
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "518d6ca2-4c53-41cc-a74d-6355f841e54b",
+  "session": "ec8e41ff-8871-47cd-beeb-ea59e9d4d210",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/CFD2F945-5DCF-4FFD-9D92-C30E9315B21D.mp4",
+  "source": "remote",
+  "createdAt": 1794147388360,
+  "day": "2026-11-08 11:16",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.008,
+   17.008
+  ],
+  "label": [
+   6.052943820224718,
+   14.353505617977527
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "f6498f6b-5130-4aa2-a846-ec262a191aa4",
+  "session": "ec8e41ff-8871-47cd-beeb-ea59e9d4d210",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/AAC67D33-180D-4C3E-A2F1-949117EC3018.mp4",
+  "source": "remote",
+  "createdAt": 1794147402042,
+  "day": "2026-11-08 11:16",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.308,
+   15.99
+  ],
+  "label": [
+   4.754874531835205,
+   12.18517415730337
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "5e470ba7-16b1-4c46-92c1-398aef9012fe",
+  "session": "ec8e41ff-8871-47cd-beeb-ea59e9d4d210",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/65E41E27-5F1C-4D27-AA08-7F1E5C7445DD.mp4",
+  "source": "remote",
+  "createdAt": 1794147556022,
+  "day": "2026-11-08 11:19",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.008,
+   17.008
+  ],
+  "label": [
+   7.415303370786516,
+   17.008
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "dd6cedc8-6146-450d-abfe-90fadc79c3ad",
+  "session": "f4a6eeb4-405b-44cb-9dd8-1bf3283760b9",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/075250E3-9023-416C-9BEE-B1DA2C351F90.mp4",
+  "source": "remote",
+  "createdAt": 1794262572525,
+  "day": "2026-11-09 19:16",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "9d3cc1e9-35f7-4029-aa94-b86cb253b791",
+  "session": "f4a6eeb4-405b-44cb-9dd8-1bf3283760b9",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/74FC1901-88CB-414E-B746-8CD18DC37F33.mp4",
+  "source": "remote",
+  "createdAt": 1794262598626,
+  "day": "2026-11-09 19:16",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.895,
+   28.996
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "9716e092-64bf-41be-9512-b58bd47136cd",
+  "session": "f4a6eeb4-405b-44cb-9dd8-1bf3283760b9",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/FC10DD96-84A7-458D-B49C-D38EE4E5EF00.mp4",
+  "source": "remote",
+  "createdAt": 1794262706520,
+  "day": "2026-11-09 19:18",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "ea5df48b-7102-4961-aab7-a900efea8ed1",
+  "session": "f4a6eeb4-405b-44cb-9dd8-1bf3283760b9",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/869ACBBD-1D1A-4076-B36E-CBF11AF8F328.mp4",
+  "source": "remote",
+  "createdAt": 1794262800460,
+  "day": "2026-11-09 19:20",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "b550d308-c52e-4afa-9d35-7a333fc6eac4",
+  "session": "f4a6eeb4-405b-44cb-9dd8-1bf3283760b9",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/7EAFE966-B5A6-4860-80F3-5DE879EF75D2.mp4",
+  "source": "remote",
+  "createdAt": 1794263061983,
+  "day": "2026-11-09 19:24",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "38c3f366-70aa-4dbc-ab33-e1248a373b19",
+  "session": "f4a6eeb4-405b-44cb-9dd8-1bf3283760b9",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/05C2A2CD-A18C-4253-8336-3772E3796186.mp4",
+  "source": "remote",
+  "createdAt": 1794263136869,
+  "day": "2026-11-09 19:25",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.999,
+   32.999
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "10f82697-a975-4295-ab18-a287fac01032",
+  "session": "f4a6eeb4-405b-44cb-9dd8-1bf3283760b9",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/3530D2D1-25E8-4993-9E42-CF3B58DDD487.mp4",
+  "source": "remote",
+  "createdAt": 1794263162889,
+  "day": "2026-11-09 19:26",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.976,
+   28.996
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "03637897-9b9c-4d5e-b38e-bc69c5c92326",
+  "session": "f4a6eeb4-405b-44cb-9dd8-1bf3283760b9",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/ABC0717D-86E7-4480-B9A3-437CD0CDFCDD.mp4",
+  "source": "remote",
+  "createdAt": 1794263181340,
+  "day": "2026-11-09 19:26",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.558,
+   21.009
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "1adc6fe5-067d-4674-ba61-e0a611d147b6",
+  "session": "f4a6eeb4-405b-44cb-9dd8-1bf3283760b9",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/FC67D520-4BA6-473B-B978-326B729FF0D1.mp4",
+  "source": "remote",
+  "createdAt": 1794263208977,
+  "day": "2026-11-09 19:26",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.359,
+   29.996
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "27c2a48d-e2bc-437b-bd3c-a7a358accda6",
+  "session": "f4a6eeb4-405b-44cb-9dd8-1bf3283760b9",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/EBFFF260-23F8-4AA8-8693-9C264789780A.mp4",
+  "source": "remote",
+  "createdAt": 1794263222927,
+  "day": "2026-11-09 19:27",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.04,
+   15.99
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "27fa4557-e24b-4447-afe0-37c2ab149287",
+  "session": "f4a6eeb4-405b-44cb-9dd8-1bf3283760b9",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/756B2F82-C2DD-4465-9517-B364A15B55C0.mp4",
+  "source": "remote",
+  "createdAt": 1794263317351,
+  "day": "2026-11-09 19:28",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "d2646230-b2b5-4993-92d9-0f0f42616b29",
+  "session": "f4a6eeb4-405b-44cb-9dd8-1bf3283760b9",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/BBF7BE2E-3323-43A2-AD56-8088F369D957.mp4",
+  "source": "remote",
+  "createdAt": 1794263452329,
+  "day": "2026-11-09 19:30",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "4dae6e15-ef2c-4eb0-8597-54097c0563c4",
+  "session": "f4a6eeb4-405b-44cb-9dd8-1bf3283760b9",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/2613E56E-998B-4499-8B39-8F7AAEE4B9E6.mp4",
+  "source": "voice",
+  "createdAt": 1794263509494,
+  "day": "2026-11-09 19:31",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.014,
+   32.014
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "9e3ed51d-7e01-40a0-b51d-78f0efbda0ed",
+  "session": "f4a6eeb4-405b-44cb-9dd8-1bf3283760b9",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/930AC31C-D902-4BCC-A7DB-8700A92CF84C.mp4",
+  "source": "remote",
+  "createdAt": 1794263565206,
+  "day": "2026-11-09 19:32",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "d87bab6c-c7ce-4f6f-b5da-fd3cf51f3320",
+  "session": "f4a6eeb4-405b-44cb-9dd8-1bf3283760b9",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/FA5A41FB-99B5-4268-9333-518AE0AED4D7.mp4",
+  "source": "voice",
+  "createdAt": 1794263588435,
+  "day": "2026-11-09 19:33",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.765,
+   25.994
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "1ffaf796-9be1-4b29-9fc5-6e6ec6828165",
+  "session": "f4a6eeb4-405b-44cb-9dd8-1bf3283760b9",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/C11B6721-F0CA-42A1-9DF0-3A185876B41E.mp4",
+  "source": "remote",
+  "createdAt": 1794263780641,
+  "day": "2026-11-09 19:36",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "8c4dbba2-5128-40aa-b127-0a911e0fba70",
+  "session": "f4a6eeb4-405b-44cb-9dd8-1bf3283760b9",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/761F802F-454A-4DDB-A7AB-B710F7971F4F.mp4",
+  "source": "remote",
+  "createdAt": 1794263871499,
+  "day": "2026-11-09 19:37",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.014,
+   32.014
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "0376db8b-f617-4b41-acc8-aa5a620e7495",
+  "session": "f4a6eeb4-405b-44cb-9dd8-1bf3283760b9",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/D2BC59CF-CA28-4675-8D16-A5DF45C4F208.mp4",
+  "source": "remote",
+  "createdAt": 1794264050529,
+  "day": "2026-11-09 19:40",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "501a2528-c9f5-43e7-acf2-a8b85bc927fd",
+  "session": "f4a6eeb4-405b-44cb-9dd8-1bf3283760b9",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/045CB2E5-E695-4AEF-9891-B575503165AA.mp4",
+  "source": "remote",
+  "createdAt": 1794264086916,
+  "day": "2026-11-09 19:41",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "460954f9-b44a-4411-a116-f9356cf4bcb5",
+  "session": "2cfc62a3-e907-4d50-a370-bbfbc6ce4ea3",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/18FFDDBD-19EA-480C-8AAA-D526782EA2A0.mp4",
+  "source": "remote",
+  "createdAt": 1794264302318,
+  "day": "2026-11-09 19:45",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   19.065415730337072,
+   30.52608988764045
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "dbd021b9-6ff2-402a-a89f-ee0441b49191",
+  "session": "2cfc62a3-e907-4d50-a370-bbfbc6ce4ea3",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/30C4C768-F4DA-4A5C-9F1D-0F33C8184B7A.mp4",
+  "source": "remote",
+  "createdAt": 1794264366889,
+  "day": "2026-11-09 19:46",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   15.07665168539326,
+   27.689011235955054
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "1c64aaf2-8e5c-4585-b402-f793362a16f9",
+  "session": "2cfc62a3-e907-4d50-a370-bbfbc6ce4ea3",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/EEB222FA-35D0-43FD-9E43-899531BE60FD.mp4",
+  "source": "remote",
+  "createdAt": 1794264489815,
+  "day": "2026-11-09 19:48",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   25.245191011235946,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "c91e0ad6-52df-4c46-b21c-b5032664e9ee",
+  "session": "2cfc62a3-e907-4d50-a370-bbfbc6ce4ea3",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/748B0DAA-CD49-4B45-B8B8-E7559A913C55.mp4",
+  "source": "remote",
+  "createdAt": 1794264553905,
+  "day": "2026-11-09 19:49",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.013,
+   32.013
+  ],
+  "label": [
+   21.619741573033703,
+   31.170303370786517
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "71b8b7f3-7ce1-45d2-b181-a44445a116f6",
+  "session": "2cfc62a3-e907-4d50-a370-bbfbc6ce4ea3",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/F7E2B3DE-0D97-40DA-B1E9-853F9B113C88.mp4",
+  "source": "remote",
+  "createdAt": 1794264608094,
+  "day": "2026-11-09 19:50",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   21.284516853932583,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "fbaf60b8-822d-4c0a-9dd1-5f34507fa506",
+  "session": "2cfc62a3-e907-4d50-a370-bbfbc6ce4ea3",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/B23ADB94-8415-4EA6-BEF2-43D5E02D98D7.mp4",
+  "source": "remote",
+  "createdAt": 1794264700633,
+  "day": "2026-11-09 19:51",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   22.85755056179775,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "e7717f95-e435-4c2e-96bd-6c7b17f327c7",
+  "session": "2cfc62a3-e907-4d50-a370-bbfbc6ce4ea3",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/5369E52E-EEED-4F0B-BDD2-208F644B54B3.mp4",
+  "source": "remote",
+  "createdAt": 1794264752655,
+  "day": "2026-11-09 19:52",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.999,
+   32.999
+  ],
+  "label": [
+   24.15068539325843,
+   32.999
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "7e46cfdb-bf08-4154-8b33-74a64307e6e8",
+  "session": "2cfc62a3-e907-4d50-a370-bbfbc6ce4ea3",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/DCE03124-E0BD-4F36-8DAF-1C46E1C9544E.mp4",
+  "source": "remote",
+  "createdAt": 1794264913302,
+  "day": "2026-11-09 19:55",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.014,
+   32.014
+  ],
+  "label": [
+   8.193775280898873,
+   32.014
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "05c26f8e-762e-444d-bd44-024161dbb2c4",
+  "session": "2cfc62a3-e907-4d50-a370-bbfbc6ce4ea3",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/2B53EE0D-B09A-48AF-9CBA-F167DE80FFE3.mp4",
+  "source": "remote",
+  "createdAt": 1794264954038,
+  "day": "2026-11-09 19:55",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": [
+   23.50361797752809,
+   32.998
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "2e3747fe-3043-415f-a444-79cb6365c81e",
+  "session": "2cfc62a3-e907-4d50-a370-bbfbc6ce4ea3",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/4BFDCF61-75BA-4A0A-9942-C82F66AE240A.mp4",
+  "source": "remote",
+  "createdAt": 1794264972141,
+  "day": "2026-11-09 19:56",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.888,
+   20.991
+  ],
+  "label": [
+   9.176588951310862,
+   19.43156554307116
+  ],
+  "labelBy": "editor"
+ },
+ {
+  "id": "4b619899-2c4d-4d3b-b2de-3a3a0574545e",
+  "session": "00302a18-2334-4e09-a2ae-43884f1f2382",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/F5F04218-C68C-4CA0-AFCB-F0E36CBAE373.mp4",
+  "source": "screen",
+  "createdAt": 1794404396161,
+  "day": "2026-11-11 10:39",
+  "sport": "outro",
+  "shortSide": 1080,
+  "window": [
+   0.413,
+   23.009
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "7fafdd8a-39de-42a4-b0c9-f107cb9776f6",
+  "session": "05fc7682-7657-473e-93ba-6c8fb9b85031",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/8063777C-2950-42D8-8547-279D35CB5442.mp4",
+  "source": "screen",
+  "createdAt": 1794405615053,
+  "day": "2026-11-11 11:00",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.998,
+   32.998
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "5eced46a-a44a-47a1-bbf6-351fc4ac2747",
+  "session": "05fc7682-7657-473e-93ba-6c8fb9b85031",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/2A74DD82-C9EB-4B1F-8CCC-B7BA5540C1B5.mp4",
+  "source": "screen",
+  "createdAt": 1794405623496,
+  "day": "2026-11-11 11:00",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.562,
+   11.005
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "68be47e4-edc2-4827-8d1d-f11ac1c23ab1",
+  "session": "05fc7682-7657-473e-93ba-6c8fb9b85031",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/A7EBAD75-0D18-4C21-9568-AE6927DD2B22.mp4",
+  "source": "screen",
+  "createdAt": 1794405639307,
+  "day": "2026-11-11 11:00",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.197,
+   18.008
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "6e03f76a-bf5e-4f5d-93a4-af9e0d303743",
+  "session": "05fc7682-7657-473e-93ba-6c8fb9b85031",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/E3E7CF95-6CB3-4107-8E34-1E87E004B414.mp4",
+  "source": "screen",
+  "createdAt": 1794405664391,
+  "day": "2026-11-11 11:01",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.91,
+   27.994
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "a1a0459d-9640-4b77-b356-e7632f71a71a",
+  "session": "05fc7682-7657-473e-93ba-6c8fb9b85031",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/18FB8C43-4D4B-4A76-BB5C-D0D321EC401C.mp4",
+  "source": "screen",
+  "createdAt": 1794405680900,
+  "day": "2026-11-11 11:01",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.499,
+   19.008
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "ed10346d-a4d8-40bb-a1ba-cd691eb35d64",
+  "session": "05fc7682-7657-473e-93ba-6c8fb9b85031",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/33A64E9E-52C6-4489-B415-88583D3FC91D.mp4",
+  "source": "screen",
+  "createdAt": 1794405684193,
+  "day": "2026-11-11 11:01",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.693,
+   5.986
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "3f9dee75-d467-42b5-bac5-9f2dc1d728a4",
+  "session": "b124abd9-3849-4388-b134-6c31ae453167",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/35A58BFC-B466-49C4-A781-73796FD3BF5B.mp4",
+  "source": "remote",
+  "createdAt": 1794434083047,
+  "day": "2026-11-11 18:54",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.001,
+   17.001
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "2302f986-9cd0-4c19-a8c8-0c42035a560b",
+  "session": "b124abd9-3849-4388-b134-6c31ae453167",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/53D37F8A-FAD7-4107-888D-DB4F518E051A.mp4",
+  "source": "remote",
+  "createdAt": 1794434248646,
+  "day": "2026-11-11 18:57",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "eba5a6b7-e9c2-457d-9000-2ee502b6466a",
+  "session": "b124abd9-3849-4388-b134-6c31ae453167",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/CA5709E2-75F7-4899-B098-D7B60B526BCC.mp4",
+  "source": "remote",
+  "createdAt": 1794434257131,
+  "day": "2026-11-11 18:57",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.515,
+   11.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "ab82c012-ca95-4d15-9c6e-ab87e2c5b813",
+  "session": "b124abd9-3849-4388-b134-6c31ae453167",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/DF5899A6-708F-49AB-9025-918F3F18A163.mp4",
+  "source": "remote",
+  "createdAt": 1794434362122,
+  "day": "2026-11-11 18:59",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "6ccccc18-b793-48ae-8c56-fa8b326c3e21",
+  "session": "b124abd9-3849-4388-b134-6c31ae453167",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/690E108B-2E73-4810-B7DC-383D84FC348B.mp4",
+  "source": "remote",
+  "createdAt": 1794434400375,
+  "day": "2026-11-11 19:00",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.001,
+   17.001
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "30d1f045-bd9c-4c1e-8482-28d02e5f00fe",
+  "session": "b124abd9-3849-4388-b134-6c31ae453167",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/8EA95FD1-8BFE-484B-B41C-B722A4D7BACF.mp4",
+  "source": "remote",
+  "createdAt": 1794434412643,
+  "day": "2026-11-11 19:00",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.732,
+   15.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "7efe31e4-4b6c-410f-88a1-d5cd090c264a",
+  "session": "b124abd9-3849-4388-b134-6c31ae453167",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/90B22810-3AD8-4270-8FB1-F79FFFE348C1.mp4",
+  "source": "remote",
+  "createdAt": 1794434422610,
+  "day": "2026-11-11 19:00",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.033,
+   12.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "7619d893-9cf7-40be-98bc-6eb5cfda5a19",
+  "session": "b124abd9-3849-4388-b134-6c31ae453167",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/63EA510D-B9F4-4EF9-9046-608722871DE9.mp4",
+  "source": "remote",
+  "createdAt": 1794434443846,
+  "day": "2026-11-11 19:00",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "4f7f526a-b94d-4837-ad86-3d227f0773ce",
+  "session": "c7cf20f8-6c9c-40d1-a3f4-456206dc366a",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/513095B4-3E85-4A76-A8B3-91B6C4291B62.mp4",
+  "source": "remote",
+  "createdAt": 1794434911249,
+  "day": "2026-11-11 19:08",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "adc63486-e0f1-4e20-b62d-8af78b0066b3",
+  "session": "7ac8c228-f340-4b1d-9e80-bc381eea01cf",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/F9FD986E-CEA4-434F-A7B0-F8BDF4584A32.mp4",
+  "source": "remote",
+  "createdAt": 1794435602871,
+  "day": "2026-11-11 19:20",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "fc0aa792-d84c-49d3-bb45-b7a2af6a3ca9",
+  "session": "7ac8c228-f340-4b1d-9e80-bc381eea01cf",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/D8579019-51C3-4D3E-A48D-B8C96D6BA2D7.mp4",
+  "source": "remote",
+  "createdAt": 1794435643144,
+  "day": "2026-11-11 19:20",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "eba9407d-2d0f-466c-a7e4-cb4e7ef9ba26",
+  "session": "7ac8c228-f340-4b1d-9e80-bc381eea01cf",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/2FD3B0A7-BAF2-41D8-95E4-4E7F4A6D1101.mp4",
+  "source": "remote",
+  "createdAt": 1794435667679,
+  "day": "2026-11-11 19:21",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "04808938-9a6e-4bd1-ab61-7084ccd96786",
+  "session": "7ac8c228-f340-4b1d-9e80-bc381eea01cf",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/9B6ADEC7-3358-4F22-904B-24B0410B5A8C.mp4",
+  "source": "remote",
+  "createdAt": 1794435736666,
+  "day": "2026-11-11 19:22",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "0c0cef58-9e6f-4b75-be79-506409496e13",
+  "session": "7ac8c228-f340-4b1d-9e80-bc381eea01cf",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/85EBB164-FF3A-44C6-9EB1-AF81FBC14293.mp4",
+  "source": "remote",
+  "createdAt": 1794435822173,
+  "day": "2026-11-11 19:23",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.001,
+   17.001
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "b862cb82-4272-4afb-8dfe-e437da89918e",
+  "session": "7ac8c228-f340-4b1d-9e80-bc381eea01cf",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/513417AD-A3D9-481E-8D1C-04961956AAFA.mp4",
+  "source": "remote",
+  "createdAt": 1794436241367,
+  "day": "2026-11-11 19:30",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "1deba9d3-a41f-424f-80d5-807ecaa1bf28",
+  "session": "7ac8c228-f340-4b1d-9e80-bc381eea01cf",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/C4E1AA88-D849-4928-9E4C-FD700ACE696F.mp4",
+  "source": "remote",
+  "createdAt": 1794436320449,
+  "day": "2026-11-11 19:32",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "0e6c672e-d5ed-4f33-805c-95ae99a5f0b0",
+  "session": "7ac8c228-f340-4b1d-9e80-bc381eea01cf",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/390522FE-62E3-4A48-B04D-DB3B82B18007.mp4",
+  "source": "remote",
+  "createdAt": 1794436448059,
+  "day": "2026-11-11 19:34",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "d914ae5d-8aa7-4cde-9d58-0af91f4b8961",
+  "session": "7ac8c228-f340-4b1d-9e80-bc381eea01cf",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/0CE501E1-3A08-453D-A01F-2A8F6AEB0A47.mp4",
+  "source": "gesture",
+  "createdAt": 1794436810620,
+  "day": "2026-11-11 19:40",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.966,
+   17.966
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "3831de20-3627-4119-b0a2-bf7288d1c577",
+  "session": "d7c28030-1e13-4a45-82a5-6facb7d6a695",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/4A967515-8DEC-45C2-8872-5A83F7C3CE79.mp4",
+  "source": "remote",
+  "createdAt": 1794437083879,
+  "day": "2026-11-11 19:44",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   1.0,
+   16.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "a6ee97e3-da60-420b-8bf9-8d47c2becec7",
+  "session": "e49cf894-f8b7-42cd-afef-b171dfe2b312",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/27465AD5-7ACA-4535-99EC-439DC01FD834.mp4",
+  "source": "remote",
+  "createdAt": 1794439503784,
+  "day": "2026-11-11 20:25",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.001,
+   17.001
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "81e9d1d1-fca9-445e-8d5d-38c07261c3fc",
+  "session": "e49cf894-f8b7-42cd-afef-b171dfe2b312",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/A9BECF38-A5E9-467E-B22D-004E78F67F9B.mp4",
+  "source": "remote",
+  "createdAt": 1794439604509,
+  "day": "2026-11-11 20:26",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "0dc8c84c-a31c-446c-8fd3-5e98fb7d1277",
+  "session": "e49cf894-f8b7-42cd-afef-b171dfe2b312",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/F87D3D3C-B2FE-4693-91EB-65FC2456F92F.mp4",
+  "source": "remote",
+  "createdAt": 1794439739370,
+  "day": "2026-11-11 20:28",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "c68c2385-77c4-4de5-acc9-4065e12e7295",
+  "session": "e49cf894-f8b7-42cd-afef-b171dfe2b312",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/CA9F575C-6871-49B1-97F1-0BF76FB8F854.mp4",
+  "source": "remote",
+  "createdAt": 1794439853965,
+  "day": "2026-11-11 20:30",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "6fe0125f-79f5-4ba3-9091-d05f4dd5404f",
+  "session": "e49cf894-f8b7-42cd-afef-b171dfe2b312",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/535AF49A-1E98-41C5-83A7-FB8656D30143.mp4",
+  "source": "remote",
+  "createdAt": 1794439960389,
+  "day": "2026-11-11 20:32",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "2d86bdd7-2f8d-4de6-aa94-466ff54e0043",
+  "session": "e49cf894-f8b7-42cd-afef-b171dfe2b312",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/E6B4D8FF-9E33-4D0B-AE4B-22C77FBB7A69.mp4",
+  "source": "remote",
+  "createdAt": 1794440020615,
+  "day": "2026-11-11 20:33",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.001,
+   17.001
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "753cff70-f37e-4c1e-a574-34666f6a044f",
+  "session": "e49cf894-f8b7-42cd-afef-b171dfe2b312",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/58656907-2E60-4A9B-8E2B-D6BB43D5FECA.mp4",
+  "source": "remote",
+  "createdAt": 1794440050282,
+  "day": "2026-11-11 20:34",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "18340c9d-8b63-4f76-b0ea-5db68ebeebf4",
+  "session": "e49cf894-f8b7-42cd-afef-b171dfe2b312",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/2A727C42-ADA7-4BA3-BCC8-0D7E6C25B146.mp4",
+  "source": "remote",
+  "createdAt": 1794440416732,
+  "day": "2026-11-11 20:40",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "d5065346-82ce-4ebd-b02a-8bd15ff4f594",
+  "session": "e49cf894-f8b7-42cd-afef-b171dfe2b312",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/A12F0BA2-43A0-4551-9649-6BCA579F5C86.mp4",
+  "source": "remote",
+  "createdAt": 1794440600562,
+  "day": "2026-11-11 20:43",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "fea92212-9a13-4c43-8104-35923b48adf4",
+  "session": "e49cf894-f8b7-42cd-afef-b171dfe2b312",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/64A07B7A-8B84-4520-A099-C5D1BF6E2025.mp4",
+  "source": "remote",
+  "createdAt": 1794440654151,
+  "day": "2026-11-11 20:44",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.001,
+   17.001
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "8a9d4261-934d-4ae0-95af-9a1538421cb7",
+  "session": "e49cf894-f8b7-42cd-afef-b171dfe2b312",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/4466B8BA-8FE7-42FC-8A16-9BEFA2A2401D.mp4",
+  "source": "remote",
+  "createdAt": 1794440700239,
+  "day": "2026-11-11 20:45",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "fe39435d-b026-496e-b242-db8b2827c9ef",
+  "session": "e49cf894-f8b7-42cd-afef-b171dfe2b312",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/E8F317E9-FEB6-4008-8AD4-8D38CAE6C467.mp4",
+  "source": "remote",
+  "createdAt": 1794440819682,
+  "day": "2026-11-11 20:46",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "40b76bfd-7fa8-446d-89c6-d071c2552ff8",
+  "session": "e49cf894-f8b7-42cd-afef-b171dfe2b312",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/C4BD28F7-52DB-45BF-A978-CA8D74B6C309.mp4",
+  "source": "remote",
+  "createdAt": 1794441026201,
+  "day": "2026-11-11 20:50",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.001,
+   17.001
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "03d37e26-a1db-4f07-a1f4-42ace9f0086d",
+  "session": "e49cf894-f8b7-42cd-afef-b171dfe2b312",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/1DC8428E-4B03-4C30-B9B1-72E273E5CC53.mp4",
+  "source": "remote",
+  "createdAt": 1794441180066,
+  "day": "2026-11-11 20:53",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "f6c64165-e3c6-40aa-ad71-31bb222ae26c",
+  "session": "e49cf894-f8b7-42cd-afef-b171dfe2b312",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/5ABFC148-3344-492E-BC4A-F292FB7D1BFB.mp4",
+  "source": "remote",
+  "createdAt": 1794441346443,
+  "day": "2026-11-11 20:55",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.001,
+   17.001
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "ab377ad1-f614-4a0b-a24c-976758151c2d",
+  "session": "e49cf894-f8b7-42cd-afef-b171dfe2b312",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/BFFB7092-9EE9-43FF-89C0-AD16595544BD.mp4",
+  "source": "remote",
+  "createdAt": 1794441380882,
+  "day": "2026-11-11 20:56",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "585b3721-d7b0-440f-a882-35831b8dc454",
+  "session": "e49cf894-f8b7-42cd-afef-b171dfe2b312",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/8D36690C-14D4-46FF-A4D6-4170BAACFF22.mp4",
+  "source": "remote",
+  "createdAt": 1794441462139,
+  "day": "2026-11-11 20:57",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "7b885274-1f0d-4d57-8b46-575033384f91",
+  "session": "e49cf894-f8b7-42cd-afef-b171dfe2b312",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/A008611D-57A1-43F0-A7B0-D415F20953AC.mp4",
+  "source": "remote",
+  "createdAt": 1794441617324,
+  "day": "2026-11-11 21:00",
+  "sport": "beachTennis",
+  "shortSide": 2160,
+  "window": [
+   2.0,
+   17.0
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "175db06d-a208-4f58-991f-ffc6e8f6940c",
+  "session": "7c93f070-642a-4323-ad9d-e95f7a23c846",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/47574D4B-4D16-4215-8154-68DA8AA67179.mp4",
+  "source": "remote",
+  "createdAt": 1794442284484,
+  "day": "2026-11-11 21:11",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.99,
+   17.99
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "faa907a1-dc4f-4fcc-8715-9fd9429d95fc",
+  "session": "7c93f070-642a-4323-ad9d-e95f7a23c846",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/39376482-D549-4C39-A6BC-53FCE9F3F5E6.mp4",
+  "source": "remote",
+  "createdAt": 1794442305138,
+  "day": "2026-11-11 21:11",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.006,
+   17.006
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "e450715c-c1d6-4b49-902a-b15f448562a3",
+  "session": "7c93f070-642a-4323-ad9d-e95f7a23c846",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/1019E94B-851A-46C1-9A28-B5FB7DE2199A.mp4",
+  "source": "remote",
+  "createdAt": 1794442334323,
+  "day": "2026-11-11 21:12",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.991,
+   17.991
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "7a04874e-0df7-47a0-9881-9652bbdbb3f9",
+  "session": "7c93f070-642a-4323-ad9d-e95f7a23c846",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/BA3B574E-F656-40B3-8EAF-B87DF97D860A.mp4",
+  "source": "remote",
+  "createdAt": 1794442534507,
+  "day": "2026-11-11 21:15",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.99,
+   17.99
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "662da91a-1871-4961-9350-cd30a3a54ff7",
+  "session": "7c93f070-642a-4323-ad9d-e95f7a23c846",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/5BAFBD8F-CE3A-4BB7-A3AE-F08A59494330.mp4",
+  "source": "remote",
+  "createdAt": 1794442584260,
+  "day": "2026-11-11 21:16",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.006,
+   17.006
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "fc7941af-1fab-413c-b04b-49f928754813",
+  "session": "7c93f070-642a-4323-ad9d-e95f7a23c846",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/BB80DE9F-B42D-465C-8D4B-1DA985C2F980.mp4",
+  "source": "remote",
+  "createdAt": 1794442750801,
+  "day": "2026-11-11 21:19",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.006,
+   17.006
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "27803d22-11a8-4a5e-9cf1-ad5c54947929",
+  "session": "7c93f070-642a-4323-ad9d-e95f7a23c846",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/B6984F63-31C8-4881-A5E9-6263AC28534A.mp4",
+  "source": "remote",
+  "createdAt": 1794442847693,
+  "day": "2026-11-11 21:20",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.99,
+   17.99
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "bb99eb42-7fb0-4b08-b051-4cd199f2565a",
+  "session": "7c93f070-642a-4323-ad9d-e95f7a23c846",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/0BE9A517-9091-4B1F-A021-7F5C311F8CC4.mp4",
+  "source": "remote",
+  "createdAt": 1794442886362,
+  "day": "2026-11-11 21:21",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.991,
+   17.991
+  ],
+  "label": null,
+  "labelBy": null
+ },
+ {
+  "id": "c130713b-d6b2-4dc5-8169-f5542193fd16",
+  "session": "7c93f070-642a-4323-ad9d-e95f7a23c846",
+  "file": "../_gravacoes-do-app/2026-11-11-4k/clips/BA88CACB-C4BE-45B6-8B89-E1B0349EB192.mp4",
+  "source": "remote",
+  "createdAt": 1794443051812,
+  "day": "2026-11-11 21:24",
+  "sport": "beachTennis",
+  "shortSide": 1080,
+  "window": [
+   2.99,
+   17.99
+  ],
+  "label": null,
+  "labelBy": null
+ }
+]

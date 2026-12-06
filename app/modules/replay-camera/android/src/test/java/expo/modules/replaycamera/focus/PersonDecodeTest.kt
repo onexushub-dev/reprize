@@ -9,7 +9,7 @@ import java.nio.ByteBuffer
 
 /**
  * Jogadores on LiteRT decodes EfficientDet-Lite0 as MediaPipe's ObjectDetector does (fixture `people-decode.json`, from
- * `docs/focus-refs/tools/lab/people_fixture.py`: the model's real outputs on three frames of a clip, and a small picture
+ * `docs/modelos/_lab/tools/lab/people_fixture.py`: the model's real outputs on three frames of a clip, and a small picture
  * shrunk the way MediaPipe shrinks it).
  */
 class PersonDecodeTest {

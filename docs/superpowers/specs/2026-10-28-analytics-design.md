@@ -28,7 +28,7 @@ All app code talks to a thin `track()` wrapper, never to the PostHog SDK directl
   - **App lifecycle** (`captureAppLifecycleEvents: true`): Application Installed, Updated, Opened, Became Active and Backgrounded, with the app version and build.
   - **Screen views** (`$screen`): one per route change, named by the route pattern (`clip/[id]`), never by the ids in the URL; capped at 100 per session.
   - Opting out also calls the SDK's `optOut()`, so its lifecycle events stop too. Country stays unknown (no IP, no GeoIP); `$locale` and `$timezone`, which the SDK adds to every event, tell Brazil from the US.
-- (2026-11-30) Errors are sent as type, stack and closed code, never with a message: see docs/erros.md.
+- (2026-11-30) Errors are sent as type, stack and closed code, never with a message: see docs/produto/erros.md.
 - Properties are enumerated values or bucketed numbers (for example duration in ranges). Never video, file names, device names, free text, or error message strings.
   - **One exception (2026-11-15, partner codes):** the `partner_code_applied`, `partner_offer_opened` events and the `partner` property carry a partner code such as `PROFJOAO`. It names a partner, never a person, and only a code found in the partner directory is sent; what a player typed that is not in the directory is never sent (`partner_code_rejected` has no code). See `docs/superpowers/specs/2026-11-15-partner-codes-design.md`.
 - User-facing opt-out in Settings; when off, `track()` is a no-op and nothing is queued.

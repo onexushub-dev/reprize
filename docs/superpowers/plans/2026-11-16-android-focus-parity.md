@@ -26,7 +26,7 @@ Commands:
 - Files and formats are the iPhone's: `<clip>.balldet.json`, `<clip>.people.json`, `<clip>.focus.json`, `<clip>.ball.json`; written to a `.tmp` and renamed, never half-written.
 - Result fields, event names and error codes are the iPhone's: `onBallProgress` (`cooling` | `running` | `framing`); `CANCELLED`, `BALL_HOT`, `BALL_NO_MODEL`, `BALL_FAILED`, `BALL_INTERRUPTED`.
 - Model input: `float32`, BGR, 0–255, 416×416, letterboxed top-left over grey 114. Converted model: NHWC input `[1, 416, 416, 3]`, output `[1, 6, 3549]`.
-- `docs/focus-refs/android-seguir-a-bola/` (ONNX, videos) never goes to git. The converted `.tflite` files do.
+- `docs/modelos/_lab/android-seguir-a-bola/` (ONNX, videos) never goes to git. The converted `.tflite` files do.
 - minSdk 29. Copy in pt-BR follows the existing strings; no new screen.
 - Commit after every task, on `feat/android-focus-parity`, messages in the repo's style, ending with the attribution line.
 
@@ -173,9 +173,9 @@ sourceSets { test { resources.srcDirs += ['../ios/Core/Tests/ReplayCoreTests/Fix
 ### Task 6: The models as TFLite
 
 **Files:**
-- Create: `docs/focus-refs/tools/lab/android_tflite.py`
+- Create: `docs/modelos/_lab/tools/lab/android_tflite.py`
 - Create: `android/src/main/assets/ball_tiny_gym.tflite`, `android/src/main/assets/ball_tiny_btpl.tflite`
-- Modify: `docs/focus-refs/tools/lab/README.md` (a short section: how they were made, the check's numbers, the files' SHA256)
+- Modify: `docs/modelos/_lab/tools/lab/README.md` (a short section: how they were made, the check's numbers, the files' SHA256)
 
 **Interfaces:**
 - Produces: assets named `<modelId>.tflite`; input `[1, 416, 416, 3]` float32 BGR 0–255; output `[1, 6, 3549]` float32 (row `c`, anchor `i`: value `(i, c)`).
@@ -183,7 +183,7 @@ sourceSets { test { resources.srcDirs += ['../ios/Core/Tests/ReplayCoreTests/Fix
 - [ ] **Step 1: Write `android_tflite.py`** with two commands:
   - `convert <onnx> <out.tflite>`: `onnxsim.simplify` → `onnx2tf` → the float32 file; then try fp16 weights (TF converter with `target_spec.supported_types = [float16]` from the SavedModel `onnx2tf -osd` writes) and keep the fp16 file only if `ai_edge_litert` loads it **and** the check below passes with it; print which was kept and its size. Fails if the result has any tensor with a dynamic shape.
   - `check <onnx> <tflite> <clips.txt> [--frames 40]`: for each clip of that model's sport, frames at the labelled times (`<clip>.ball.json` `samples`), the 416 tile centred on the labelled ball and the letterboxed whole frame, through both models; prints per model: frames, candidates at `score >= 0.05` in ONNX and in TFLite, how many match (IoU ≥ 0.9), largest score difference. Exit 1 unless every ONNX candidate with score ≥ 0.1 has a match and the largest score difference is under 0.02.
-- [ ] **Step 2: Run** both commands for both models (venv with `onnx onnxsim onnx2tf tensorflow tf_keras onnxruntime ai-edge-litert opencv-python`), from `docs/focus-refs/android-seguir-a-bola/`. Expected: `check` exits 0 for both. If fp16 fails the check, the fp32 files ship.
+- [ ] **Step 2: Run** both commands for both models (venv with `onnx onnxsim onnx2tf tensorflow tf_keras onnxruntime ai-edge-litert opencv-python`), from `docs/modelos/_lab/android-seguir-a-bola/`. Expected: `check` exits 0 for both. If fp16 fails the check, the fp32 files ship.
 - [ ] **Step 3: Copy** the two files into `android/src/main/assets/`, write the README section.
 - [ ] **Step 4: Commit** `feat(android): the ball models as TFLite, checked against the ONNX` (the assets, the script, the README).
 
@@ -338,8 +338,8 @@ it('keeps the 400 ms limit on iOS', () => { /* ios, 401 -> false; 400 -> true */
 ### Task 12: Evaluation on the test phone
 
 **Files:**
-- Create: `docs/focus-refs/tools/lab/android_eval.py`
-- Modify: `app/src/app/diag.tsx` (a row "Avaliar clipes (Android)", `DIAGNOSTICS_ENABLED` only), `docs/focus-refs/tools/lab/README.md` (the results)
+- Create: `docs/modelos/_lab/tools/lab/android_eval.py`
+- Modify: `app/src/app/diag.tsx` (a row "Avaliar clipes (Android)", `DIAGNOSTICS_ENABLED` only), `docs/modelos/_lab/tools/lab/README.md` (the results)
 - Create: `docs/superpowers/reports/2026-11-android-focus-parity.md` (the report, pt-BR, for Marcus and Victor)
 
 **Interfaces:**

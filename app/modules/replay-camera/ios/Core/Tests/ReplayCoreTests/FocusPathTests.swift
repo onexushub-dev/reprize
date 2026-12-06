@@ -147,7 +147,7 @@ final class FocusPathTests: XCTestCase {
 
   // MARK: - Since 2026-10-27 (v13): hold of vanished people, width hold, lift 0, pan smoothing 600 ms
 
-  /// The Python port the framings were chosen with (docs/focus-refs/tools/focus_variant.py) wrote
+  /// The Python port the framings were chosen with (docs/modelos/_lab/tools/focus_variant.py) wrote
   /// Fixtures/focus-parity.json from these fixtures: the Swift must give the same rects.
   func test_matchesThePortTheTuningWasChosenWith() throws {
     let url = try XCTUnwrap(Bundle.module.url(forResource: "focus-parity", withExtension: "json", subdirectory: "Fixtures"))

@@ -95,7 +95,7 @@ Output: keyframes every 100 ms, each a crop rect `(x, y, width, height)` in 0..1
 The constants above are the spike's values. They live in one `FocusTuning` struct so the field test can adjust them.
 
 **Amendment 2026-10-27 (field tuning, "v13").** Chosen on the 2026-10-26 field recording (7 beach tennis clips) and two
-reference videos (vertical beach tennis, horizontal basketball), with `docs/focus-refs/tools/focus_variant.py` (a port of
+reference videos (vertical beach tennis, horizontal basketball), with `docs/modelos/_lab/tools/focus_variant.py` (a port of
 this file, checked equal to the Swift by `FocusPathTests.test_matchesThePortTheTuningWasChosenWith`) and
 `render_focus.py`:
 
@@ -114,8 +114,8 @@ seen in the spike, and the path must stay inside the frame with speed and zoom l
 **Amendment proposal 2026-11-04 (lab test 13, "v16 broadcast") — NOT ADOPTED (Victor, 2026-11-05: did not like the
 result on video; today's framing stays, and the ball framing is offered on top of it where the ball is tracked well).
 Kept for the record.** A faster, closer camera from the players alone, at today's analysis cost (only these rules change; the Vision
-analysis of §4.1 does not). Chosen with `docs/focus-refs/tools/lab/broadcast.py` on the four labelled ball clips;
-details and videos in `docs/focus-refs/tools/lab/README.md`, test 13. New `FocusTuning` values on top of `.action`
+analysis of §4.1 does not). Chosen with `docs/modelos/_lab/tools/lab/broadcast.py` on the four labelled ball clips;
+details and videos in `docs/modelos/_lab/tools/lab/README.md`, test 13. New `FocusTuning` values on top of `.action`
 (v15), each already an option of `focus_variant.py`, so the port check (`--check`) and
 `FocusPathTests.test_matchesThePortTheTuningWasChosenWith` carry over:
 
@@ -141,7 +141,7 @@ measurable on top and is not proposed.
 **Lab 2026-11-03 to 2026-11-05 (no change to these rules).** A faster / closer camera from the players alone (tests 13
 and 16), the ball framing with EdgeTAM (`2026-11-04-focus-mode-ball-design.md`, on hold) and other ideas were tested;
 none replaced today's framing on video (Victor, 2026-11-05). Results, what not to repeat and what to try next:
-`docs/focus-refs/tools/lab/README.md`, "Outcome".
+`docs/modelos/_lab/tools/lab/README.md`, "Outcome".
 
 ### 4.3 Storage
 
@@ -235,7 +235,7 @@ Editor (`src/app/clip/[id].tsx`), over the video, in the left slot of the row wh
 ## 9. Plans
 
 Modo Foco works in the app (preview and editor) on every plan. Only a paid export carries it: a free export leaves it
-out, and the free-export notice says so. Rules: `docs/modelo-de-negocio-e-pagamentos.md`; the gate is in
+out, and the free-export notice says so. Rules: `docs/produto/modelo-de-negocio-e-pagamentos.md`; the gate is in
 `share/exportOptions.ts`.
 
 ## 10. Later (not in this spec)

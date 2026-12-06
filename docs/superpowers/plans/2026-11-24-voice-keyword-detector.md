@@ -14,7 +14,7 @@
 
 - pt-BR only. `en-US` keeps `SFSpeechRecognizer` (iOS) and ML Kit GenAI (Android) exactly as today.
 - Pipeline numbers: 16 000 Hz; samples scaled to int16 range (×32767); mel: frames of 512 every 160 (no padding), periodic Hann(400) at samples 56…455 of the 512, real FFT, power, 32-bin filterbank from `mel_filterbank.bin` (torchaudio slaney scale + slaney norm, 60–3800 Hz), `10·log10(max(p, 1e-10))`, **no top-dB floor** (Task 1 measured it changes no word count), then `/10 + 2`; embedding every 8 mel frames from the last 76; classifier on the last 16 embeddings; fire on 2 consecutive scores ≥ 0.95; refractory 1.5 s; the existing 2 s cooldown stays.
-- First classifier: `docs/voice-lab/lab/tools/models/clf_v4_M4.pkl` (1536 → 128 ReLU → 1 logistic).
+- First classifier: `docs/modelos/voz-salvar/lab/tools/models/clf_v4_M4.pkl` (1536 → 128 ReLU → 1 logistic).
 - Model folder version `salvar-v1` (Phase 1 and the golden tests); Phase 2 ships `salvar-v2-rc1` (`models/clf_v8_h256_s1.pkl`, 1536 → 256 ReLU → 1 logistic). All runtime numbers come from the folder's `detector.json`, never from code constants.
 - No audio leaves the phone; the recorded clip audio is never modified; the detector never blocks the capture/recorder thread.
 - Diagnóstico lines use the `voz:` prefix and never contain transcribed speech.
@@ -37,13 +37,13 @@
 
 | Path | Responsibility |
 |---|---|
-| `docs/voice-lab/lab/tools/export_detector.py` | Builds `salvar-v1` (mel filterbank, classifier weights, `detector.json`, embedding models) and the golden fixture; parity asserts |
-| `docs/voice-lab/MODELS.md` | Provenance, licenses and sha256 of every shipped model file |
+| `docs/modelos/voz-salvar/lab/tools/export_detector.py` | Builds `salvar-v1` (mel filterbank, classifier weights, `detector.json`, embedding models) and the golden fixture; parity asserts |
+| `docs/modelos/voz-salvar/MODELS.md` | Provenance, licenses and sha256 of every shipped model file |
 | `app/modules/replay-camera/ios/Core/Sources/ReplayCore/Voice/{Resampler,MelFrontend,KeywordScorer,FiringRule,KeywordConfig}.swift` | Pure pipeline math (Swift) |
 | `app/modules/replay-camera/ios/Core/Tests/ReplayCoreTests/VoiceKeywordTests.swift` + `Fixtures/voice-golden.json` | Swift tests; fixture shared with Android |
 | `app/modules/replay-camera/ios/KeywordDetector.swift` | Embedding (Core ML) + ring buffers + queue; emits commands (Phase 2; VoiceBench uses the same file by reference) |
-| `docs/voice-lab/lab/ios-bench/VoiceBench/*`, `VoiceBench.xcodeproj` | Phase 1 test app: both engines, sessions, consumption runs, export |
-| `docs/voice-lab/lab/tools/voice_bench.py` | `prepare` (models into the bench) and `results` (comparison tables) |
+| `docs/modelos/voz-salvar/lab/ios-bench/VoiceBench/*`, `VoiceBench.xcodeproj` | Phase 1 test app: both engines, sessions, consumption runs, export |
+| `docs/modelos/voz-salvar/lab/tools/voice_bench.py` | `prepare` (models into the bench) and `results` (comparison tables) |
 | `app/modules/replay-camera/ios/VoiceTrigger.swift`, `ReplayCameraModule.swift`, `RemoteVoice.swift` | Routing pt-BR → detector, permissions, support check |
 | `app/modules/replay-camera/ios/Models/voice/salvar-v1/*`, `Models/voice_embedding.mlmodelc` | iOS model files (pod resource bundle) |
 | `app/modules/replay-camera/android/src/main/java/expo/modules/replaycamera/core/voice/{Resampler,MelFrontend,KeywordScorer,FiringRule,KeywordConfig}.kt` | Pure pipeline math (Kotlin) |
@@ -60,9 +60,9 @@
 ### Task 1: Model export, provenance and golden fixture
 
 **Files:**
-- Create: `docs/voice-lab/lab/tools/export_detector.py`, `docs/voice-lab/MODELS.md`
+- Create: `docs/modelos/voz-salvar/lab/tools/export_detector.py`, `docs/modelos/voz-salvar/MODELS.md`
 - Create (outputs): `app/modules/replay-camera/ios/Models/voice/salvar-v1/{detector.json,mel_filterbank.bin,classifier.bin}`, `app/modules/replay-camera/ios/Models/voice_embedding.mlmodelc`, the same three files under `android/src/main/assets/voice/salvar-v1/`, `android/src/main/assets/voice_embedding.tflite`, `ios/Core/Tests/ReplayCoreTests/Fixtures/voice-golden.json`
-- Modify: `docs/voice-lab/.gitignore` (allow `MODELS.md` and `export_detector.py`; `*.md` and `lab/tools/*.py` already are)
+- Modify: `docs/modelos/voz-salvar/.gitignore` (allow `MODELS.md` and `export_detector.py`; `*.md` and `lab/tools/*.py` already are)
 
 **Interfaces:**
 - Produces `detector.json`:
@@ -78,7 +78,7 @@
 - [ ] **Step 4: Parity asserts in the script.** On the golden audio, the Core ML (`model.predict`, macOS) and tflite (`ai_edge_litert.Interpreter`) outputs match the ONNX embedding: max abs difference < 1e-3. A pure-numpy reference pipeline (mel → ONNX embedding → classifier → rule) reproduces the lab's firing times for `HOME_SALVAR`.
 - [ ] **Step 5: Golden fixture.** Write `voice-golden.json` from the numpy reference.
 - [ ] **Step 6: `MODELS.md`.** One row per shipped file: source URL, upstream license and its text (Apache-2.0 for Google's speech embedding and the openWakeWord code; mel weights generated by us from torchaudio, BSD-2), sha256, and the command that produced it. The pretrained openWakeWord wake-word models (CC BY-NC-SA) are not used.
-- [ ] **Step 7: Run it.** `cd docs/voice-lab/lab/tools && python3 export_detector.py fetch && python3 export_detector.py build` must print `parity ok`. Then on the Mac `python3 export_detector.py mac` (numpy + coremltools + Xcode) compiles `ios/Models/voice_embedding.mlmodelc` and prints `Core ML embedding == golden`.
+- [ ] **Step 7: Run it.** `cd docs/modelos/voz-salvar/lab/tools && python3 export_detector.py fetch && python3 export_detector.py build` must print `parity ok`. Then on the Mac `python3 export_detector.py mac` (numpy + coremltools + Xcode) compiles `ios/Models/voice_embedding.mlmodelc` and prints `Core ML embedding == golden`.
 - [ ] **Step 8: License gate.** Victor reads `MODELS.md` and approves before any later task ships these files.
 - [ ] **Commit point** (Victor): script, `MODELS.md`, model files, fixture.
 
@@ -126,9 +126,9 @@
 ### Task 4: VoiceBench app
 
 **Files:**
-- Create: `docs/voice-lab/lab/ios-bench/VoiceBench.xcodeproj`, and in `docs/voice-lab/lab/ios-bench/VoiceBench/`: `VoiceBenchApp.swift`, `ContentView.swift`, `AudioCapture.swift`, `DictationEngine.swift`, `PerfSampler.swift`, `SessionStore.swift`, `Info.plist`
+- Create: `docs/modelos/voz-salvar/lab/ios-bench/VoiceBench.xcodeproj`, and in `docs/modelos/voz-salvar/lab/ios-bench/VoiceBench/`: `VoiceBenchApp.swift`, `ContentView.swift`, `AudioCapture.swift`, `DictationEngine.swift`, `PerfSampler.swift`, `SessionStore.swift`, `Info.plist`
 - Reference (not copy): `app/modules/replay-camera/ios/Core/Sources/ReplayCore/Voice/*.swift`, `ReplayCore/VoiceCommand.swift`, `app/modules/replay-camera/ios/KeywordDetector.swift` (created here first, in its Phase 2 form, so the bench and the app run the same code)
-- Modify: `docs/voice-lab/.gitignore` (allow `lab/ios-bench/**` except `lab/ios-bench/VoiceBench/Data/`)
+- Modify: `docs/modelos/voz-salvar/.gitignore` (allow `lab/ios-bench/**` except `lab/ios-bench/VoiceBench/Data/`)
 - Data (not in git, from Task 5's `prepare`): `VoiceBench/Data/voice/salvar-v1/*`, `VoiceBench/Data/voice_embedding.mlmodelc`
 
 **Interfaces:**
@@ -152,14 +152,14 @@
 - [ ] **Step 2: Desk check:**
   - Acerto at 1 m, say "salvar" 6 times: both counters move; the JSON has events from both engines; the m4a plays back.
   - Consumo "Só novo" for 2 min (shortened through a debug setting): 2 perf rows, `keywordStepMs` < 80.
-- [ ] **Step 3: Sessions appear in Finder** (iPhone → Files → VoiceBench) and copy to `docs/voice-lab/<date>-bench/`.
+- [ ] **Step 3: Sessions appear in Finder** (iPhone → Files → VoiceBench) and copy to `docs/modelos/voz-salvar/<date>-bench/`.
 - [ ] **Commit point** (Victor): the bench project (no Data).
 
 ### Task 5: `voice_bench.py` (prepare, results) and the bench protocol
 
 **Files:**
-- Create: `docs/voice-lab/lab/tools/voice_bench.py`, `docs/voice-lab/bench-protocol.md`
-- Test: `docs/voice-lab/lab/tools/test_voice_bench.py` (pytest)
+- Create: `docs/modelos/voz-salvar/lab/tools/voice_bench.py`, `docs/modelos/voz-salvar/bench-protocol.md`
+- Test: `docs/modelos/voz-salvar/lab/tools/test_voice_bench.py` (pytest)
 
 **Interfaces:**
 - `prepare --out <bench Data dir>`: copies `salvar-v1/*` and `voice_embedding.mlmodelc` from Task 1's outputs; fails if `MODELS.md` sha256s don't match.
@@ -173,20 +173,20 @@
   - `test_extra_events_are_reported_not_counted`: 8 keyword events with expected 6 → `6/6 (+2)`.
   - `test_noise_rate_per_hour`: 2 dictation events in a 900 s session → 8.0/h.
   - `test_perf_battery_per_hour_and_thermal_minutes`: rows at 0, 60…900 s with battery 0.80 → 0.77 and thermal fair from 600 s → 12.0 %/h, 10 min nominal, 5 min fair.
-- [ ] **Step 2:** `cd docs/voice-lab/lab/tools && python3 -m pytest test_voice_bench.py -q` → FAIL.
+- [ ] **Step 2:** `cd docs/modelos/voz-salvar/lab/tools && python3 -m pytest test_voice_bench.py -q` → FAIL.
 - [ ] **Step 3: Implement** `voice_bench.py`.
 - [ ] **Step 4:** → PASS.
 - [ ] **Step 5: `bench-protocol.md`** (in Portuguese for whoever runs the test):
   - Acerto: per person, 3, 5, 10 and 12 m, 6 "salvar" each (3 normal, 3 loud), calm day; at least Victor plus 2 adult women; one session per person and distance.
   - Ruído: at least 15 min of a normal game.
   - Consumo: 10 min per engine, same place and screen, off the charger, starting from similar battery and a cool phone, rest between runs, in the order microfone → atual → novo.
-- [ ] **Step 6: Field run and verdict.** Victor runs the protocol. `voice_bench.py results` → tables appended to `docs/voice-lab/2026-11-23-voice-trigger-field-test.md` ("VoiceBench" section). Victor decides whether Phase 2 starts.
+- [ ] **Step 6: Field run and verdict.** Victor runs the protocol. `voice_bench.py results` → tables appended to `docs/modelos/voz-salvar/2026-11-23-voice-trigger-field-test.md` ("VoiceBench" section). Victor decides whether Phase 2 starts.
 - [ ] **Commit point** (Victor).
 
 ## Phase 2 — In Reprize behind a Diagnóstico switch, iPhone only (revised 2026-11-25)
 
 Spec: "Phase 2 revision". Store builds stay on dictation; builds with diagnostics get "Gatilho de voz: Ditado | Modelo".
-The model is `salvar-v2-rc1` (`docs/voice-lab/lab/tools/build/salvar-v2-rc1/`, from `models/clf_v8_h256_s1.pkl`).
+The model is `salvar-v2-rc1` (`docs/modelos/voz-salvar/lab/tools/build/salvar-v2-rc1/`, from `models/clf_v8_h256_s1.pkl`).
 Permissions, onboarding and setup texts don't change in this phase.
 
 ### Task 6: iOS — model files, engine choice and routing in `VoiceTrigger`
@@ -194,7 +194,7 @@ Permissions, onboarding and setup texts don't change in this phase.
 **Files:**
 - Create: `app/modules/replay-camera/ios/Core/Sources/ReplayCore/Voice/VoiceEngine.swift`
 - Create: `app/modules/replay-camera/ios/Models/voice/salvar-v2-rc1/{detector.json,mel_filterbank.bin,classifier.bin}` (copied from the lab build; `salvar-v1` stays for the golden tests)
-- Modify: `ReplayCamera.podspec` (resource bundle `ReplayCameraModels` gains the `Models/voice/salvar-v2-rc1` folder and `voice_embedding.mlmodelc`), `ios/Voice/KeywordDetector.swift` (gains `static func loadBundled(log:) -> KeywordDetector?`), `ios/VoiceTrigger.swift`, `ios/ReplayEngine.swift` (diag sink), `ios/ReplayCameraModule.swift` (new function), `docs/voice-lab/MODELS.md` (rc1 provenance, training-data credits, sha256)
+- Modify: `ReplayCamera.podspec` (resource bundle `ReplayCameraModels` gains the `Models/voice/salvar-v2-rc1` folder and `voice_embedding.mlmodelc`), `ios/Voice/KeywordDetector.swift` (gains `static func loadBundled(log:) -> KeywordDetector?`), `ios/VoiceTrigger.swift`, `ios/ReplayEngine.swift` (diag sink), `ios/ReplayCameraModule.swift` (new function), `docs/modelos/voz-salvar/MODELS.md` (rc1 provenance, training-data credits, sha256)
 - Test: `ios/Core/Tests/ReplayCoreTests/VoiceKeywordTests.swift`
 
 **Interfaces:**

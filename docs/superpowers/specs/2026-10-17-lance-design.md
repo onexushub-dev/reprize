@@ -19,7 +19,7 @@ Levar para o celular do praticante o sistema de "replay" que algumas quadras ofe
 | Buffer | Janela móvel de 60 s no PRO e 15 s no grátis. O que sai da janela é apagado na hora. Só os clipes salvos ficam no celular; cada um guarda a duração escolhida mais 2 s de margem |
 | Duração do clipe | Escolhida na preparação: 15, 30, 45 ou 60 s (padrão 15 s; no grátis só 15 s). Ajustável depois no editor |
 | Dados | Só no celular, sem login. Modelo preparado para login futuro |
-| Receita | Regras em `docs/modelo-de-negocio-e-pagamentos.md`. Grátis: gravações ilimitadas, tudo funciona no app; clipe de 15 s, gravação em Full HD e exportação em HD, sem som, sem Modo Foco e com marca d'água; compilar e Apple Watch só no PRO. PRO (R$14,90/mês ou R$119,90/ano) libera tudo; o Passe Avulso (R$4,90) libera os recursos PRO na exportação de uma gravação já feita. Kit físico de fixação opcional, vendido fora do app |
+| Receita | Regras em `docs/produto/modelo-de-negocio-e-pagamentos.md`. Grátis: gravações ilimitadas, tudo funciona no app; clipe de 15 s, gravação em Full HD e exportação em HD, sem som, sem Modo Foco e com marca d'água; compilar e Apple Watch só no PRO. PRO (R$14,90/mês ou R$119,90/ano) libera tudo; o Passe Avulso (R$4,90) libera os recursos PRO na exportação de uma gravação já feita. Kit físico de fixação opcional, vendido fora do app |
 | Câmera | Módulo nativo próprio `ReplayCamera` (Expo Modules), sem VisionCamera |
 
 ## 3. Experiência do usuário
@@ -56,7 +56,7 @@ Fluxo: **Boas-vindas → Posicionar câmera → Gravando → Clipe salvo (repete
 - Botão "Desfazer".
 
 ### 3.5 Plano grátis e paywall
-Regras completas em `docs/modelo-de-negocio-e-pagamentos.md` (fonte da verdade).
+Regras completas em `docs/produto/modelo-de-negocio-e-pagamentos.md` (fonte da verdade).
 - Grátis: **gravações ilimitadas**, clipes ilimitados. A captura é em Full HD e grava o som; dentro do app tudo funciona (som, Modo Foco, velocidade, zoom, giro, corte). Limites: clipe de 15 s (escolhido antes de começar) e, ao salvar ou enviar, vídeo em HD (720p), sem som, sem Modo Foco e com marca d'água (a velocidade escolhida vai no vídeo). Compilar, 4K e o gatilho Apple Watch são do PRO.
 - PRO (Mensal R$ 14,90 ou Anual R$ 119,90; nos EUA $6.90 ou $49.90; 7 dias grátis nos dois planos e cobrança no oitavo dia): durações de 15 a 60 s, gravação em 4K, exportação em Full HD ou 4K com som, Modo Foco e velocidade, sem marca; compilar; Apple Watch.
 - Passe Avulso (R$ 4,90; $2.49 nos EUA), oferecido como "Só para esta gravação": usado só quando o jogador escolhe, numa gravação grátis já feita; libera nela a exportação PRO (Full HD, som, Modo Foco, sem marca) e compilar. Nunca é gasto ao começar uma gravação. O plano de cada gravação é fixado no início.
@@ -165,7 +165,7 @@ Preferências   { lente, duraçãoPadrão: 15, gestoAtivo, relógioPareado }
 
 ## 6. Monetização
 
-A fonte da verdade é `docs/modelo-de-negocio-e-pagamentos.md`; esta tabela é o resumo.
+A fonte da verdade é `docs/produto/modelo-de-negocio-e-pagamentos.md`; esta tabela é o resumo.
 
 | Regra | Grátis | PRO (R$ 14,90/mês ou R$ 119,90/ano; $6.90 ou $49.90 nos EUA) |
 |---|---|---|

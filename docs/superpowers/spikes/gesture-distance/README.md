@@ -19,7 +19,7 @@ Same numbers in portrait or landscape: pixels per metre do not change, only the 
 Two steps break, in this order:
 
 1. **Finding the person.** `VNDetectHumanRectanglesRequest` on the whole frame shrinks it to its small input. The
-   Modo Foco probe (`docs/focus-refs/misc/*.probe.json`) found people in 24% of the frames of a far court, with a 5th
+   Modo Foco probe (`docs/modelos/_lab/misc/*.probe.json`) found people in 24% of the frames of a far court, with a 5th
    percentile height of 9% of the frame: smaller players are not found at all, and then pose ran on the whole frame,
    where a far player is a few pixels. With the 0.5x lens 9% of the frame is ~12 m with the phone on its side, ~7 m upright.
 2. **Reading the pose.** Proxy experiment (YOLO11-pose, spike only, on 65 arms-up moments from the beach and indoor

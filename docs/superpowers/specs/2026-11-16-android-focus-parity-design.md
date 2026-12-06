@@ -4,7 +4,7 @@
 > Scope: Android. The iPhone code is the reference and is not changed.
 > Builds on: `2026-10-23-focus-mode-design.md` (Jogadores), `2026-11-09-follow-the-ball-design.md` (Seguir a Bola),
 > `2026-11-11-focus-panel-and-recording-sport-design.md` (the Foco panel and the recording's sport).
-> Material outside git: `docs/focus-refs/android-seguir-a-bola/` (Victor's handoff, 2026-11-16: the two ball models as
+> Material outside git: `docs/modelos/_lab/android-seguir-a-bola/` (Victor's handoff, 2026-11-16: the two ball models as
 > ONNX with checksums, 20 labelled clips, 2 field clips, a README).
 
 ## 1. Goal
@@ -76,7 +76,7 @@ tolerances. Each ported file also gets the cases of its Swift test file where on
 ## 4. The ball detector
 
 **Models.** `ball_tiny_gym.onnx` and `ball_tiny_btpl.onnx` (YOLOX-Tiny, one class, input `[1, 3, 416, 416]` BGR 0–255,
-output `[1, 3549, 6]`) are converted to TFLite by a script kept in `docs/focus-refs/tools/lab/` (`android_tflite.py`):
+output `[1, 3549, 6]`) are converted to TFLite by a script kept in `docs/modelos/_lab/tools/lab/` (`android_tflite.py`):
 
 1. fold the shape arithmetic to constants (`onnxsim`): without this the TFLite graph has dynamic tensors and the GPU
    refuses it (found in the 2026-11-16 speed test);
@@ -189,5 +189,5 @@ The report ends with what the shortcuts left out of this delivery would cost and
 
 ## 10. Rules for the material
 
-The models' ONNX files and the videos stay out of git (`docs/focus-refs` is ignored on purpose; the videos show real
+The models' ONNX files and the videos stay out of git (`docs/modelos/_lab` is ignored on purpose; the videos show real
 people). The converted `.tflite` files are committed with the module, as the `.mlmodelc` are.
