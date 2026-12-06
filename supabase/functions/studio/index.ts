@@ -23,14 +23,18 @@ const publicBucket = Deno.env.get('R2_EVENTS_PUBLIC_BUCKET') || privateBucket;
 
 /** Days a championship sells after it is published, and the most the Studio may extend it to. */
 const SALES_DAYS = 30;
-const MAX_SALES_DAYS = 60;
+const MAX_SALES_DAYS = 365;
 
 /** Where the sales window starts: when the event is published, or the day after it ends if it was published early
  * (an upcoming event shows "Em breve" on the site, and its sales days only start counting once it is over). */
-function salesStart(publishedAt: number, startsOn: string | null, endsOn: string | null): number {
-  const last = endsOn ?? startsOn;
-  const after = last ? Date.parse(`${last}T00:00:00-03:00`) + 864e5 : NaN;
-  return Number.isNaN(after) ? publishedAt : Math.max(publishedAt, after);
+/** "Disponível por X dias" (2026-12-06): the event is on the site from its first publication for that many days. */
+function salesEnd(publishedAt: string, days: number): string {
+  return new Date(Date.parse(publishedAt) + days * 864e5).toISOString();
+}
+function availableDays(v: unknown): number {
+  if (v === undefined || v === null) return SALES_DAYS;
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > MAX_SALES_DAYS) throw new Bad('bad_available_days');
+  return v;
 }
 const UPLOAD_SECONDS = 3600;
 
@@ -91,7 +95,7 @@ async function eventsList() {
   const events = check(
     await db
       .from('events')
-      .select('id, slug, name, sport, starts_on, ends_on, state, published_at, sales_end_at, updated_at')
+      .select('id, slug, name, sport, starts_on, ends_on, state, published_at, sales_end_at, available_days, updated_at')
       .order('created_at', { ascending: false }),
   );
   return { events };
@@ -171,25 +175,18 @@ async function eventSave(a: Record<string, unknown>) {
     organizer: organizer(e.organizer),
     uf: str(e.uf, 2, 'uf'),
     athlete_pack_pct: e.athletePackPct === undefined || e.athletePackPct === null ? 20 : pct(e.athletePackPct),
+    available_days: availableDays(e.availableDays),
   };
   if (row.uf !== null && !UFS.includes(row.uf as string)) throw new Bad('bad_uf');
   if (!slug.test(row.slug as string)) throw new Bad('bad_slug');
   if (!['basquete', 'beachTennis', 'tenis'].includes(row.sport as string)) throw new Bad('bad_sport');
   if (e.id !== undefined) {
     const eventId = id(e.id, 'id');
-    // Extending the sales, never past MAX_SALES_DAYS after publishing.
-    if (e.salesEndAt !== undefined) {
-      const current = check(
-        await db.from('events').select('published_at, starts_on, ends_on').eq('id', eventId).maybeSingle(),
-      );
-      if (current === null) throw new Bad('not_found', 404);
-      const end = Date.parse(String(e.salesEndAt));
-      const published = current.published_at ? Date.parse(current.published_at) : NaN;
-      const start = Number.isNaN(published) ? NaN : salesStart(published, current.starts_on, current.ends_on);
-      if (Number.isNaN(end) || Number.isNaN(start) || end > start + MAX_SALES_DAYS * 864e5) {
-        throw new Bad('bad_sales_end');
-      }
-      row.sales_end_at = new Date(end).toISOString();
+    // A published event's end moves with its days (counted from the first publication), until its files are gone.
+    const current = check(await db.from('events').select('published_at, files_deleted_at').eq('id', eventId).maybeSingle());
+    if (current === null) throw new Bad('not_found', 404);
+    if (current.published_at && !current.files_deleted_at) {
+      row.sales_end_at = salesEnd(current.published_at, row.available_days as number);
     }
     // The organizer's logo is not in the form: kept as it is.
     const had = check(await db.from('events').select('organizer').eq('id', eventId).maybeSingle());
@@ -202,26 +199,25 @@ async function eventSave(a: Record<string, unknown>) {
   return { event: check(await db.from('events').insert(row).select('*').single()) };
 }
 
-/** Publishing opens the sales for SALES_DAYS (counted from the first publish); unpublishing hides it again. */
+/** Publishing puts the event on the site for its available_days (counted from the first publish); unpublishing hides
+ * it again. */
 async function eventPublish(a: Record<string, unknown>) {
   const eventId = id(a.id, 'id');
   const current = check(
-    await db.from('events').select('state, published_at, sales_end_at, starts_on, ends_on').eq('id', eventId).maybeSingle(),
+    await db.from('events').select('state, published_at, available_days').eq('id', eventId).maybeSingle(),
   );
   if (current === null) throw new Bad('not_found', 404);
   if (current.state === 'closed') throw new Bad('closed', 409);
   if (a.publish === false) {
     return { event: check(await db.from('events').update({ state: 'draft' }).eq('id', eventId).select('*').single()) };
   }
-  const now = new Date();
-  const publishedAt = current.published_at ?? now.toISOString();
-  const start = salesStart(Date.parse(publishedAt), current.starts_on, current.ends_on);
-  const salesEnd = current.sales_end_at ?? new Date(start + SALES_DAYS * 864e5).toISOString();
+  const publishedAt = current.published_at ?? new Date().toISOString();
   return {
     event: check(
       await db
         .from('events')
-        .update({ state: 'published', published_at: publishedAt, sales_end_at: salesEnd })
+        .update({ state: 'published', published_at: publishedAt,
+                  sales_end_at: salesEnd(publishedAt, current.available_days ?? SALES_DAYS) })
         .eq('id', eventId)
         .select('*')
         .single(),

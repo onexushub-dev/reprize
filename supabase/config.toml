@@ -10,6 +10,10 @@ verify_jwt = false
 [functions.expire-shares]
 verify_jwt = false
 
+# Called once a day by pg_cron with x-cron-key (supabase/migrations/20261206020000_event_availability.sql).
+[functions.expire-events]
+verify_jwt = false
+
 # Called by the app with the user's access token; the function checks it itself (the publishable key is not a JWT).
 [functions.delete-account]
 verify_jwt = false
