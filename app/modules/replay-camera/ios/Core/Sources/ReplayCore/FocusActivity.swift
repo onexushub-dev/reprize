@@ -10,7 +10,7 @@ import Foundation
 /// - each person weighs 1 + their speed in body heights per second over `speedUnit` (capped at `moveCap`), so the
 ///   people in action pull the framing.
 ///
-/// A line-by-line port lives in docs/focus-refs/tools/focus_variant.py (`activity`): keep them in step.
+/// A line-by-line port lives in docs/modelos/_lab/tools/focus_variant.py (`activity`): keep them in step.
 enum FocusActivity {
   struct Item {
     let sample: Int

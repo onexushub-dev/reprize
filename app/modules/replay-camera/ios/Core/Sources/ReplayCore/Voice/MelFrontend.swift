@@ -4,7 +4,7 @@ import Accelerate
 #endif
 
 /// 16 kHz mono samples to the voice detector's mel frames (plan 2026-11-24 voice keyword detector, Task 2), exactly as
-/// `docs/voice-lab/lab/tools/export_detector.py` computes them: samples ×32767, frames of `nFft` every `hop` (no
+/// `docs/modelos/voz-salvar/lab/tools/export_detector.py` computes them: samples ×32767, frames of `nFft` every `hop` (no
 /// padding), periodic Hann(`winLength`) centred in the frame, real FFT, power, the `mel_filterbank.bin` filterbank,
 /// then `log10(max(p, 1e-10)) + 2` (= 10·log10 / 10 + 2). No top-dB floor, so the frames do not depend on how the audio
 /// is split into `push` calls.

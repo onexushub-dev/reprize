@@ -2,7 +2,7 @@ import XCTest
 @testable import ReplayCore
 
 /// Seguir a Bola for beach tennis (Modo Foco lab, tests 46–49): the Swift port gives the lab's results on the same
-/// inputs. Fixtures: docs/focus-refs/tools/lab/ball_parity.py --out-bt — the beach tennis detector's candidates, the
+/// inputs. Fixtures: docs/modelos/_lab/tools/lab/ball_parity.py --out-bt — the beach tennis detector's candidates, the
 /// video screens found, today's framing, the players' height and today's person boxes for seven clips (Victor's two
 /// arenas, a vertical web clip, a tournament stream with an LED screen, a clip recorded at 0.5x, two clips where the
 /// next court's ball joins the rally, one where the rally's ball leaves the picture and the next court's volleyball is

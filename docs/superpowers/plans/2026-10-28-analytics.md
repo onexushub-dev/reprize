@@ -14,7 +14,7 @@
 
 ## Global Constraints
 
-- Work on a new branch `feat/analytics` off `main`. The working tree has unrelated untracked and modified files (`.agents/`, `.claude/`, `docs/brand/*`, `skills-lock.json`, `targets/watch-widget/Localizable.xcstrings`): stage only the files each task names.
+- Work on a new branch `feat/analytics` off `main`. The working tree has unrelated untracked and modified files (`.agents/`, `.claude/`, `docs/marca/*`, `skills-lock.json`, `targets/watch-widget/Localizable.xcstrings`): stage only the files each task names.
 - PostHog host `https://us.i.posthog.com` (env `REPRIZE_POSTHOG_HOST` overrides it; was EU until 2026-11-02). Project key from env `REPRIZE_POSTHOG_KEY`, read in `app/app.config.js` into `extra.posthog` (`{ key, host }`), same style as `extra.revenueCat`. No key means a no-op adapter.
 - Anonymous only: `personProfiles: 'never'`, IP/GeoIP capture off, autocapture off, session replay off, automatic lifecycle and screen events off. Confirm each option name against the installed `posthog-react-native` types before using it.
 - Install ID: `randomUUID()` from `expo-crypto`, persisted under the kv key `analytics.installId`. Opt-out flag under `analytics.enabled`.

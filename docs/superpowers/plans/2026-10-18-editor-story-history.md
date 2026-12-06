@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- **Out of scope:** paywall and plan limits (payments spec; rules in `docs/modelo-de-negocio-e-pagamentos.md`). In this plan `useEntitlement()` returns `{ tier: 'pro' }`; the watermark code path exists and is tested.
+- **Out of scope:** paywall and plan limits (payments spec; rules in `docs/produto/modelo-de-negocio-e-pagamentos.md`). In this plan `useEntitlement()` returns `{ tier: 'pro' }`; the watermark code path exists and is tested.
 - **Story frame:** 1080×1920. Video scaled to fit the frame width, vertically centred; bands = the space above and below it.
 - **Trim limits:** window inside `[0, durationMs]`, length between **3 s** and **60 s**. Default stays the last 30 s (Plan 2).
 - **Slow motion:** 0.5× speed of the trimmed range (60 fps source → smooth 30 fps); audio is dropped when slow motion is on.

@@ -4,7 +4,7 @@
 > Scope: iPhone, basketball only in v1. Replaces nothing: today's Modo Foco (`2026-10-23-focus-mode-design.md`) stays
 > the default framing. Supersedes the one-tap ball tracker of `2026-11-04-focus-mode-ball-design.md` (EdgeTAM, on
 > hold), which this design does not need.
-> Evidence: the Modo Foco lab, `docs/focus-refs/tools/lab/README.md`, tests 28–42 (2026-11-07/09): the basketball
+> Evidence: the Modo Foco lab, `docs/modelos/_lab/tools/lab/README.md`, tests 28–42 (2026-11-07/09): the basketball
 > detector, the ball path, the 9:16 camera, the phone cost on FocusBench (iPhone 16 Pro Max).
 > Layouts: the "Seguir a Bola — layouts" design canvas (A1, A2, A3, B1, B3; B2 not chosen).
 

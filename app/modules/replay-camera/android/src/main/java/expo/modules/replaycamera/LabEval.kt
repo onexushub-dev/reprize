@@ -12,7 +12,7 @@ import java.io.File
 
 /**
  * TEMP(lab-android, plan 2026-11-16 task 12): Modo Foco's evaluation on an Android phone. The clips of Victor's handoff
- * are pushed to `<external files>/eval/` with their `clips.txt` (`docs/focus-refs/tools/lab/android_eval.py push`);
+ * are pushed to `<external files>/eval/` with their `clips.txt` (`docs/modelos/_lab/tools/lab/android_eval.py push`);
  * each clip gets Jogadores alone, then Bola from nothing (people and ball in one pass), and for the first clip of each
  * sport a Bola stopped half way and run again, which must frame exactly as the uninterrupted one. What each run gave
  * goes to `<name>.result.json`, its files to `<name>.eval.*.json`; `android_eval.py pull` / `report` read them.

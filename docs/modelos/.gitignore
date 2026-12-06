@@ -1,0 +1,15 @@
+# Modelos do Modo Foco e da voz (reorganizado em 2026-12-06, ver README.md).
+# Vídeos, datasets, recortes, modelos treinados e caches ficam só no Mac (dezenas de GB, e alguns têm imagem de terceiros).
+# Vai para o Git só o que é pequeno e não se recria: READMEs, ORIGEM.txt, marcações e os arquivos que cada subpasta libera
+# no seu próprio .gitignore (_lab, voz-salvar, corte-automatico).
+*
+!*/
+!.gitignore
+!README.md
+!**/README.md
+!**/ORIGEM.txt
+!**/teste/marcacoes/*.json
+!**/treino/marcacoes/*.json
+# lista de clipes de basquete gravados pelo app (estava em focus-refs/clips/)
+!bola-basquete/teste/videos/app/manifest.csv
+!bola-basquete/teste/videos/app/horizontal-app-export.json

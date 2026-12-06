@@ -321,13 +321,13 @@ it('AboutLinks shows the code link and opens /partner', async () => {});
 ### Task 10: Stores and RevenueCat setup, runbook, docs
 
 **Files:**
-- Create: `docs/parceiros.md` (runbook, pt-BR)
-- Modify: `docs/modelo-de-negocio-e-pagamentos.md` (new section "Códigos de indicação" and a row in "Onde fica cada regra"), `docs/superpowers/specs/2026-10-20-payments-revenuecat-design.md` (offering `partner`), privacy page in `reprize-lp` (the code of the partner is stored with the purchase record)
+- Create: `docs/produto/parceiros.md` (runbook, pt-BR)
+- Modify: `docs/produto/modelo-de-negocio-e-pagamentos.md` (new section "Códigos de indicação" and a row in "Onde fica cada regra"), `docs/superpowers/specs/2026-10-20-payments-revenuecat-design.md` (offering `partner`), privacy page in `reprize-lp` (the code of the partner is stored with the purchase record)
 
 - [ ] **Step 1: App Store Connect.** On `pro_annual`, create offer code offer `PARCEIROS`: pay up front, 1 year, R$ 83,90 (US $34.99; other countries at the equivalent tier), eligibility new and expired subscribers. Create the first custom code. Record in the runbook what App Store Connect actually shows for per-code redemption counts and the real limits (redemptions per code, expiry).
 - [ ] **Step 2: Play Console.** On the PRO subscription add base plan `annual-parceiro` (yearly, R$ 119,90, same regional prices as annual) with one offer: single payment phase, 1 year, R$ 83,90, eligibility "developer determined".
 - [ ] **Step 3: RevenueCat.** Import the new Play product, attach it to entitlement `pro`, create offering `partner` (annual package: iOS `pro_annual`, Android `annual-parceiro`; monthly package: the normal monthly), give it the PRO paywall with the line "Desconto por indicação". Add `{ "partners": { ... } }` to the `default` offering metadata. In a sandbox purchase confirm the paywall shows R$ 83,90 on Android; if RevenueCat picks another option, tag or restructure per its Google Play offers page and note it in the runbook.
-- [ ] **Step 4: Runbook `docs/parceiros.md`:** creating a partner (choose code → RevenueCat metadata → Apple custom code → send the link and a ready-to-post text), removing one, renewing Apple codes before they expire, the monthly report (table from the spec's Reports section, with the exact dashboard paths found while doing steps 1 to 3), and the App Review note to paste on submission: "The referral code field only records who referred the customer. On iOS, discounts are redeemed exclusively through Apple offer codes (StoreKit redemption)."
+- [ ] **Step 4: Runbook `docs/produto/parceiros.md`:** creating a partner (choose code → RevenueCat metadata → Apple custom code → send the link and a ready-to-post text), removing one, renewing Apple codes before they expire, the monthly report (table from the spec's Reports section, with the exact dashboard paths found while doing steps 1 to 3), and the App Review note to paste on submission: "The referral code field only records who referred the customer. On iOS, discounts are redeemed exclusively through Apple offer codes (StoreKit redemption)."
 - [ ] **Step 5:** Commit `docs: partner codes runbook and business rules`.
 
 ### Task 11: Device verification and release

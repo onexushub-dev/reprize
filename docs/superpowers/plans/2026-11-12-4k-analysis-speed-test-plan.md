@@ -35,7 +35,7 @@ vs 0.07–0.09 s on 1080p clips in the afternoon. Cause: the detector tiles the 
 
 Victor records every field test in 4K and Full HD (all sports). Each dump goes through the same run:
 `bash tools/lab/run_4k_test.sh raw-dump/<dump> --day <date>` — see "4K tests: how to run a new phone dump" at the top
-of `docs/focus-refs/tools/lab/README.md`. Results per dump: `docs/focus-refs/lab/tests/4k/<dump>/` (inventory, report)
+of `docs/modelos/_lab/tools/lab/README.md`. Results per dump: `docs/modelos/_lab/lab/tests/4k/<dump>/` (inventory, report)
 and the side-by-side videos; each run adds a line to the results log below.
 
 ## Steps
@@ -52,7 +52,7 @@ and the side-by-side videos; each run adds a line to the results log below.
 - [x] Find the device and bundle id (iPhone 16 Pro Max `00008140-001648513A42801C`, `com.victorhm.lance`):
       `xcrun devicectl list devices` and `xcrun devicectl device info apps --device <UDID> | grep -i -E "reprize|lance|repplay"`
 - [x] Copy the app's Documents (originals + side files + mmkv) — done 2026-11-12 00:07, 6.5 GB, 214 clips:
-      `xcrun devicectl device copy from --device <UDID> --domain-type appDataContainer --domain-identifier <bundle id> --source Documents --destination docs/focus-refs/raw-dump/2026-11-11-4k`
+      `xcrun devicectl device copy from --device <UDID> --domain-type appDataContainer --domain-identifier <bundle id> --source Documents --destination docs/modelos/_gravacoes-do-app/2026-11-11-4k`
 - [ ] Fill the inventory below (one line per clip chosen), 12–16 clips, all 4K, all lens 1x:
       beach tennis night (the 2026-11-11 set: include tooSmall and applied ones), beach tennis day (3–4),
       basketball gym (3–4), some vertical and some horizontal.
@@ -95,7 +95,7 @@ Inventory (Victor fills the context columns; file = the `.mp4` name in the dump)
 - [ ] Keep the phone's `.balldet.json` / `.ball.json` / `.focus.json` as the on-device reference.
 
 ### Step 3 — Label the ball (Victor), 6–8 clips
-- [x] `cd docs/focus-refs && lab/.venv/bin/python tools/lab/server.py`, open http://127.0.0.1:8765
+- [x] `cd docs/modelos/_lab && lab/.venv/bin/python tools/lab/server.py`, open http://127.0.0.1:8765
 - [ ] Same rules as the existing labels: every frame where the ball is visible; "not visible" where it is hidden or out.
 - [x] Labelled 2026-11-12: the 8 clips of the label set (night beach tennis; day and basketball wait for 4K footage).
 

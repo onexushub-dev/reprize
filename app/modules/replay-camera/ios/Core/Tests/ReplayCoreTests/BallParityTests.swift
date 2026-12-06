@@ -2,7 +2,7 @@ import XCTest
 @testable import ReplayCore
 
 /// Seguir a Bola (spec 2026-11-09 §5): the Swift port gives the Modo Foco lab's results on the same inputs.
-/// Fixtures: docs/focus-refs/tools/lab/ball_parity.py (tests 35–42, 50) — the detector's candidates, today's framing and
+/// Fixtures: docs/modelos/_lab/tools/lab/ball_parity.py (tests 35–42, 50) — the detector's candidates, today's framing and
 /// the person boxes for five clips (our gym, another court, a web clip, the long pass of test 50), with the lab's ball
 /// path, trusted points, zoom and 9:16 rects (basketball's camera).
 final class BallParityTests: XCTestCase {

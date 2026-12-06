@@ -1,6 +1,6 @@
 # Pagamentos com RevenueCat: grátis ilimitado, PRO e Passe Avulso
 
-> Spec técnico da cobrança. As regras de cada plano (o que é grátis e o que é PRO) estão em `docs/modelo-de-negocio-e-pagamentos.md`, a fonte da verdade; este documento diz como o app as aplica.
+> Spec técnico da cobrança. As regras de cada plano (o que é grátis e o que é PRO) estão em `docs/produto/modelo-de-negocio-e-pagamentos.md`, a fonte da verdade; este documento diz como o app as aplica.
 
 ## Objetivo
 
@@ -37,7 +37,7 @@ Nos outros países, o preço vem da equivalência automática da loja a partir d
 
 - **Oferta `default`:** pacotes Anual e Mensal. Abre pelos cadeados da preparação (duração acima de 15 s, 4K, Apple Watch), por compilar e por "Assinar o PRO" (painel de exportação e card PRO da tela da gravação).
 - **Oferta `pass`:** só o `single_pass`. Abre por "Só para esta gravação" (painel de exportação e card PRO da tela da gravação) quando não há Passe guardado.
-- Textos e visual do paywall: `docs/brand/paywall-reprize.md`.
+- Textos e visual do paywall: `docs/marca/paywall-reprize.md`.
 
 ## Plano de uma gravação
 

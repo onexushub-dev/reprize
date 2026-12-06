@@ -11,13 +11,13 @@ How to read the evidence tags used everywhere below:
 | Tag | Meaning |
 |---|---|
 | `[code]` | read in the repository at commit `c19cbf2` (main) |
-| `[phone]` | measured on the iPhone, from the app's Diagnóstico logs in `docs/focus-refs/raw-dump/2026-11-11-4k` and `2026-11-12-speedtest` |
-| `[bench]` | measured on the iPhone with FocusBench (`docs/focus-refs/lab/tests/ios/soak.*.json`) |
+| `[phone]` | measured on the iPhone, from the app's Diagnóstico logs in `docs/modelos/_gravacoes-do-app/2026-11-11-4k` and `2026-11-12-speedtest` |
+| `[bench]` | measured on the iPhone with FocusBench (`docs/modelos/_lab/lab/tests/ios/soak.*.json`) |
 | `[lab]` | measured in the lab on labelled clips (Mac / cloud CPU); the lab has been more generous than the phone |
 | `[estimate]` | derived by me from the numbers above; not measured directly |
 | `[assumption]` | my reading; no measurement and no source |
 
-Related documents, not repeated here: `docs/focus-refs/tools/lab/README.md` (tests 1–53),
+Related documents, not repeated here: `docs/modelos/_lab/tools/lab/README.md` (tests 1–53),
 `docs/superpowers/plans/2026-11-12-4k-analysis-speed-test-plan.md` (results log, decisions of 2026-11-12).
 
 ---
@@ -619,7 +619,7 @@ charger, `nominal`), one variant per round, Diagnóstico shared after each.
 
 ## 6. Lab measurement added in this stage: motion-gated tiles
 
-Script: `docs/focus-refs/tools/lab/motion_tiles.py` (new; python3 + numpy + ffmpeg, no venv). Offline simulation on
+Script: `docs/modelos/_lab/tools/lab/motion_tiles.py` (new; python3 + numpy + ffmpeg, no venv). Offline simulation on
 the stored all-tiles detections, as `roi_tiles.py` did for test 19: a candidate is kept when its centre lies in a tile
 that would have run. Thumbnails 640 px wide at 10 fps; a pixel "changed" when its 3×3 mean differs by more than 20
 grey levels from **both** the frame 100 ms before and the one 100 ms after; a tile runs with ≥ 2 changed pixels or
@@ -672,7 +672,7 @@ scores by `ball_track.py` and `det_report.py`, baseline recomputed the same day 
   `report.mt-{ref,mt20c}-<det>.md`, logs in `lab/tests/motion/`. Sweep leftovers were moved to
   `lab/tests/motion/_to_delete/` (41 files) because this session cannot delete files there.
 
-Reproduce (from `docs/focus-refs`): `python3 tools/lab/motion_tiles.py --det bgym-n5 --out bgym-n5-mt20c --thr 20
+Reproduce (from `docs/modelos/_lab`): `python3 tools/lab/motion_tiles.py --det bgym-n5 --out bgym-n5-mt20c --thr 20
 --mode and --hold 1 --carry 1 <clips>`, then `ball_track.py --det bgym-n5-mt20c <clips>` and
 `det_report.py --det bgym-n5-mt20c --track det-bgym-n5-mt20c <clips>`.
 
@@ -747,7 +747,7 @@ Victor agreed to I1, I2 and I3; I5 went first as step 0. Checks run for all of i
 (0 errors; 13 old warnings in test files), `npm test` (114 suites, 1,363 tests), ReplayCore `swift test` (329 tests)
 and an unsigned Release `xcodebuild` of the app (BUILD SUCCEEDED) — all passing on 2026-11-12. Nothing below was run
 on a phone: every time, heat and battery effect is still to be measured (section 10). The lab outputs cited here live
-under `docs/focus-refs/lab/tests/`, which git ignores; the tables that matter are copied into the lab README (Stage 2
+under `docs/modelos/_lab/lab/tests/`, which git ignores; the tables that matter are copied into the lab README (Stage 2
 gates, test 54) and below.
 
 Where the "quality did not drop" gate stands, item by item:

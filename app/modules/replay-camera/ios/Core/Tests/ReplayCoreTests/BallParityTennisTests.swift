@@ -2,7 +2,7 @@ import XCTest
 @testable import ReplayCore
 
 /// Seguir a Bola and Jogadores for tennis (Modo Foco lab, 2026-11-30): the Swift port gives the lab's results on the
-/// same inputs. Fixture: docs/focus-refs/tools/lab/ball_parity_tenis.py — for two of Victor's class clips and two
+/// same inputs. Fixture: docs/modelos/_lab/tools/lab/ball_parity_tenis.py — for two of Victor's class clips and two
 /// broadcast-style clips (one with balls on the courts beside the main one), the v6 detector's candidates on the frames
 /// alone and with the far band searched again at 1.5x, the person boxes, and the lab's near player, far band, court
 /// centre, weakened candidates, path (motion model + gaps filled), trusted points and the two cameras' centre x.

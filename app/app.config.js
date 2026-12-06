@@ -101,7 +101,7 @@ module.exports = ({ config }) => {
   if (devImport) {
     ios.infoPlist = Object.assign({}, ios.infoPlist, { UIFileSharingEnabled: true, LSSupportsOpeningDocumentsInPlace: true });
   }
-  // Readable stacks in PostHog: source maps are uploaded only by builds that have the upload key (docs/erros.md), so a
+  // Readable stacks in PostHog: source maps are uploaded only by builds that have the upload key (docs/produto/erros.md), so a
   // build without it is exactly as before.
   if (process.env.POSTHOG_CLI_API_KEY) plugins.push('posthog-react-native/expo');
   const extra = Object.assign({}, config.extra, {

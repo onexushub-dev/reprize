@@ -223,7 +223,7 @@ git commit -m "feat(partner): first-use referral code prompt on the setup screen
 
 **Files:**
 - Modify in the site worktree: `src/i18n/ui.ts`
-- Modify in the app worktree: `docs/parceiros.md`, `docs/modelo-de-negocio-e-pagamentos.md`
+- Modify in the app worktree: `docs/produto/parceiros.md`, `docs/produto/modelo-de-negocio-e-pagamentos.md`
 
 - [ ] **Step 1: Update the site strings**
 
@@ -236,7 +236,7 @@ git commit -m "feat(partner): first-use referral code prompt on the setup screen
 Run: `npm ci && npx astro build` in the site worktree.
 Expected: the build succeeds.
 
-- [ ] **Step 3: Rewrite `docs/parceiros.md`**
+- [ ] **Step 3: Rewrite `docs/produto/parceiros.md`**
 
 It must cover: creating the three tiers once (the 6 Apple offers, the 6 Play base plans and their offers, the 3 RevenueCat offerings); adding a partner (metadata entry plus the Apple codes `<CODE>` and `<CODE>MENSAL`); changing a partner's tier, including the new Apple codes; the 4,000-character metadata limit; the Audience filters; and the monthly close from the spec's Reports table, with its 30-day hold.
 
@@ -244,12 +244,12 @@ It must cover: creating the three tiers once (the 6 Apple offers, the 6 Play bas
 
 ```bash
 git add src/i18n/ui.ts && git commit -m "fix(partner): iPhone steps keep the referral recorded"
-git add docs/parceiros.md docs/modelo-de-negocio-e-pagamentos.md && git commit -m "docs: partner price tiers runbook"
+git add docs/produto/parceiros.md docs/produto/modelo-de-negocio-e-pagamentos.md && git commit -m "docs: partner price tiers runbook"
 ```
 
 ### Task 6: Real-device validation (needs the store setup)
 
-- [ ] **Step 1:** Create one test tier in App Store Connect, Play Console and RevenueCat, following `docs/parceiros.md`.
+- [ ] **Step 1:** Create one test tier in App Store Connect, Play Console and RevenueCat, following `docs/produto/parceiros.md`.
 - [ ] **Step 2:** Install a Release build on the iPhone and an Android device by command.
 - [ ] **Step 3:** On iPhone, apply a test code and redeem the annual and monthly offers. Expected: Apple shows the discounted price, RevenueCat has `partner_code` and `partner_offering`, and Apple's report shows the custom code.
 - [ ] **Step 4:** On Android, open the link on a clean install and buy in the test track. Expected: the paywall shows the tier's price on both plans, and the customer has the attributes.

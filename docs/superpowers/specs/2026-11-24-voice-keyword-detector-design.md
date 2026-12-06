@@ -1,7 +1,7 @@
 # Voice keyword detector for "salvar" — design
 
 Status: approved 2026-11-24 · Phase 2 revised 2026-11-25 · **salvar-v2-rc4 is the Portuguese default on iPhone since 2026-11-26, in every build** (see "salvar-v2-rc4 is the Portuguese default"; the Diagnóstico switch of the Phase 2 revision is gone)
-Lab work behind it: `docs/voice-lab/2026-11-23-voice-trigger-field-test.md` (results) and `docs/voice-lab/lab/tools/` (scripts).
+Lab work behind it: `docs/modelos/voz-salvar/2026-11-23-voice-trigger-field-test.md` (results) and `docs/modelos/voz-salvar/lab/tools/` (scripts).
 
 ## Why
 
@@ -41,7 +41,7 @@ fires on its own.
   and pipeline.
 - Downloading models from a server, remote flags, or engine switches in the regular UI. The one switch is in the
   Diagnóstico screen, which only builds with diagnostics have (Phase 2 revision).
-- Changing how the model is trained (the lab stays in `docs/voice-lab/`).
+- Changing how the model is trained (the lab stays in `docs/modelos/voz-salvar/`).
 
 ## Anti-goals (a failure even if it "works")
 
@@ -62,7 +62,7 @@ fires on its own.
 ## Phase 1: VoiceBench, before the app (Victor, 2026-11-24)
 
 The detector goes into Reprize only after it beats today's trigger in a test app, as FocusBench did for Modo Foco.
-**VoiceBench** is a throwaway iPhone app in `docs/voice-lab/lab/ios-bench/`, separate from Reprize and never shipped.
+**VoiceBench** is a throwaway iPhone app in `docs/modelos/voz-salvar/lab/ios-bench/`, separate from Reprize and never shipped.
 
 - **Same microphone path as Reprize:** an audio-only `AVCaptureSession` with `AVCaptureAudioDataOutput`.
 - **Two engines on the same buffers.** "Atual" is a copy of today's `VoiceTrigger` dictation path (`SFSpeechRecognizer`
@@ -140,7 +140,7 @@ continuously, with none of today's restart every 50 s.
 A new model is a new classifier file plus `detector.json`, and the Diagnóstico shows which version is running. Total
 size is about 3 MB.
 
-- **The first classifier is `M4`:** `docs/voice-lab/lab/tools/models/clf_v4_M4.pkl`, a scikit-learn `MLPClassifier`
+- **The first classifier is `M4`:** `docs/modelos/voz-salvar/lab/tools/models/clf_v4_M4.pkl`, a scikit-learn `MLPClassifier`
   (1536 → 128 ReLU → 1 logistic). Export its weights with a small script kept next to the lab tools.
 - **The mel parameters** (FFT size, window, mel range) are the ones inside openWakeWord's `melspectrogram.onnx`.
   Read them from that graph and check them with the golden test below.
@@ -223,7 +223,7 @@ women was measured leaving each one out of training.
   (courts 8 and 1 vs 0; public talk 13 and 5/400 vs 4; similar words at crossfit 1/8 vs 0/8) and the seeds disagreed.
 - **rc2b** (sessions 1x, no augmentation, 3 seeds): recall about equal to rc1; false triggers equal or slightly worse
   (talk 3-9/400, similar words at crossfit 1/8 in every seed).
-- Decision: keep rc1. The sessions stay as an evaluation set. Scripts: `docs/voice-lab/lab/tools/exp_rc2.py` and
+- Decision: keep rc1. The sessions stay as an evaluation set. Scripts: `docs/modelos/voz-salvar/lab/tools/exp_rc2.py` and
   `exp_rc2b.py`.
 - **Shorter wait** (Victor asked to try it on rc1 anyway): rc1's recipe with positives ending 0.15-0.45 s before the
   window end instead of 0.25-0.55 s, 3 seeds, compared on the gates and on all 18 VoiceBench sessions (in neither
@@ -241,7 +241,7 @@ only where it gives >= 0.05). Trained on one person and tested on the other, it 
 and 42 -> 22 (Yasmin); trained on both, it left every "salvar" result, every gate and the bench identical to rc1, with
 fewer false fires on talk (4 -> 1/400) and on Victor's labeled field -ar clips 13/14 -> 3/14. rc4 replaces rc1 behind
 the same Diagnóstico switch; the detector logs `voz: vetado (nota, veto)` whenever the veto stops a fire, for field
-checks. Files and provenance: `docs/voice-lab/MODELS.md`.
+checks. Files and provenance: `docs/modelos/voz-salvar/MODELS.md`.
 
 ## salvar-v2-rc4 is the Portuguese default (Victor, 2026-11-26)
 
@@ -255,7 +255,7 @@ checks. Files and provenance: `docs/voice-lab/MODELS.md`.
 - **Kept for production diagnostics:** `voz: gatilho modelo salvar-v2-rc4`, `voz: comando (modelo, nota, atraso)` and
   `voz: vetado (nota, veto)` in Diagnóstico (builds with diagnostics). VoiceBench (lab) still shows rc1 and rc4 side by
   side through `KeywordDetector.onMainCommand`.
-- **Going back** (dictation for Portuguese, or rc1): `docs/voice-lab/MODELS.md`, "Going back".
+- **Going back** (dictation for Portuguese, or rc1): `docs/modelos/voz-salvar/MODELS.md`, "Going back".
 - **Next:** retrain the veto as recordings come in, women first (Parecidas with the -ar list plus Acerto from the same
   people), with the same rule: a new version replaces rc4 only if it is equal or better on every "salvar".
 - **Licenses:** the Apache-2.0 notice of the speech embedding is in a hidden screen (Conta → tap the version line →

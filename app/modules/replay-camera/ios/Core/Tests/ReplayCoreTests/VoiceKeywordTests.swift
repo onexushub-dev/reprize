@@ -3,7 +3,7 @@ import XCTest
 @testable import ReplayCore
 
 /// The "salvar" detector's math matches the voice lab (plan 2026-11-24 voice keyword detector, Tasks 2–3).
-/// Fixture: `Fixtures/voice-golden.json`, written by `docs/voice-lab/lab/tools/export_detector.py build`, and the model it
+/// Fixture: `Fixtures/voice-golden.json`, written by `docs/modelos/voz-salvar/lab/tools/export_detector.py build`, and the model it
 /// was written with, `Fixtures/voice-salvar-v1/` (salvar-v1, no longer shipped: the app ships `ios/Models/voice/salvar-v2-rc4`).
 /// The Android tests read the same golden fixture.
 final class VoiceKeywordTests: XCTestCase {

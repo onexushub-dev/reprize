@@ -12,7 +12,7 @@ import { colors, fonts } from '../theme/tokens';
 type Entry = { key: string; name: string; detail: string; text: string };
 
 /**
- * Open-source licenses (docs/voice-lab/MODELS.md: the voice model's Apache-2.0 notice must ship with the app), reached
+ * Open-source licenses (docs/modelos/voz-salvar/MODELS.md: the voice model's Apache-2.0 notice must ship with the app), reached
  * only by tapping the version line at the bottom of Conta. Each entry opens its license text on tap. Only the Apache-2.0
  * notices for now (Victor, 2026-11-26); the npm packages' MIT notices are not listed.
  */

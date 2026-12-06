@@ -1,0 +1,12 @@
+# Scripts, README e o resumo vão para o Git (a pasta modelos/ ignora tudo por padrão).
+!*.py
+!*.sh
+!*.swift
+!*.json
+# Cut suggestion bench: scripts, README and the summary stay in git; signals, renders and the per-clip report stay local.
+signals/
+out/
+report.html
+results*.json
+_claude/
+__pycache__/

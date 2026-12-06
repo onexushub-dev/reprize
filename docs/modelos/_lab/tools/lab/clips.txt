@@ -1,0 +1,360 @@
+# Lab clip set (2026-11-03). One per line: name|video (relative to docs/modelos/_lab)|start ms|duration ms|sport
+# Order = labelling priority. Windows: app clips use the part the clip shows (bounds start), refs the first 30 s.
+bt-0AE39B33|../_gravacoes-do-app/2026-10-26-gravacao3/clips/0AE39B33-6E44-4ECB-9B42-22DC3F26E1A2.mp4|30009|30000|beachTennis
+bt-E5003B6B|../_gravacoes-do-app/2026-10-26-gravacao3/clips/E5003B6B-23F9-441B-883B-0BB6694302B4.mp4|29993|30000|beachTennis
+basket-v-01|../_gravacoes-do-app/clips/1937B0C3-2F17-4215-91DD-60D15B048606.mp4|29984|30000|basquete
+basket-h-side-01|../bola-basquete/teste/videos/app/basket-h-side-low-normal-01.mp4|29981|30000|basquete
+basket-h-backlight-02|../bola-basquete/teste/videos/app/basket-h-corner-backlight-02.mp4|30014|30000|basquete
+ref-volei-01|../_outros-esportes/volei/referencias/ref-volei-01-Wtbzg-X_ibk.mp4|0|30000|volei
+ref-tennis-02|../bola-tenis/referencias/ref-tennis-02-uldAzzROYFA.mp4|0|20500|tenis
+bt-wa-1028|../bola-beach-tennis/teste/videos/bt-wa-2026-10-28.mp4|0|20100|beachTennis
+# Exports WITH today's Modo Foco already applied (the originals were not available): the picture is already
+# cropped and pans. hybrid.py --set ball_zoom=1.25 on top; 'today' = the video itself.
+volei-app-1102|../_outros-esportes/volei/teste/videos/volei-app-2026-11-02.mp4|0|20700|volei
+basket-app-1031-a|../bola-basquete/teste/videos/basket-app-2026-10-31-a.mp4|0|7000|basquete
+basket-app-1031-b|../bola-basquete/teste/videos/basket-app-2026-10-31-b.mp4|0|13400|basquete
+yt-bt-06|../bola-beach-tennis/teste/videos/h264/yt-g4WYPBh4UNM.mp4|0|30000|beachTennis
+bt-3B5E767B|../_gravacoes-do-app/2026-10-26-gravacao3/clips/3B5E767B-B19F-4755-B4DD-FA56018DE3A6.mp4|29994|30000|beachTennis
+bt-FE553F05|../_gravacoes-do-app/2026-10-26-gravacao3/clips/FE553F05-9263-4A6F-8231-123D2DA9E08D.mp4|30011|30000|beachTennis
+basket-v-02|../_gravacoes-do-app/clips/5B8624CD-B29C-4FD4-9801-71952494761B.mp4|30003|30000|basquete
+basket-v-unavail-01|../_gravacoes-do-app/clips/69A93876-FF9B-4E99-8F4E-F47C62AC1414.mp4|31250|28700|basquete
+basket-h-side-05|../bola-basquete/teste/videos/app/basket-h-side-low-normal-05.mp4|29014|29900|basquete
+basket-h-side-unavail-02|../bola-basquete/teste/videos/app/basket-h-side-low-unavailable-02.mp4|29981|30000|basquete
+basket-h-backlight-04|../bola-basquete/teste/videos/app/basket-h-corner-backlight-04.mp4|30014|30000|basquete
+yt-basket-04|../bola-basquete/teste/videos/h264/yt-FVUuK2ZGQtw-1m.mp4|0|30000|basquete
+ref-futvolei-01|../_outros-esportes/futevolei/referencias/ref-futvolei-01-v736TfDzV4A.mp4|0|19300|futevolei
+ref-society-01|../_outros-esportes/society/referencias/ref-society-01-g5wCqUET-0Y.mp4|0|19000|society
+# 2026-11-05 (Victor): app exports WITHOUT Modo Foco (whole picture, fixed camera), for test 14 (5 fps) vs v6.
+# Ball labelled on the page (Victor). Today's framing from the people file's whole frame + tiles (the app since v14).
+# bt-rz-1105-a: lens 1x (Victor)
+bt-rz-1105-a|../bola-beach-tennis/teste/videos/2026-11-05/bt-rz-1105-a.mp4|0|19000|beachTennis
+# bt-rz-1105-b: lens 1x (Victor)
+bt-rz-1105-b|../bola-beach-tennis/teste/videos/2026-11-05/bt-rz-1105-b.mp4|0|19700|beachTennis
+# bt-rz-1105-v: lens 0.5x (Victor)
+bt-rz-1105-v|../bola-beach-tennis/teste/videos/2026-11-05/bt-rz-1105-v.mp4|0|14000|beachTennis
+# basket-rp-1105-h: lens 0.5x (Victor)
+basket-rp-1105-h|../bola-basquete/teste/videos/2026-11-05/basket-rp-1105-h.mp4|0|8200|basquete
+# basket-rp-1105-v-a: lens 0.5x (Victor)
+basket-rp-1105-v-a|../bola-basquete/teste/videos/2026-11-05/basket-rp-1105-v-a.mp4|0|24000|basquete
+basket-rp-1105-v-b|../bola-basquete/teste/videos/2026-11-05/basket-rp-1105-v-b.mp4|0|14200|basquete
+# 2026-11-05 (Victor): YouTube references for test 15 (validation of the ball-framing rule; not used to choose it)
+yt1105-basket-a|../bola-basquete/teste/videos/yt-1105/4T6xSDB9Spc-00250050.mp4|0|25000|basquete
+yt1105-voleipraia|../_outros-esportes/volei-praia/teste/videos/yt-1105/G10iUwhYHmY-01380153.mp4|0|15000|voleiPraia
+yt1105-futevolei|../_outros-esportes/futevolei/teste/videos/yt-1105/TP6FkZtHriI-00080025.mp4|0|17000|futevolei
+yt1105-volei-a|../_outros-esportes/volei/teste/videos/yt-1105/YIFa1hZCxVk-00550115.mp4|0|20000|volei
+yt1105-volei-b|../_outros-esportes/volei/teste/videos/yt-1105/YIFa1hZCxVk-09200938.mp4|0|18000|volei
+yt1105-basket-b|../bola-basquete/teste/videos/yt-1105/YSEAbrPUHoo-01100140.mp4|0|30000|basquete
+yt1105-bt|../bola-beach-tennis/teste/videos/yt-1105/tcaoCnz1lrs-02070220.mp4|0|13000|beachTennis
+basket-app-1107-a|../bola-basquete/treino/videos/2026-11-07/basket-app-1107-a.mp4|0|8500|basquete
+basket-app-1107-b|../bola-basquete/treino/videos/2026-11-07/basket-app-1107-b.mp4|0|7700|basquete
+basket-app-1107-c|../bola-basquete/treino/videos/2026-11-07/basket-app-1107-c.mp4|0|5600|basquete
+basket-app-1107-d|../bola-basquete/treino/videos/2026-11-07/basket-app-1107-d.mp4|0|7900|basquete
+# test 33: the app's unlabelled basketball recordings (clips/), whole, for pseudo-labels (pseudo_label.py)
+own-basket-h-corner-backlight-01|../bola-basquete/teste/videos/app/basket-h-corner-backlight-01.mp4|0|59900|basquete
+own-basket-h-corner-backlight-02|../bola-basquete/teste/videos/app/basket-h-corner-backlight-02.mp4|0|59900|basquete
+own-basket-h-corner-backlight-03|../bola-basquete/teste/videos/app/basket-h-corner-backlight-03.mp4|0|59800|basquete
+own-basket-h-corner-backlight-04|../bola-basquete/teste/videos/app/basket-h-corner-backlight-04.mp4|0|59900|basquete
+own-basket-h-corner-backlight-05|../bola-basquete/teste/videos/app/basket-h-corner-backlight-05.mp4|0|59800|basquete
+own-basket-h-corner-backlight-06|../bola-basquete/teste/videos/app/basket-h-corner-backlight-06.mp4|0|59900|basquete
+own-basket-h-side-low-failed-01|../bola-basquete/teste/videos/app/basket-h-side-low-failed-01.mp4|0|59900|basquete
+own-basket-h-side-low-normal-01|../bola-basquete/teste/videos/app/basket-h-side-low-normal-01.mp4|0|59800|basquete
+own-basket-h-side-low-normal-02|../bola-basquete/teste/videos/app/basket-h-side-low-normal-02.mp4|0|59900|basquete
+own-basket-h-side-low-normal-03|../bola-basquete/teste/videos/app/basket-h-side-low-normal-03.mp4|0|59800|basquete
+own-basket-h-side-low-normal-04|../bola-basquete/teste/videos/app/basket-h-side-low-normal-04.mp4|0|59800|basquete
+own-basket-h-side-low-normal-05|../bola-basquete/teste/videos/app/basket-h-side-low-normal-05.mp4|0|58900|basquete
+own-basket-h-side-low-normal-06|../bola-basquete/teste/videos/app/basket-h-side-low-normal-06.mp4|0|59900|basquete
+own-basket-h-side-low-normal-07|../bola-basquete/teste/videos/app/basket-h-side-low-normal-07.mp4|0|59900|basquete
+own-basket-h-side-low-normal-08|../bola-basquete/teste/videos/app/basket-h-side-low-normal-08.mp4|0|59900|basquete
+own-basket-h-side-low-normal-09|../bola-basquete/teste/videos/app/basket-h-side-low-normal-09.mp4|0|59800|basquete
+own-basket-h-side-low-normal-10|../bola-basquete/teste/videos/app/basket-h-side-low-normal-10.mp4|0|59900|basquete
+own-basket-h-side-low-unavailable-01|../bola-basquete/teste/videos/app/basket-h-side-low-unavailable-01.mp4|0|59900|basquete
+own-basket-h-side-low-unavailable-02|../bola-basquete/teste/videos/app/basket-h-side-low-unavailable-02.mp4|0|59800|basquete
+own-basket-h-side-low-unavailable-03|../bola-basquete/teste/videos/app/basket-h-side-low-unavailable-03.mp4|0|59900|basquete
+own-basket-h-side-low-unavailable-04|../bola-basquete/teste/videos/app/basket-h-side-low-unavailable-04.mp4|0|59900|basquete
+own-basket-v-corner-normal-02|../_gravacoes-do-app/clips/5B8624CD-B29C-4FD4-9801-71952494761B.mp4|0|59900|basquete
+own-basket-v-corner-normal-03|../_gravacoes-do-app/clips/5EE5D7B5-22D9-4C3B-82E8-C41A78E550BB.mp4|0|59900|basquete
+own-basket-v-corner-normal-04|../_gravacoes-do-app/clips/160DA797-F410-4AE0-A6BA-E1BB577A110E.mp4|0|59900|basquete
+own-basket-v-corner-normal-05|../_gravacoes-do-app/clips/87018BDD-39BA-4F6F-A121-4D8F52A18DD6.mp4|0|52900|basquete
+own-basket-v-corner-normal-06|../_gravacoes-do-app/clips/9398F3F9-6E6D-4D41-8D3C-CB1917B1E389.mp4|0|59900|basquete
+own-basket-v-corner-normal-07|../_gravacoes-do-app/clips/8D90499E-92BA-4CB7-B74C-EAED8CF20C38.mp4|0|59800|basquete
+own-basket-v-corner-normal-08|../_gravacoes-do-app/clips/454F2AF1-4AB4-47A7-8418-2DD0F33BE6F5.mp4|0|59900|basquete
+own-basket-v-corner-normal-09|../_gravacoes-do-app/clips/91F26A42-3D7D-49C4-A66D-56D765B83DA7.mp4|0|59900|basquete
+own-basket-v-corner-normal-10|../_gravacoes-do-app/clips/F46D318F-0864-461D-B1B0-386BB8D83FEE.mp4|0|59900|basquete
+own-basket-v-corner-normal-11|../_gravacoes-do-app/clips/B19CE35F-9B7A-4991-8F91-ED8493857577.mp4|0|59800|basquete
+own-basket-v-corner-unavailable-01|../_gravacoes-do-app/clips/69A93876-FF9B-4E99-8F4E-F47C62AC1414.mp4|0|59900|basquete
+own-basket-v-corner-unavailable-02|../_gravacoes-do-app/clips/BADCFC77-07EC-471D-8837-136F892DBA5F.mp4|0|59800|basquete
+own-basket-v-corner-unavailable-03|../_gravacoes-do-app/clips/E04277AB-8894-49A8-BD0E-13A035A865D7.mp4|0|59800|basquete
+own-basket-v-corner-unavailable-04|../_gravacoes-do-app/clips/C6DE0C66-7E57-4058-9461-D76A84FBE0DF.mp4|0|59900|basquete
+own-basket-v-corner-unavailable-05|../_gravacoes-do-app/clips/65C701F8-5B8E-4A12-969A-22EE08300BA7.mp4|0|59900|basquete
+# 2026-11-08: Victor's basketball clips for labelling (test 37), same gym as 1107; app exports (watermark), 1080p
+basket-app-1108-a|../bola-basquete/treino/videos/2026-11-08/02EA663B-7712-429C-BE9A-7E515BA722FA.mp4|0|6600|basquete
+basket-app-1108-b|../bola-basquete/treino/videos/2026-11-08/068CCC37-DEA2-439A-8270-97F652F8C555.mp4|0|6800|basquete
+basket-app-1108-c|../bola-basquete/treino/videos/2026-11-08/29EB3EF9-6CD4-4F3B-81B3-907F773CD648.mp4|0|8100|basquete
+basket-app-1108-d|../bola-basquete/treino/videos/2026-11-08/D1E3D3FD-527B-4B66-B6C1-CC4ED7EA8BFC.mp4|0|6800|basquete
+basket-app-1108-e|../bola-basquete/treino/videos/2026-11-08/DC51F978-CE93-4047-AF0C-791530CFF38E.mp4|0|8200|basquete
+basket-app-1108-f|../bola-basquete/treino/videos/2026-11-08/Etiqueta.mp4|0|4600|basquete
+basket-app-1108-g|../bola-basquete/treino/videos/2026-11-08/F132104A-F036-4E93-B557-5C0183301A97.mp4|0|11500|basquete
+basket-app-1108-h|../bola-basquete/treino/videos/2026-11-08/Victo.mp4|0|7400|basquete
+# 2026-11-09: other courts (screen recordings of web videos Victor gathered): outdoor, 3 indoor gyms; 12 s windows; eval only (test 40)
+basket-ext-1109-a|../bola-basquete/teste/videos/2026-11-09/Gravação de Tela 2026-11-09 às 08.44.55.mov|2000|12000|basquete
+basket-ext-1109-b|../bola-basquete/teste/videos/2026-11-09/Gravação de Tela 2026-11-09 às 08.46.57.mov|2000|12000|basquete
+basket-ext-1109-c|../bola-basquete/teste/videos/2026-11-09/Gravação de Tela 2026-11-09 às 08.49.03.mov|2000|10900|basquete
+basket-ext-1109-d|../bola-basquete/teste/videos/2026-11-09/Gravação de Tela 2026-11-09 às 08.49.24.mov|2000|9600|basquete
+basket-ext-1109-e|../bola-basquete/teste/videos/2026-11-09/Gravação de Tela 2026-11-09 às 08.50.41.mov|2000|12000|basquete
+basket-ext-1109-f|../bola-basquete/teste/videos/2026-11-09/Gravação de Tela 2026-11-09 às 08.51.14.mov|2000|12000|basquete
+basket-ext-1109-g|../bola-basquete/teste/videos/2026-11-09/Gravação de Tela 2026-11-09 às 08.52.18.mov|2000|12000|basquete
+basket-ext-1109-h|../bola-basquete/teste/videos/2026-11-09/Gravação de Tela 2026-11-09 às 08.54.06.mov|2000|5500|basquete
+basket-ext-1109-i|../bola-basquete/teste/videos/2026-11-09/Gravação de Tela 2026-11-09 às 08.54.22.mov|2000|5200|basquete
+basket-ext-1109-j|../bola-basquete/teste/videos/2026-11-09/Gravação de Tela 2026-11-09 às 08.54.36.mov|2000|12000|basquete
+basket-ext-1109-k|../bola-basquete/teste/videos/2026-11-09/Gravação de Tela 2026-11-09 às 08.55.03.mov|2000|12000|basquete
+# beach tennis, Victor's app recordings (2026-11-09): arena A and arena B, own data (train + measure, by arena)
+bt-own-a-01|../bola-beach-tennis/treino/videos/arena-a/018351DB-4316-4474-9234-794A2C088D59.mp4|0|10700|beachTennis
+bt-own-a-02|../bola-beach-tennis/treino/videos/arena-a/06D0B5AD-36CC-435E-BFA2-DF77F7F9BB7A.mp4|0|12500|beachTennis
+bt-own-a-03|../bola-beach-tennis/treino/videos/arena-a/085AB43F-AF88-4E62-B09E-437E5B1013A2.mp4|0|12000|beachTennis
+bt-own-a-04|../bola-beach-tennis/treino/videos/arena-a/0DD87349-BACF-47F2-822C-04F69C826FEF.mp4|0|13200|beachTennis
+bt-own-a-05|../bola-beach-tennis/treino/videos/arena-a/2D67578D-FA1E-498E-A584-A266CF3E8587.mp4|0|12700|beachTennis
+bt-own-a-06|../bola-beach-tennis/treino/videos/arena-a/30A0C9A0-855C-4DE4-B3E7-9C92DE7E5DC6.mp4|0|7300|beachTennis
+bt-own-a-07|../bola-beach-tennis/treino/videos/arena-a/3F996A0A-BD3A-4253-B093-7E6D8C57DA0A.mp4|0|8800|beachTennis
+bt-own-a-08|../bola-beach-tennis/treino/videos/arena-a/9448190B-B5E9-44F8-8DB9-43E0D14A781D.mp4|0|10300|beachTennis
+bt-own-a-09|../bola-beach-tennis/treino/videos/arena-a/A62492D6-8969-41F2-BFDA-F1B149037A85.mp4|0|8200|beachTennis
+bt-own-a-10|../bola-beach-tennis/treino/videos/arena-a/D70D76FE-3616-43C5-8287-F46D91A72552.mp4|0|9500|beachTennis
+bt-own-b-01|../bola-beach-tennis/treino/videos/arena-b/2106B858-C3AD-4538-BBFF-C676060DF5AF.mp4|0|11900|beachTennis
+bt-own-b-02|../bola-beach-tennis/treino/videos/arena-b/2358F869-56DA-47A1-98F2-5B998217CE75.mp4|0|12500|beachTennis
+bt-own-b-03|../bola-beach-tennis/treino/videos/arena-b/2F47D09C-578C-4099-BDB6-BE1F86F943F0.mp4|0|18900|beachTennis
+bt-own-b-04|../bola-beach-tennis/treino/videos/arena-b/4F9EDA6D-3789-408B-A151-ABA68DD643FE.mp4|0|7100|beachTennis
+bt-own-b-05|../bola-beach-tennis/treino/videos/arena-b/603850E6-7191-4B32-9AEA-9D5DAA18667C.mp4|0|11500|beachTennis
+bt-own-b-06|../bola-beach-tennis/treino/videos/arena-b/65B1072C-A003-454A-B1E0-9CF6081322E4.mp4|0|14500|beachTennis
+bt-own-b-07|../bola-beach-tennis/treino/videos/arena-b/6B1991B7-E203-461F-A3AE-7A7F50966B28.mp4|0|10700|beachTennis
+bt-own-b-08|../bola-beach-tennis/treino/videos/arena-b/E87EAC6D-199B-405C-97B5-9EB98DC66C3D.mp4|0|14100|beachTennis
+bt-own-b-09|../bola-beach-tennis/treino/videos/arena-b/ED367FEC-AA23-45E2-ADAE-E1E01BCA8E11.mp4|0|10300|beachTennis
+bt-own-f-01|../bola-beach-tennis/teste/videos/field-1109/18E10837-57EE-4B1A-B0A2-F93B92B5A2B0.mp4|0|23800|beachTennis
+bt-v-1029|../bola-beach-tennis/teste/videos/field-1029/bt-v-1029.mp4|0|20200|beachTennis
+yt-bt-stream-1110|../bola-beach-tennis/teste/videos/web/yt-bt-stream-1110.mov|0|27100|beachTennis
+bt-app-1110-a|../bola-beach-tennis/teste/videos/field-1110/bt-app-1110-a.mp4|0|12850|beachTennis
+bt-app-1110-b|../bola-beach-tennis/teste/videos/field-1110/bt-app-1110-b.mp4|0|10080|beachTennis
+bt-app-1110-c|../bola-beach-tennis/teste/videos/field-1110/bt-app-1110-c.mp4|0|8270|beachTennis
+bt-app-1110-d|../bola-beach-tennis/teste/videos/field-1110/bt-app-1110-d.mp4|0|7270|beachTennis
+bt-app-1110-e|../bola-beach-tennis/teste/videos/field-1110/bt-app-1110-e.mp4|0|15000|beachTennis
+bt-app-1110-f|../bola-beach-tennis/teste/videos/field-1110/bt-app-1110-f.mp4|0|10260|beachTennis
+basket-app-1110-a|../bola-basquete/teste/videos/2026-11-10/3C8A306D-43B8-4CB1-8E33-33352EB458FE.MP4|0|6700|basquete
+bt-app-1111-a|../bola-beach-tennis/teste/videos/field-1111/bt-app-1111-a.mp4|0|12400|beachTennis
+# 2026-11-12 (test plan docs/superpowers/plans/2026-11-12-4k-analysis-speed-test-plan.md): 4K beach tennis, night
+# 2026-11-11, same court; bt4k-1111-* = 3840x2160 30 fps (app tooSmall: f9fd986e 2fd3b0a7 4a967515), bt1080-1111-ba88cacb =
+# the same night at 1920x1080 60 fps (control). Window = the clip's cut (trim) in the app.
+bt4k-1111-35a58bfc|../_gravacoes-do-app/2026-11-11-4k/clips/35A58BFC-B466-49C4-A781-73796FD3BF5B.mp4|2001|15000|beachTennis
+bt4k-1111-4a967515|../_gravacoes-do-app/2026-11-11-4k/clips/4A967515-8DEC-45C2-8872-5A83F7C3CE79.mp4|1000|15000|beachTennis
+bt4k-1111-f9fd986e|../_gravacoes-do-app/2026-11-11-4k/clips/F9FD986E-CEA4-434F-A7B0-F8BDF4584A32.mp4|2000|15000|beachTennis
+bt4k-1111-d8579019|../_gravacoes-do-app/2026-11-11-4k/clips/D8579019-51C3-4D3E-A48D-B8C96D6BA2D7.mp4|2000|15000|beachTennis
+bt4k-1111-2fd3b0a7|../_gravacoes-do-app/2026-11-11-4k/clips/2FD3B0A7-BAF2-41D8-95E4-4E7F4A6D1101.mp4|2000|15000|beachTennis
+bt4k-1111-58656907|../_gravacoes-do-app/2026-11-11-4k/clips/58656907-2E60-4A9B-8E2B-D6BB43D5FECA.mp4|2000|15000|beachTennis
+bt4k-1111-c4bd28f7|../_gravacoes-do-app/2026-11-11-4k/clips/C4BD28F7-52DB-45BF-A978-CA8D74B6C309.mp4|2001|15000|beachTennis
+bt1080-1111-ba88cacb|../_gravacoes-do-app/2026-11-11-4k/clips/BA88CACB-C4BE-45B6-8B89-E1B0349EB192.mp4|2990|15000|beachTennis
+# 2026-11-12 dump_inventory.py ../_gravacoes-do-app/2026-11-11-4k: the app's cut of each clip (4K test plan)
+bt4k-1111-53d37f8a|../_gravacoes-do-app/2026-11-11-4k/clips/53D37F8A-FAD7-4107-888D-DB4F518E051A.mp4|2000|15000|beachTennis
+bt4k-1111-ca5709e2|../_gravacoes-do-app/2026-11-11-4k/clips/CA5709E2-75F7-4899-B098-D7B60B526BCC.mp4|2515|8485|beachTennis
+bt4k-1111-df5899a6|../_gravacoes-do-app/2026-11-11-4k/clips/DF5899A6-708F-49AB-9025-918F3F18A163.mp4|2000|15000|beachTennis
+bt4k-1111-690e108b|../_gravacoes-do-app/2026-11-11-4k/clips/690E108B-2E73-4810-B7DC-383D84FC348B.mp4|2001|15000|beachTennis
+bt4k-1111-8ea95fd1|../_gravacoes-do-app/2026-11-11-4k/clips/8EA95FD1-8BFE-484B-B41C-B722A4D7BACF.mp4|2732|12268|beachTennis
+bt4k-1111-90b22810|../_gravacoes-do-app/2026-11-11-4k/clips/90B22810-3AD8-4270-8FB1-F79FFFE348C1.mp4|2033|9967|beachTennis
+bt4k-1111-63ea510d|../_gravacoes-do-app/2026-11-11-4k/clips/63EA510D-B9F4-4EF9-9046-608722871DE9.mp4|2000|15000|beachTennis
+bt4k-1111-513095b4|../_gravacoes-do-app/2026-11-11-4k/clips/513095B4-3E85-4A76-A8B3-91B6C4291B62.mp4|2000|15000|beachTennis
+bt4k-1111-9b6adec7|../_gravacoes-do-app/2026-11-11-4k/clips/9B6ADEC7-3358-4F22-904B-24B0410B5A8C.mp4|2000|15000|beachTennis
+bt4k-1111-85ebb164|../_gravacoes-do-app/2026-11-11-4k/clips/85EBB164-FF3A-44C6-9EB1-AF81FBC14293.mp4|2001|15000|beachTennis
+bt4k-1111-513417ad|../_gravacoes-do-app/2026-11-11-4k/clips/513417AD-A3D9-481E-8D1C-04961956AAFA.mp4|2000|15000|beachTennis
+bt4k-1111-c4e1aa88|../_gravacoes-do-app/2026-11-11-4k/clips/C4E1AA88-D849-4928-9E4C-FD700ACE696F.mp4|2000|15000|beachTennis
+bt4k-1111-390522fe|../_gravacoes-do-app/2026-11-11-4k/clips/390522FE-62E3-4A48-B04D-DB3B82B18007.mp4|2000|15000|beachTennis
+bt4k-1111-0ce501e1|../_gravacoes-do-app/2026-11-11-4k/clips/0CE501E1-3A08-453D-A01F-2A8F6AEB0A47.mp4|2966|15000|beachTennis
+bt4k-1111-27465ad5|../_gravacoes-do-app/2026-11-11-4k/clips/27465AD5-7ACA-4535-99EC-439DC01FD834.mp4|2001|15000|beachTennis
+bt4k-1111-a9becf38|../_gravacoes-do-app/2026-11-11-4k/clips/A9BECF38-A5E9-467E-B22D-004E78F67F9B.mp4|2000|15000|beachTennis
+bt4k-1111-f87d3d3c|../_gravacoes-do-app/2026-11-11-4k/clips/F87D3D3C-B2FE-4693-91EB-65FC2456F92F.mp4|2000|15000|beachTennis
+bt4k-1111-ca9f575c|../_gravacoes-do-app/2026-11-11-4k/clips/CA9F575C-6871-49B1-97F1-0BF76FB8F854.mp4|2000|15000|beachTennis
+bt4k-1111-535af49a|../_gravacoes-do-app/2026-11-11-4k/clips/535AF49A-1E98-41C5-83A7-FB8656D30143.mp4|2000|15000|beachTennis
+bt4k-1111-e6b4d8ff|../_gravacoes-do-app/2026-11-11-4k/clips/E6B4D8FF-9E33-4D0B-AE4B-22C77FBB7A69.mp4|2001|15000|beachTennis
+bt4k-1111-2a727c42|../_gravacoes-do-app/2026-11-11-4k/clips/2A727C42-ADA7-4BA3-BCC8-0D7E6C25B146.mp4|2000|15000|beachTennis
+bt4k-1111-a12f0ba2|../_gravacoes-do-app/2026-11-11-4k/clips/A12F0BA2-43A0-4551-9649-6BCA579F5C86.mp4|2000|15000|beachTennis
+bt4k-1111-64a07b7a|../_gravacoes-do-app/2026-11-11-4k/clips/64A07B7A-8B84-4520-A099-C5D1BF6E2025.mp4|2001|15000|beachTennis
+bt4k-1111-4466b8ba|../_gravacoes-do-app/2026-11-11-4k/clips/4466B8BA-8FE7-42FC-8A16-9BEFA2A2401D.mp4|2000|15000|beachTennis
+bt4k-1111-e8f317e9|../_gravacoes-do-app/2026-11-11-4k/clips/E8F317E9-FEB6-4008-8AD4-8D38CAE6C467.mp4|2000|15000|beachTennis
+bt4k-1111-1dc8428e|../_gravacoes-do-app/2026-11-11-4k/clips/1DC8428E-4B03-4C30-B9B1-72E273E5CC53.mp4|2000|15000|beachTennis
+bt4k-1111-5abfc148|../_gravacoes-do-app/2026-11-11-4k/clips/5ABFC148-3344-492E-BC4A-F292FB7D1BFB.mp4|2001|15000|beachTennis
+bt4k-1111-bffb7092|../_gravacoes-do-app/2026-11-11-4k/clips/BFFB7092-9EE9-43FF-89C0-AD16595544BD.mp4|2000|15000|beachTennis
+bt4k-1111-8d36690c|../_gravacoes-do-app/2026-11-11-4k/clips/8D36690C-14D4-46FF-A4D6-4170BAACFF22.mp4|2000|15000|beachTennis
+bt4k-1111-a008611d|../_gravacoes-do-app/2026-11-11-4k/clips/A008611D-57A1-43F0-A7B0-D415F20953AC.mp4|2000|15000|beachTennis
+bt1080-1111-47574d4b|../_gravacoes-do-app/2026-11-11-4k/clips/47574D4B-4D16-4215-8154-68DA8AA67179.mp4|2990|15000|beachTennis
+bt1080-1111-39376482|../_gravacoes-do-app/2026-11-11-4k/clips/39376482-D549-4C39-A6BC-53FCE9F3F5E6.mp4|2006|15000|beachTennis
+bt1080-1111-1019e94b|../_gravacoes-do-app/2026-11-11-4k/clips/1019E94B-851A-46C1-9A28-B5FB7DE2199A.mp4|2991|15000|beachTennis
+bt1080-1111-ba3b574e|../_gravacoes-do-app/2026-11-11-4k/clips/BA3B574E-F656-40B3-8EAF-B87DF97D860A.mp4|2990|15000|beachTennis
+bt1080-1111-5bafbd8f|../_gravacoes-do-app/2026-11-11-4k/clips/5BAFBD8F-CE3A-4BB7-A3AE-F08A59494330.mp4|2006|15000|beachTennis
+bt1080-1111-bb80de9f|../_gravacoes-do-app/2026-11-11-4k/clips/BB80DE9F-B42D-465C-8D4B-1DA985C2F980.mp4|2006|15000|beachTennis
+bt1080-1111-b6984f63|../_gravacoes-do-app/2026-11-11-4k/clips/B6984F63-31C8-4881-A5E9-6263AC28534A.mp4|2990|15000|beachTennis
+bt1080-1111-0be9a517|../_gravacoes-do-app/2026-11-11-4k/clips/0BE9A517-9091-4B1F-A021-7F5C311F8CC4.mp4|2991|15000|beachTennis
+bt1080-1111-0be9a517-p5|../_gravacoes-do-app/2026-11-11-4k/clips/0BE9A517-9091-4B1F-A021-7F5C311F8CC4.mp4|2991|15000|beachTennis
+bt1080-1111-47574d4b-p5|../_gravacoes-do-app/2026-11-11-4k/clips/47574D4B-4D16-4215-8154-68DA8AA67179.mp4|2990|15000|beachTennis
+bt1080-1111-5bafbd8f-p5|../_gravacoes-do-app/2026-11-11-4k/clips/5BAFBD8F-CE3A-4BB7-A3AE-F08A59494330.mp4|2006|15000|beachTennis
+bt1080-1111-b6984f63-p5|../_gravacoes-do-app/2026-11-11-4k/clips/B6984F63-31C8-4881-A5E9-6263AC28534A.mp4|2990|15000|beachTennis
+bt1080-1111-ba3b574e-p5|../_gravacoes-do-app/2026-11-11-4k/clips/BA3B574E-F656-40B3-8EAF-B87DF97D860A.mp4|2990|15000|beachTennis
+bt1080-1111-ba88cacb-p5|../_gravacoes-do-app/2026-11-11-4k/clips/BA88CACB-C4BE-45B6-8B89-E1B0349EB192.mp4|2990|15000|beachTennis
+bt1080-1111-bb80de9f-p5|../_gravacoes-do-app/2026-11-11-4k/clips/BB80DE9F-B42D-465C-8D4B-1DA985C2F980.mp4|2006|15000|beachTennis
+bt4k-1111-0ce501e1-p5|../_gravacoes-do-app/2026-11-11-4k/clips/0CE501E1-3A08-453D-A01F-2A8F6AEB0A47.mp4|2966|15000|beachTennis
+bt4k-1111-1dc8428e-p5|../_gravacoes-do-app/2026-11-11-4k/clips/1DC8428E-4B03-4C30-B9B1-72E273E5CC53.mp4|2000|15000|beachTennis
+bt4k-1111-27465ad5-p5|../_gravacoes-do-app/2026-11-11-4k/clips/27465AD5-7ACA-4535-99EC-439DC01FD834.mp4|2001|15000|beachTennis
+bt4k-1111-2a727c42-p5|../_gravacoes-do-app/2026-11-11-4k/clips/2A727C42-ADA7-4BA3-BCC8-0D7E6C25B146.mp4|2000|15000|beachTennis
+bt4k-1111-2fd3b0a7-p5|../_gravacoes-do-app/2026-11-11-4k/clips/2FD3B0A7-BAF2-41D8-95E4-4E7F4A6D1101.mp4|2000|15000|beachTennis
+bt4k-1111-390522fe-p5|../_gravacoes-do-app/2026-11-11-4k/clips/390522FE-62E3-4A48-B04D-DB3B82B18007.mp4|2000|15000|beachTennis
+bt4k-1111-4466b8ba-p5|../_gravacoes-do-app/2026-11-11-4k/clips/4466B8BA-8FE7-42FC-8A16-9BEFA2A2401D.mp4|2000|15000|beachTennis
+bt4k-1111-4a967515-p5|../_gravacoes-do-app/2026-11-11-4k/clips/4A967515-8DEC-45C2-8872-5A83F7C3CE79.mp4|1000|15000|beachTennis
+bt4k-1111-513417ad-p5|../_gravacoes-do-app/2026-11-11-4k/clips/513417AD-A3D9-481E-8D1C-04961956AAFA.mp4|2000|15000|beachTennis
+bt4k-1111-535af49a-p5|../_gravacoes-do-app/2026-11-11-4k/clips/535AF49A-1E98-41C5-83A7-FB8656D30143.mp4|2000|15000|beachTennis
+bt4k-1111-58656907-p5|../_gravacoes-do-app/2026-11-11-4k/clips/58656907-2E60-4A9B-8E2B-D6BB43D5FECA.mp4|2000|15000|beachTennis
+bt4k-1111-5abfc148-p5|../_gravacoes-do-app/2026-11-11-4k/clips/5ABFC148-3344-492E-BC4A-F292FB7D1BFB.mp4|2001|15000|beachTennis
+bt4k-1111-64a07b7a-p5|../_gravacoes-do-app/2026-11-11-4k/clips/64A07B7A-8B84-4520-A099-C5D1BF6E2025.mp4|2001|15000|beachTennis
+bt4k-1111-85ebb164-p5|../_gravacoes-do-app/2026-11-11-4k/clips/85EBB164-FF3A-44C6-9EB1-AF81FBC14293.mp4|2001|15000|beachTennis
+bt4k-1111-8d36690c-p5|../_gravacoes-do-app/2026-11-11-4k/clips/8D36690C-14D4-46FF-A4D6-4170BAACFF22.mp4|2000|15000|beachTennis
+bt4k-1111-9b6adec7-p5|../_gravacoes-do-app/2026-11-11-4k/clips/9B6ADEC7-3358-4F22-904B-24B0410B5A8C.mp4|2000|15000|beachTennis
+bt4k-1111-a008611d-p5|../_gravacoes-do-app/2026-11-11-4k/clips/A008611D-57A1-43F0-A7B0-D415F20953AC.mp4|2000|15000|beachTennis
+bt4k-1111-a12f0ba2-p5|../_gravacoes-do-app/2026-11-11-4k/clips/A12F0BA2-43A0-4551-9649-6BCA579F5C86.mp4|2000|15000|beachTennis
+bt4k-1111-a9becf38-p5|../_gravacoes-do-app/2026-11-11-4k/clips/A9BECF38-A5E9-467E-B22D-004E78F67F9B.mp4|2000|15000|beachTennis
+bt4k-1111-bffb7092-p5|../_gravacoes-do-app/2026-11-11-4k/clips/BFFB7092-9EE9-43FF-89C0-AD16595544BD.mp4|2000|15000|beachTennis
+bt4k-1111-c4bd28f7-p5|../_gravacoes-do-app/2026-11-11-4k/clips/C4BD28F7-52DB-45BF-A978-CA8D74B6C309.mp4|2001|15000|beachTennis
+bt4k-1111-c4e1aa88-p5|../_gravacoes-do-app/2026-11-11-4k/clips/C4E1AA88-D849-4928-9E4C-FD700ACE696F.mp4|2000|15000|beachTennis
+bt4k-1111-ca9f575c-p5|../_gravacoes-do-app/2026-11-11-4k/clips/CA9F575C-6871-49B1-97F1-0BF76FB8F854.mp4|2000|15000|beachTennis
+bt4k-1111-d8579019-p5|../_gravacoes-do-app/2026-11-11-4k/clips/D8579019-51C3-4D3E-A48D-B8C96D6BA2D7.mp4|2000|15000|beachTennis
+bt4k-1111-e6b4d8ff-p5|../_gravacoes-do-app/2026-11-11-4k/clips/E6B4D8FF-9E33-4D0B-AE4B-22C77FBB7A69.mp4|2001|15000|beachTennis
+bt4k-1111-e8f317e9-p5|../_gravacoes-do-app/2026-11-11-4k/clips/E8F317E9-FEB6-4008-8AD4-8D38CAE6C467.mp4|2000|15000|beachTennis
+bt4k-1111-f87d3d3c-p5|../_gravacoes-do-app/2026-11-11-4k/clips/F87D3D3C-B2FE-4693-91EB-65FC2456F92F.mp4|2000|15000|beachTennis
+bt4k-1111-f9fd986e-p5|../_gravacoes-do-app/2026-11-11-4k/clips/F9FD986E-CEA4-434F-A7B0-F8BDF4584A32.mp4|2000|15000|beachTennis
+bt-campo-1112-a|../bola-beach-tennis/teste/videos/campo-1112/bt-campo-1112-a.mp4|0|8300|beachTennis
+bt-campo-1112-b|../bola-beach-tennis/teste/videos/campo-1112/bt-campo-1112-b.mp4|0|12500|beachTennis
+bt-campo-1112-c|../bola-beach-tennis/teste/videos/campo-1112/bt-campo-1112-c.mp4|0|29900|beachTennis
+bt-campo-1112-d|../bola-beach-tennis/teste/videos/campo-1112/bt-campo-1112-d.mp4|0|18100|beachTennis
+# Tennis (2026-11-29): Victor's lesson clips, one indoor court (dados/tenis/aula/quadra-a, app exports with watermark). Test set for the zero-shot baseline; never used for training.
+tenis-own-a-01|../bola-tenis/teste/videos/aula-quadra-a/098517EB-9778-471D-9AB8-0E9D0AD60442.mp4|0|10000|tenis
+tenis-own-a-02|../bola-tenis/teste/videos/aula-quadra-a/12.mp4|2000|12000|tenis
+tenis-own-a-03|../bola-tenis/teste/videos/aula-quadra-a/17.mp4|2000|12000|tenis
+tenis-own-a-04|../bola-tenis/teste/videos/aula-quadra-a/3 2.mp4|2000|12000|tenis
+tenis-own-a-05|../bola-tenis/teste/videos/aula-quadra-a/74BA7C3A-0D91-4028-B918-5A7845D0DA73.mp4|2000|12000|tenis
+tenis-own-a-06|../bola-tenis/teste/videos/aula-quadra-a/D4A7ABC2-764C-4169-A3CD-256EBA026F02.mp4|2000|12000|tenis
+# Tennis training (2026-11-29): Victor's picks with real rallies (dados/tenis/aula/treino-prioridade.txt), 12 s each; pre-marked by btpl for Victor to review.
+tenis-own-t-01|../bola-tenis/treino/videos/aula-quadra-a/7F3A0BD7-159C-43CE-9A06-32B2F0FC568E.mp4|2000|12000|tenis
+tenis-own-t-02|../bola-tenis/treino/videos/aula-quadra-a/9.mp4|0|4633|tenis
+tenis-own-t-03|../bola-tenis/treino/videos/aula-quadra-a/9C4AD2D6-310D-4A11-BD18-96929FFD9A45.mp4|2000|12000|tenis
+tenis-own-t-04|../bola-tenis/treino/videos/aula-quadra-a/10.mp4|2000|12000|tenis
+tenis-own-t-05|../bola-tenis/treino/videos/aula-quadra-a/010BBAF0-67CA-4E8D-85BA-36621BCFCE20.mp4|2000|12000|tenis
+tenis-own-t-06|../bola-tenis/treino/videos/aula-quadra-a/15.mp4|2000|12000|tenis
+tenis-own-t-07|../bola-tenis/treino/videos/aula-quadra-a/16.mp4|2000|12000|tenis
+tenis-own-t-08|../bola-tenis/treino/videos/aula-quadra-a/22.mp4|2000|12000|tenis
+tenis-own-t-09|../bola-tenis/treino/videos/aula-quadra-a/24.mp4|2000|12000|tenis
+tenis-own-t-10|../bola-tenis/treino/videos/aula-quadra-a/25.mp4|2000|12000|tenis
+tenis-own-t-11|../bola-tenis/treino/videos/aula-quadra-a/28.mp4|2000|12000|tenis
+tenis-own-t-12|../bola-tenis/treino/videos/aula-quadra-a/29.mp4|2000|12000|tenis
+tenis-own-t-13|../bola-tenis/treino/videos/aula-quadra-a/32.mp4|2000|12000|tenis
+tenis-own-t-14|../bola-tenis/treino/videos/aula-quadra-a/36ED88F6-C308-470A-8F03-859D8113356B.mp4|2000|12000|tenis
+tenis-own-t-15|../bola-tenis/treino/videos/aula-quadra-a/Bom - nao pegou bola.mp4|0|12000|tenis
+tenis-own-t-16|../bola-tenis/treino/videos/aula-quadra-a/Bom - Yasmin.mp4|2000|12000|tenis
+tenis-own-t-17|../bola-tenis/treino/videos/aula-quadra-a/Bom 2.mp4|2000|12000|tenis
+tenis-own-t-18|../bola-tenis/treino/videos/aula-quadra-a/D323AEEF-A921-4282-BD07-0365CD3ECAB6.mp4|0|8100|tenis
+tenis-own-t-19|../bola-tenis/treino/videos/aula-quadra-a/DD85E9EA-7BDD-4D6E-A9D5-BED0D427AA5D.mp4|0|6633|tenis
+tenis-own-t-20|../bola-tenis/treino/videos/aula-quadra-a/FF6AF02B-565D-4758-9765-24FE6527B3C6.mp4|2000|12000|tenis
+tenis-own-t-21|../bola-tenis/treino/videos/aula-quadra-a/Yasmin - rede 3.mp4|2000|12000|tenis
+tennist-in-01|../bola-tenis/teste/videos/tennist/in-cross.mp4|0|12000|tenis
+tennist-in-02|../bola-tenis/teste/videos/tennist/in-straight.mp4|0|12000|tenis
+tennist-out-01|../bola-tenis/teste/videos/tennist/out-cross.mp4|0|11000|tenis
+tennist-out-02|../bola-tenis/teste/videos/tennist/out-straight.mp4|0|11000|tenis
+tenis-yt-01a|../bola-tenis/teste/videos/yt/gravacao-tela/yt-01.mov|5000|12000|tenis
+tenis-yt-01b|../bola-tenis/teste/videos/yt/gravacao-tela/yt-01.mov|30000|12000|tenis
+tenis-yt-02a|../bola-tenis/teste/videos/yt/gravacao-tela/yt-02.mov|5000|12000|tenis
+tenis-yt-02b|../bola-tenis/teste/videos/yt/gravacao-tela/yt-02.mov|40000|12000|tenis
+tenis-yt-03a|../bola-tenis/teste/videos/yt/gravacao-tela/yt-03.mov|5000|12000|tenis
+tenis-yt-03b|../bola-tenis/teste/videos/yt/gravacao-tela/yt-03.mov|40000|12000|tenis
+tenis-yt-04a|../bola-tenis/teste/videos/yt/gravacao-tela/yt-04.mov|5000|12000|tenis
+tenis-yt-04b|../bola-tenis/teste/videos/yt/gravacao-tela/yt-04.mov|40000|12000|tenis
+tenis-yt-05a|../bola-tenis/teste/videos/yt/gravacao-tela/yt-05.mov|5000|12000|tenis
+tenis-yt-05b|../bola-tenis/teste/videos/yt/gravacao-tela/yt-05.mov|60000|12000|tenis
+tennist-t-out1|../bola-tenis/treino/publicos/tennist/train/out-t1.mp4|0|12500|tenis
+tennist-t-out2|../bola-tenis/treino/publicos/tennist/train/out-t2.mp4|0|12800|tenis
+tennist-t-out3|../bola-tenis/treino/publicos/tennist/train/out-t3.mp4|0|10200|tenis
+tennist-t-in1|../bola-tenis/treino/publicos/tennist/train/in-t1.mp4|0|14300|tenis
+tennist-t-in2|../bola-tenis/treino/publicos/tennist/train/in-t2.mp4|0|14100|tenis
+tennist-t-in3|../bola-tenis/treino/publicos/tennist/train/in-t3.mp4|0|17100|tenis
+tennist-t-in4|../bola-tenis/treino/publicos/tennist/train/in-t4.mp4|0|18300|tenis
+tenis-yv-11a|../bola-tenis/treino/videos/yt/ref-tennis-11-MJAqkN3TfwM.mp4|54000|12000|tenis
+tenis-yv-11b|../bola-tenis/treino/videos/yt/ref-tennis-11-MJAqkN3TfwM.mp4|126000|12000|tenis
+tenis-yv-12a|../bola-tenis/treino/videos/yt/ref-tennis-12-MXv5iAUDYoA.mp4|22000|12000|tenis
+tenis-yv-12b|../bola-tenis/treino/videos/yt/ref-tennis-12-MXv5iAUDYoA.mp4|52000|12000|tenis
+tenis-yv-13a|../bola-tenis/treino/videos/yt/ref-tennis-13-0PJx1QL-0KM.mp4|84000|12000|tenis
+tenis-yv-13b|../bola-tenis/treino/videos/yt/ref-tennis-13-0PJx1QL-0KM.mp4|196000|12000|tenis
+tenis-yv-14a|../bola-tenis/treino/videos/yt/ref-tennis-14-qmuuzYkbKX0.mp4|45000|12000|tenis
+tenis-yv-14b|../bola-tenis/treino/videos/yt/ref-tennis-14-qmuuzYkbKX0.mp4|105000|12000|tenis
+tenis-yv-15a|../bola-tenis/treino/videos/yt/ref-tennis-15-qXtJDJ1U7_8.mp4|24000|12000|tenis
+tenis-yv-15b|../bola-tenis/treino/videos/yt/ref-tennis-15-qXtJDJ1U7_8.mp4|56000|12000|tenis
+tenis-yv-16a|../bola-tenis/treino/videos/yt/ref-tennis-16-wgeO-RYppHU.mp4|70000|12000|tenis
+tenis-yv-16b|../bola-tenis/treino/videos/yt/ref-tennis-16-wgeO-RYppHU.mp4|164000|12000|tenis
+tenis-yv-17a|../bola-tenis/treino/videos/yt/ref-tennis-17-gt6Vm5JneQc.mp4|17000|12000|tenis
+tenis-yv-17b|../bola-tenis/treino/videos/yt/ref-tennis-17-gt6Vm5JneQc.mp4|41000|12000|tenis
+tenis-yv-18a|../bola-tenis/treino/videos/yt/ref-tennis-18-mKLxLfy4dPU.mp4|89000|12000|tenis
+tenis-yv-18b|../bola-tenis/treino/videos/yt/ref-tennis-18-mKLxLfy4dPU.mp4|208000|12000|tenis
+tenis-yv-19a|../bola-tenis/treino/videos/yt/ref-tennis-19-wOOHaBrt-iI.mp4|89000|12000|tenis
+tenis-yv-19b|../bola-tenis/treino/videos/yt/ref-tennis-19-wOOHaBrt-iI.mp4|208000|12000|tenis
+tenis-yv-20a|../bola-tenis/treino/videos/yt/ref-tennis-20-D6wCPsoAd58.mp4|53000|12000|tenis
+tenis-yv-20b|../bola-tenis/treino/videos/yt/ref-tennis-20-D6wCPsoAd58.mp4|124000|12000|tenis
+tenis-yv-21a|../bola-tenis/treino/videos/yt/ref-tennis-21-DA8sM2ilEsc.mp4|53000|12000|tenis
+tenis-yv-21b|../bola-tenis/treino/videos/yt/ref-tennis-21-DA8sM2ilEsc.mp4|124000|12000|tenis
+tenis-yv-22a|../bola-tenis/treino/videos/yt/ref-tennis-22-J78jZ38BzZY.mp4|89000|12000|tenis
+tenis-yv-22b|../bola-tenis/treino/videos/yt/ref-tennis-22-J78jZ38BzZY.mp4|208000|12000|tenis
+tenis-yv-23a|../bola-tenis/treino/videos/yt/ref-tennis-23-tQOAGZLv-XI.mp4|179000|12000|tenis
+tenis-yv-23b|../bola-tenis/treino/videos/yt/ref-tennis-23-tQOAGZLv-XI.mp4|418000|12000|tenis
+tenis-yh-06a|../bola-tenis/teste/videos/yt/ref-tennis-06--gY8gPbd3V4.mp4|55000|12000|tenis
+tenis-yh-06b|../bola-tenis/teste/videos/yt/ref-tennis-06--gY8gPbd3V4.mp4|128000|12000|tenis
+tenis-yh-08a|../bola-tenis/teste/videos/yt/ref-tennis-08-KL17UB_uMEM.mp4|63000|12000|tenis
+tenis-yh-08b|../bola-tenis/teste/videos/yt/ref-tennis-08-KL17UB_uMEM.mp4|147000|12000|tenis
+tenis-yh-09a|../bola-tenis/teste/videos/yt/ref-tennis-09-biLjQ0tccDI.mp4|66000|12000|tenis
+tenis-yh-09b|../bola-tenis/teste/videos/yt/ref-tennis-09-biLjQ0tccDI.mp4|154000|12000|tenis
+tenis-yh-10a|../bola-tenis/teste/videos/yt/ref-tennis-10-tnxkujogch4.mp4|16000|12000|tenis
+tenis-yh-10b|../bola-tenis/teste/videos/yt/ref-tennis-10-tnxkujogch4.mp4|37000|12000|tenis
+# 2026-12-01: teste da câmera de tênis (vídeo LfG4TxYpaVk, YouTube, só teste interno), trechos inteiros
+tenis-cam-01|../bola-tenis/teste/videos/yt-camera/ref-tennis-01-LfG4TxYpaVk-0m58.mp4|0|20000|tenis
+tenis-cam-02|../bola-tenis/teste/videos/yt-camera/ref-tennis-02-LfG4TxYpaVk-1m54.mp4|0|43000|tenis
+tenis-cam-03|../bola-tenis/teste/videos/yt-camera/ref-tennis-03-LfG4TxYpaVk-4m53.mp4|0|16000|tenis
+tenis-cam-02a|../bola-tenis/teste/videos/yt-camera/ref-tennis-02-LfG4TxYpaVk-1m54.mp4|0|21000|tenis
+tenis-cam-02b|../bola-tenis/teste/videos/yt-camera/ref-tennis-02-LfG4TxYpaVk-1m54.mp4|21000|22000|tenis
+tenis-n1-1|../bola-tenis/teste/videos/yt-camera2/ref-tennis-01-0genZFgM61E-0m02.mp4|0|35000|tenis
+tenis-n1-1a|../bola-tenis/teste/videos/yt-camera2/ref-tennis-01-0genZFgM61E-0m02.mp4|0|17500|tenis
+tenis-n1-1b|../bola-tenis/teste/videos/yt-camera2/ref-tennis-01-0genZFgM61E-0m02.mp4|17500|17500|tenis
+tenis-n1-2|../bola-tenis/teste/videos/yt-camera2/ref-tennis-01-0genZFgM61E-0m02.mp4|60000|35000|tenis
+tenis-n1-2a|../bola-tenis/teste/videos/yt-camera2/ref-tennis-01-0genZFgM61E-0m02.mp4|60000|17500|tenis
+tenis-n1-2b|../bola-tenis/teste/videos/yt-camera2/ref-tennis-01-0genZFgM61E-0m02.mp4|77500|17500|tenis
+tenis-n1-3|../bola-tenis/teste/videos/yt-camera2/ref-tennis-01-0genZFgM61E-0m02.mp4|230000|35000|tenis
+tenis-n1-3a|../bola-tenis/teste/videos/yt-camera2/ref-tennis-01-0genZFgM61E-0m02.mp4|230000|17500|tenis
+tenis-n1-3b|../bola-tenis/teste/videos/yt-camera2/ref-tennis-01-0genZFgM61E-0m02.mp4|247500|17500|tenis
+tenis-n2-1|../bola-tenis/teste/videos/yt-camera2/ref-tennis-02-d4eesvqxhHw-0m02.mp4|0|35000|tenis
+tenis-n2-1a|../bola-tenis/teste/videos/yt-camera2/ref-tennis-02-d4eesvqxhHw-0m02.mp4|0|17500|tenis
+tenis-n2-1b|../bola-tenis/teste/videos/yt-camera2/ref-tennis-02-d4eesvqxhHw-0m02.mp4|17500|17500|tenis
+tenis-n2-2|../bola-tenis/teste/videos/yt-camera2/ref-tennis-02-d4eesvqxhHw-0m02.mp4|80000|35000|tenis
+tenis-n2-2a|../bola-tenis/teste/videos/yt-camera2/ref-tennis-02-d4eesvqxhHw-0m02.mp4|80000|17500|tenis
+tenis-n2-2b|../bola-tenis/teste/videos/yt-camera2/ref-tennis-02-d4eesvqxhHw-0m02.mp4|97500|17500|tenis
+tenis-n2-3|../bola-tenis/teste/videos/yt-camera2/ref-tennis-02-d4eesvqxhHw-0m02.mp4|130000|35000|tenis
+tenis-n2-3a|../bola-tenis/teste/videos/yt-camera2/ref-tennis-02-d4eesvqxhHw-0m02.mp4|130000|17500|tenis
+tenis-n2-3b|../bola-tenis/teste/videos/yt-camera2/ref-tennis-02-d4eesvqxhHw-0m02.mp4|147500|17500|tenis
+tenis-n3-1|../bola-tenis/teste/videos/yt-camera2/ref-tennis-03-1eLnX5_tjQA-0m02.mp4|0|35000|tenis
+tenis-n3-1a|../bola-tenis/teste/videos/yt-camera2/ref-tennis-03-1eLnX5_tjQA-0m02.mp4|0|17500|tenis
+tenis-n3-1b|../bola-tenis/teste/videos/yt-camera2/ref-tennis-03-1eLnX5_tjQA-0m02.mp4|17500|17500|tenis
+tenis-n3-2|../bola-tenis/teste/videos/yt-camera2/ref-tennis-03-1eLnX5_tjQA-0m02.mp4|60000|35000|tenis
+tenis-n3-2a|../bola-tenis/teste/videos/yt-camera2/ref-tennis-03-1eLnX5_tjQA-0m02.mp4|60000|17500|tenis
+tenis-n3-2b|../bola-tenis/teste/videos/yt-camera2/ref-tennis-03-1eLnX5_tjQA-0m02.mp4|77500|17500|tenis
+tenis-n3-3|../bola-tenis/teste/videos/yt-camera2/ref-tennis-03-1eLnX5_tjQA-0m02.mp4|120000|35000|tenis
+tenis-n3-3a|../bola-tenis/teste/videos/yt-camera2/ref-tennis-03-1eLnX5_tjQA-0m02.mp4|120000|17500|tenis
+tenis-n3-3b|../bola-tenis/teste/videos/yt-camera2/ref-tennis-03-1eLnX5_tjQA-0m02.mp4|137500|17500|tenis
+tenis-n1-1c|../bola-tenis/teste/videos/yt-camera2/ref-tennis-01-0genZFgM61E-0m02.mp4|17600|17400|tenis
+tenis-n1-2c|../bola-tenis/teste/videos/yt-camera2/ref-tennis-01-0genZFgM61E-0m02.mp4|77600|17400|tenis
+tenis-n1-3c|../bola-tenis/teste/videos/yt-camera2/ref-tennis-01-0genZFgM61E-0m02.mp4|247600|17400|tenis
+tenis-n2-1c|../bola-tenis/teste/videos/yt-camera2/ref-tennis-02-d4eesvqxhHw-0m02.mp4|17600|17400|tenis
+tenis-n2-2c|../bola-tenis/teste/videos/yt-camera2/ref-tennis-02-d4eesvqxhHw-0m02.mp4|97600|17400|tenis
+tenis-n2-3c|../bola-tenis/teste/videos/yt-camera2/ref-tennis-02-d4eesvqxhHw-0m02.mp4|147600|17400|tenis
+tenis-n3-1c|../bola-tenis/teste/videos/yt-camera2/ref-tennis-03-1eLnX5_tjQA-0m02.mp4|17600|17400|tenis
+tenis-n3-2c|../bola-tenis/teste/videos/yt-camera2/ref-tennis-03-1eLnX5_tjQA-0m02.mp4|77600|17400|tenis
+tenis-n3-3c|../bola-tenis/teste/videos/yt-camera2/ref-tennis-03-1eLnX5_tjQA-0m02.mp4|137600|17400|tenis
+# End of clip (2026-12-01): Victor's example of the camera jumping when the ball is lost at the end (lesson, quadra-a)
+fim-tn-1|../bola-tenis/teste/videos/fim-camera/exemplo-cam-final.mp4|0|15300|tenis
+bt-fim-1201|../bola-beach-tennis/teste/videos/fim-1201/bt-fim-1201.mp4|0|9100|beachTennis
+bt-img3187|../bola-beach-tennis/teste/videos/fim-1202/bt-img3187.mp4|0|30000|beachTennis
+bt-1203-a|../bola-beach-tennis/teste/videos/fim-1203/bt-1203-a.mp4|0|8500|beachTennis

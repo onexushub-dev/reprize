@@ -2,7 +2,7 @@
 
 Date: 2026-11-16. Author: Claude with Yasmin. Status: approved decisions, not implemented yet. Phase 0 (spikes and
 service choice) comes before any feature code.
-Plan rules (source of truth): `docs/modelo-de-negocio-e-pagamentos.md`, section "Compartilhamento".
+Plan rules (source of truth): `docs/produto/modelo-de-negocio-e-pagamentos.md`, section "Compartilhamento".
 
 ## 1. Why
 

@@ -102,7 +102,7 @@ Itens adiados nas revisões finais. Nada aqui bloqueia o uso, mas vale resolver 
 
 ## Depois dos testes do gesto: retestar o Modo Foco com a busca em partes do quadro
 - Fazer quando os testes de campo do gesto terminarem (`docs/superpowers/spikes/gesture-distance/`).
-- O teste de 2026-10-27 mostrou que o Vision devolve as caixas da `regionOfInterest` relativas ao quadro inteiro, não à região. O `docs/focus-refs/tools/vision-probe.swift` convertia como se fossem da região (linha do `fx`/`fy` em `detect`), então os números "tiled" do Modo Foco (23 pessoas/quadro, quase todas fantasmas) estão errados e a ideia pode ter sido descartada por causa do bug.
+- O teste de 2026-10-27 mostrou que o Vision devolve as caixas da `regionOfInterest` relativas ao quadro inteiro, não à região. O `docs/modelos/_lab/tools/vision-probe.swift` convertia como se fossem da região (linha do `fx`/`fy` em `detect`), então os números "tiled" do Modo Foco (23 pessoas/quadro, quase todas fantasmas) estão errados e a ideia pode ter sido descartada por causa do bug.
 - O `FocusAnalyzer` hoje só usa o quadro inteiro, que perde jogadores com menos de ~10% da altura da imagem (fundo da quadra).
 - Feito em 2026-10-28 (sem mexer no app): `vision-probe.swift` corrigido; `tools/tiles-probe.sh` (Mac, Vision) e `tools/tiles-compare.sh` (FocusPath com o mesmo ajuste V13, só trocando as pessoas de entrada) geram `renders/tiles/<nome>-lado-a-lado.mp4` (ATUAL | COM PARTES DO QUADRO). `focus_variant.py` ganhou `--boxes full|tiled`.
 - Resultado em 12 vídeos (7 de beach tennis e 3 de basquete gravados pelo app, 2 do YouTube com câmera parada: `yt-basket-04`, `yt-bt-06`):

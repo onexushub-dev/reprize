@@ -7,7 +7,7 @@
 > 17–19); Victor is testing other methods before any app work. Scope:
 > iPhone, A14 (iPhone 12) or newer.
 > Builds on `2026-10-23-focus-mode-design.md` (Modo Foco, players only), whose framing stays the base and the fallback.
-> Evidence: the Modo Foco lab, `docs/focus-refs/tools/lab/README.md` (tests 1–11, 2026-11-03/04): EdgeTAM one-click
+> Evidence: the Modo Foco lab, `docs/modelos/_lab/tools/lab/README.md` (tests 1–11, 2026-11-03/04): EdgeTAM one-click
 > tracking, the hybrid framing reviewed by Victor on video (rounds 1–6), Core ML on the Mac, FocusBench on the iPhone
 > 16 Pro Max and the iPhone XR.
 
@@ -194,7 +194,7 @@ neighbourhood; on slow phones, pass 2 only (crops guided by the players' path, "
 
 **Amendment 2026-11-05 (lab test 14, "two passes at 5 fps"; chosen by Victor, no app code yet).** Both passes track
 every 2nd 100 ms frame instead of every frame; the rest of this spec is unchanged. Evidence:
-`docs/focus-refs/tools/lab/README.md`, test 14 (`low_fps.py`, `mac-lowfps*.sh`, `mac-newclips.sh`, FocusBench `ball5`).
+`docs/modelos/_lab/tools/lab/README.md`, test 14 (`low_fps.py`, `mac-lowfps*.sh`, `mac-newclips.sh`, FocusBench `ball5`).
 
 - **Section 4.2 (tracking loop)**: the frames tracked are the 200 ms grid through the clicked frame (ticks
   `seed ± 2k`), forwards then backwards, with the same single bank; slots 1–6 hold the previous six *tracked* frames
@@ -264,9 +264,9 @@ every 2nd 100 ms frame instead of every frame; the rest of this spec is unchange
 
 ## 9. Lab files (reference, not app code)
 
-`docs/focus-refs/tools/lab/`: `hybrid.py` (framing rules, round 6), `roi.py` (crops), `coreml_export.py` (models, loop,
+`docs/modelos/_lab/tools/lab/`: `hybrid.py` (framing rules, round 6), `roi.py` (crops), `coreml_export.py` (models, loop,
 Mac check), `coreml-mac.sh`, `loop.py` (EdgeTAM in parts), `ios-bench/` (FocusBench) and `ios_bench.py` (its data and
-results), `README.md` (all results). Ground truth: `docs/focus-refs/labels/`.
+results), `README.md` (all results). Ground truth: `docs/modelos/_lab/labels/`.
 
 ## 10. Later (not in this spec)
 
@@ -280,7 +280,7 @@ results), `README.md` (all results). Ground truth: `docs/focus-refs/labels/`.
 
 ## 11. Best path so far (lab tests 17–19, 2026-11-05/06; not adopted, on hold)
 
-Evidence and numbers: `docs/focus-refs/tools/lab/README.md`, "Outcome" and tests 17–19. If the feature is reopened,
+Evidence and numbers: `docs/modelos/_lab/tools/lab/README.md`, "Outcome" and tests 17–19. If the feature is reopened,
 this is the starting point; it changes sections 4, 5 and 10.1 as follows.
 
 1. **A per-frame ball detector next to the tracker** (10.1 done in the lab, without replacing the tap): YOLOX-Tiny
