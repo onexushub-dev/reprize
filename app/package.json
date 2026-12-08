@@ -33,6 +33,7 @@
     "expo-status-bar": "~58.0.3",
     "expo-symbols": "~58.0.4",
     "expo-system-ui": "~58.0.6",
+    "expo-updates": "~58.0.23",
     "expo-video": "~58.0.12",
     "expo-web-browser": "~58.0.6",
     "i18n-js": "^4.5.4",
@@ -72,7 +73,9 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "jest"
+    "test": "jest",
+    "update:testflight": "EAS_BUILD_PROFILE=testflight REPRIZE_DIAGNOSTICS=1 REPRIZE_FIELD_TEST_UNLOCK= eas update --channel testflight --environment production",
+    "update:production": "EAS_BUILD_PROFILE=production REPRIZE_DIAGNOSTICS= REPRIZE_FIELD_TEST_UNLOCK= eas update --channel production --environment production"
   },
   "private": true,
   "jest": {

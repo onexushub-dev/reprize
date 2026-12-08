@@ -13,13 +13,15 @@
       },
       "android": {
         "buildType": "app-bundle"
-      }
+      },
+      "channel": "production"
     },
     "testflight": {
       "extends": "production",
       "env": {
         "REPRIZE_DIAGNOSTICS": "1"
-      }
+      },
+      "channel": "testflight"
     }
   },
   "submit": {
