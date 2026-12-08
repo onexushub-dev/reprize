@@ -62,6 +62,11 @@
  *
  * Each bundle id (app.reprize.mobile, app.reprize.develop) has its own iOS client. Without them Google sign-in is off.
  *
+ * EAS Update (OTA): an update carries the config computed on the machine that publishes it, where EAS_BUILD_PROFILE is
+ * not set, so a plain `eas update` with REPRIZE_DIAGNOSTICS=1 in .env.local would ship the Diagnóstico screen, the
+ * field-test unlock and the test_ RevenueCat key to the store app. Always publish with `npm run update:production` or
+ * `npm run update:testflight -- --message "..."`: they set the same profile the builds use.
+ *
  * Sharing spike 1 (background upload, /spike-upload), for local diagnostics builds only:
  *
  *   REPRIZE_SPIKE_KEY=...                  same value as the SPIKE_KEY secret of the spike-sign function

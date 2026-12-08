@@ -177,6 +177,12 @@
         "projectId": "3cb43dfa-8107-494a-bc38-cf57a960a97b"
       }
     },
-    "owner": "nexushubltda"
+    "owner": "nexushubltda",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/3cb43dfa-8107-494a-bc38-cf57a960a97b"
+    }
   }
 }
