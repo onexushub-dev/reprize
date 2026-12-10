@@ -606,3 +606,41 @@ describe('continuing a recording (2026-11-23)', () => {
     expect(repo.allSessions().map((s) => s.id)).toEqual([a.id, b.id]);
   });
 });
+
+describe('batch: several writes, one notice (2026-12-10: the list was redrawn once per received clip and froze)', () => {
+  const received = { shareId: 'sh', code: 'c', receivedAt: 0, expiresAt: 10, total: 3 };
+  test('listeners hear once, after every write, and read the new data', () => {
+    const repo = setup();
+    const heard: (string | undefined)[] = [];
+    const a = repo.startReceivedSession({ sport: 'quadra', now: 1, received });
+    repo.subscribe(() => heard.push(repo.getSession(a.id)?.name));
+    const before = repo.version();
+    const answer = repo.batch(() => {
+      repo.renameSession(a.id, 'Um');
+      repo.batch(() => void repo.renameSession(a.id, 'Dois'));
+      expect(heard).toEqual([]);
+      return 7;
+    });
+    expect(answer).toBe(7);
+    expect(heard).toEqual(['Dois']);
+    expect(repo.version()).toBeGreaterThan(before);
+  });
+
+  test('nothing written, no notice; a write before an error is still told', () => {
+    const repo = setup();
+    const fn = jest.fn();
+    const a = repo.startReceivedSession({ sport: 'quadra', now: 1, received });
+    repo.subscribe(fn);
+    repo.batch(() => undefined);
+    expect(fn).not.toHaveBeenCalled();
+    expect(() =>
+      repo.batch(() => {
+        repo.renameSession(a.id, 'Um');
+        throw new Error('x');
+      }),
+    ).toThrow('x');
+    expect(fn).toHaveBeenCalledTimes(1);
+    repo.renameSession(a.id, 'Dois');
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
+});

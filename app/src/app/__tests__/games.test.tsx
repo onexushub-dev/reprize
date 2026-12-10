@@ -397,3 +397,25 @@ test('opened by a group link: on Recebidas, saying how many came and from whom (
   await fireEvent.press(screen.getByRole('button', { name: 'Todas' }));
   expect(screen.queryByText('2 gravações recebidas de Ana')).toBeNull();
 });
+
+test('taps that arrive together open one recording, not a pile of them; a later tap opens again (2026-12-10)', async () => {
+  const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+  try {
+    repo.listSessions.mockReturnValue([
+      { session: { id: 's1', sport: 'outro', startedAt: 0, name: 'Um' }, clips: 1, firstClip: clip },
+      { session: { id: 's2', sport: 'outro', startedAt: 0, name: 'Dois' }, clips: 1, firstClip: clip },
+    ]);
+    repo.sessionStats.mockReturnValue({ clips: 1, bytes: 1, recordedMs: 60_000, clipsMs: 60_000 });
+    await render(<Games />);
+    await fireEvent.press(screen.getByText('Um'));
+    await fireEvent.press(screen.getByText('Dois'));
+    await fireEvent.press(screen.getByText('Um'));
+    expect(router.push.mock.calls).toEqual([['/session/s1']]);
+    now.mockReturnValue(1_000_700);
+    await fireEvent.press(screen.getByText('Dois'));
+    expect(router.push).toHaveBeenLastCalledWith('/session/s2');
+    expect(router.push).toHaveBeenCalledTimes(2);
+  } finally {
+    now.mockRestore();
+  }
+});

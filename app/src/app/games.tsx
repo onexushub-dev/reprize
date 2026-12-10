@@ -30,6 +30,20 @@ type Filter = 'all' | 'mine' | 'received';
 /** How long a received recording's card waits for the answer about its link before showing as it is. */
 const CHECK_WAIT_MS = 3_000;
 
+/** Taps this close to the one that opened a recording are ignored: if the app was busy they arrive together, and each would open a screen over the last. */
+const OPEN_GAP_MS = 600;
+
+/** Opens a recording's screen, one per burst of taps. */
+function createOpener(): (id: string) => void {
+  let openedAt = 0;
+  return (id) => {
+    const at = Date.now();
+    if (Math.abs(at - openedAt) < OPEN_GAP_MS) return;
+    openedAt = at;
+    router.push(`/session/${id}`);
+  };
+}
+
 /**
  * Gravações: past recordings with at least one clip, newest first, under the day they were made. Once a recording has
  * been received, a filter tells them apart. Selecionar picks several to delete at once (2026-11-20).
@@ -76,6 +90,7 @@ export default function Games() {
       clearTimeout(timer);
     };
   }, []);
+  const [open] = useState(createOpener);
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const hasReceived = games.some((g) => g.session.received !== undefined);
@@ -272,7 +287,7 @@ export default function Games() {
               lastSeen={item.session.id === lastSeenId}
               selecting={selecting && ended}
               selected={picked.includes(item.session.id)}
-              onPress={() => (selecting ? ended && toggle(item.session.id) : router.push(`/session/${item.session.id}`))}
+              onPress={() => (selecting ? ended && toggle(item.session.id) : open(item.session.id))}
               onLongPress={
                 ended && !selecting
                   ? () => {

@@ -1,6 +1,7 @@
 import type { DownloadEntry, DownloadItem } from '../../../modules/replay-camera/src/ReplayCamera.types';
 import type { Clip, Session, SessionReceived } from '../../data/schema';
 import type { OpenedClip } from '../receivedClip';
+import { createRepo } from '../../data/repo';
 import { CHECK_MS, createReceiveQueue, downloadId, LOOK_MS, type OpenResult } from '../receiveQueue';
 
 const clip = (position: number, ready = true, url = `u/${position}.mp4`): OpenedClip => ({
@@ -82,6 +83,7 @@ function setup(
   const open = jest.fn(async (_code: string, _shareId?: string) => opened);
   const queue = createReceiveQueue({
     repo: {
+      batch: (fn) => fn(),
       receivedSessions: () => sessions,
       getSession: (id) => byId(id),
       listClips: (id) => (id === 's1' ? clips : []),
@@ -615,4 +617,50 @@ describe('the link changed after the clips were listed (Reprize Studio, 2026-12-
     expect(clips.find((c) => c.sharePosition === 2)).toMatchObject({ id: 'k2' });
     expect(clips.find((c) => c.sharePosition === 2)!.remote).toBeUndefined();
   });
+});
+
+test('an answer with fresh addresses for many clips redraws the screens once, not once per clip (2026-12-10)', async () => {
+  const store = new Map<string, string>();
+  let n = 0;
+  const repo = createRepo(
+    { getString: (k) => store.get(k), set: (k, v) => void store.set(k, v), delete: (k) => void store.delete(k) },
+    { exists: () => true, sizeBytes: () => 1 },
+    () => `id${++n}`,
+  );
+  const session = repo.startReceivedSession({ sport: 'quadra', now: 0, received: { shareId: 'sh', code: 'c', receivedAt: 0, expiresAt: 10_000, total: 12 } });
+  const answer = (from: string) => ({ ...active(Array.from({ length: 12 }, (_, i) => clip(i + 1, true, `${from}/${i + 1}.mp4`))), total: 12 }) as OpenResult;
+  let opened = answer('old');
+  const stored = new Map<string, OpenedClip[]>();
+  const { native, end } = fakeNative();
+  const queue = createReceiveQueue({
+    repo,
+    open: async () => opened,
+    native,
+    meta: { get: (id) => stored.get(id), set: (id, value) => void stored.set(id, value) },
+    paths: (_s, p) => ({ video: `/r/${p}.mp4`, focus: `/r/${p}.f`, ball: `/r/${p}.b` }),
+    now: () => 1000,
+    later: () => () => {},
+    log: () => {},
+  });
+  const heard = jest.fn();
+  repo.subscribe(heard);
+  await queue.run(session.id);
+  expect(repo.listClips(session.id)).toHaveLength(11); // clip 1 waits for its framing file
+  expect(heard).toHaveBeenCalledTimes(1);
+  queue.handleDone(end(1, 'focus'));
+  expect(repo.listClips(session.id)).toHaveLength(12);
+
+  heard.mockClear();
+  opened = answer('new');
+  await queue.refresh().done;
+  expect(repo.listClips(session.id).every((c) => c.remote !== undefined && c.remote.url.startsWith('new/'))).toBe(true);
+  expect(heard).toHaveBeenCalledTimes(1);
+
+  // The link is over: its 12 clips leave with one notice too.
+  heard.mockClear();
+  repo.setReceivedEnded(session.id, 'off');
+  heard.mockClear();
+  queue.refresh();
+  expect(repo.listSessions()).toEqual([]);
+  expect(heard).toHaveBeenCalledTimes(1);
 });
