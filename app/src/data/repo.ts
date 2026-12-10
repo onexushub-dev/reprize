@@ -35,8 +35,15 @@ export function createRepo(kv: KV, files: FileProbe, newId: () => string) {
   // Screens re-read sessions/clips when this changes (useSyncExternalStore).
   const listeners = new Set<() => void>();
   let version = 0;
+  // Inside `batch` the listeners wait for its end: one notice for all its writes.
+  let batching = 0;
+  let waiting = false;
   const changed = () => {
     version += 1;
+    if (batching > 0) {
+      waiting = true;
+      return;
+    }
     listeners.forEach((fn) => fn());
   };
 
@@ -107,6 +114,24 @@ export function createRepo(kv: KV, files: FileProbe, newId: () => string) {
 
     version(): number {
       return version;
+    },
+
+    /**
+     * Runs several writes and tells the screens once, at the end (also when `fn` throws). Each notice redraws
+     * Gravações: one per received clip froze the app for about 20 ms a clip, and the taps made meanwhile opened all
+     * together (2026-12-10). `fn` must not be async.
+     */
+    batch<T>(fn: () => T): T {
+      batching += 1;
+      try {
+        return fn();
+      } finally {
+        batching -= 1;
+        if (batching === 0 && waiting) {
+          waiting = false;
+          listeners.forEach((listener) => listener());
+        }
+      }
     },
 
     /** Pass transaction ids already tied to a game; only grows. */

@@ -43,6 +43,8 @@ export type GroupRecording = {
 
 export type ReceiveDeps = {
   repo: {
+    /** Several writes, one notice to the screens. */
+    batch<T>(fn: () => T): T;
     receivedSessions(): Session[];
     getSession(id: string): Session | undefined;
     /** Every clip of the recording, the ones still in the cloud (`remote`) included. */
@@ -382,9 +384,11 @@ export function createReceiveQueue(deps: ReceiveDeps) {
   /**
    * Recordings whose link is over (local work only, no network): the clips still in the cloud leave them at once, even
    * on screen (they must not play any more), and a recording left with nothing leaves the phone with its files once it
-   * is closed.
+   * is closed. The screens hear once, however many clips leave.
    */
-  function tidy(): void {
+  const tidy = (): void => deps.repo.batch(tidyNow);
+
+  function tidyNow(): void {
     for (const session of deps.repo.receivedSessions()) {
       const received = session.received;
       if (received === undefined || !over(session)) continue;
@@ -545,22 +549,25 @@ export function createReceiveQueue(deps: ReceiveDeps) {
         return;
       }
       states.set(sessionId, 'active');
-      follow(session, deps.meta.get(opened.shareId), opened.clips, opened.total);
-      deps.meta.set(opened.shareId, opened.clips.map(({ video: _v, focus: _f, ball: _b, thumb: _t, ...rest }) => rest));
-      const addresses = new Map<number, string>();
-      for (const clip of opened.clips) if (clip.ready && clip.video !== undefined) addresses.set(clip.position, clip.video);
-      urls.set(opened.shareId, addresses);
-      // A fresh address for the clips already listed (the server signs them again on every answer).
-      for (const clip of deps.repo.listClips(sessionId)) {
-        if (clip.remote === undefined || clip.sharePosition === undefined) continue;
-        const url = addresses.get(clip.sharePosition);
-        // Clips listed before their size was kept (2026-12-02) take it now.
-        const bytes = clip.remote.bytes !== undefined ? clip.remote.bytes : opened.clips.find((c) => c.position === clip.sharePosition)?.bytes;
-        if (url !== undefined && (url !== clip.remote.url || bytes !== clip.remote.bytes))
-          deps.repo.updateClip(clip.id, { remote: { ...clip.remote, url, bytes } });
-      }
-      request(opened.shareId, opened.clips, listed(sessionId));
-      integrate(deps.repo.getSession(sessionId) || session);
+      // One notice for the whole answer: the screens redraw once, not once per clip (2026-12-10).
+      deps.repo.batch(() => {
+        follow(session, deps.meta.get(opened.shareId), opened.clips, opened.total);
+        deps.meta.set(opened.shareId, opened.clips.map(({ video: _v, focus: _f, ball: _b, thumb: _t, ...rest }) => rest));
+        const addresses = new Map<number, string>();
+        for (const clip of opened.clips) if (clip.ready && clip.video !== undefined) addresses.set(clip.position, clip.video);
+        urls.set(opened.shareId, addresses);
+        // A fresh address for the clips already listed (the server signs them again on every answer).
+        for (const clip of deps.repo.listClips(sessionId)) {
+          if (clip.remote === undefined || clip.sharePosition === undefined) continue;
+          const url = addresses.get(clip.sharePosition);
+          // Clips listed before their size was kept (2026-12-02) take it now.
+          const bytes = clip.remote.bytes !== undefined ? clip.remote.bytes : opened.clips.find((c) => c.position === clip.sharePosition)?.bytes;
+          if (url !== undefined && (url !== clip.remote.url || bytes !== clip.remote.bytes))
+            deps.repo.updateClip(clip.id, { remote: { ...clip.remote, url, bytes } });
+        }
+        request(opened.shareId, opened.clips, listed(sessionId));
+        integrate(deps.repo.getSession(sessionId) || session);
+      });
       // The sender's phone is still uploading: ask again a little later.
       const pending = opened.clips.some((c) => !c.ready);
       if (pending && foreground && !timers.has(sessionId)) {
