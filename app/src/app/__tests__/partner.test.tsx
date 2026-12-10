@@ -4,6 +4,7 @@ import { Alert, Platform } from 'react-native';
 import { setLocale } from '../../i18n';
 import { applyPartnerCode, partner, takePartnerOffer } from '../../partner';
 import { openPaywall } from '../../payments/feedback';
+import { setPricesForTest } from '../../payments/priceStore';
 import PartnerCode from '../p/[code]';
 import PartnerTyped from '../partner';
 import PartnerOffer from '../partner-offer';
@@ -56,6 +57,20 @@ describe('/p/[code]', () => {
     expect(apply).toHaveBeenCalledWith('profjoao', 'link');
     expect(apply).toHaveBeenCalledTimes(1);
     expect(await screen.findByText('You have 20% off PRO, referred by Prof. João.')).toBeTruthy();
+  });
+
+  it('shows the normal and the discounted prices, the monthly one first, and the trial on the button', async () => {
+    setPricesForTest({ pro: { monthly: '$6.90', annual: '$49.90', trialDays: 7 }, tiers: { partner_p20: { monthly: '$5.50', annual: '$39.90', trialDays: 7 } } });
+    mockParams = { code: 'PROFJOAO' };
+    apply.mockResolvedValue('applied');
+    await render(<PartnerCode />);
+    expect(await screen.findByLabelText('Monthly: from $6.90 to $5.50/month')).toBeTruthy();
+    expect(screen.getByLabelText('Yearly: from $49.90 to $39.90/year')).toBeTruthy();
+    expect(screen.getByText('Then $5.50/month or $39.90/year')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try it free with the discount' }));
+    expect(openPaywall).toHaveBeenCalledWith(expect.any(Function), 'partner');
+    await screen.unmount();
+    setPricesForTest({ tiers: {} });
   });
 
   it.each(['ios', 'android'] as const)('"Get the discount" opens the partner paywall on %s', async (os) => {

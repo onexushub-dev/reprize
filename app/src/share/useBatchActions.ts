@@ -9,7 +9,6 @@ import { repo } from '../data/mmkv';
 import { sessionSummary, track } from '../analytics';
 import { askPhotos } from './askPhotos';
 import { useT } from '../i18n/useT';
-import { openPaywall } from '../payments/feedback';
 import { canCompile } from '../payments/limits';
 import type { Plan } from '../payments/types';
 import { type BatchResult, runBatch } from './batchExport';
@@ -59,7 +58,8 @@ function compilationPath(): string {
  * batch at a time and stops quietly if the screen is left.
  */
 /** `tier`: how the clips leave when it differs from `plan` (a received recording's courtesy); `plan` decides Compilar. */
-export function useBatchActions(o: { plan: Plan; tier?: ExportTier; labelOf: (clip: Clip) => string }) {
+/** `askPro`: Compilar without PRO shows what it costs, then the paywall. */
+export function useBatchActions(o: { plan: Plan; tier?: ExportTier; labelOf: (clip: Clip) => string; askPro: (clips: number) => Promise<boolean> }) {
   const { t } = useT();
   const capturer = useOverlayCapturer();
   const [job, setJob] = useState<ExportJob>();
@@ -191,7 +191,7 @@ export function useBatchActions(o: { plan: Plan; tier?: ExportTier; labelOf: (cl
     if (job !== undefined) return;
     if (!canCompile(o.plan)) {
       track('pro_feature_blocked', { feature: 'compile' });
-      await openPaywall(t, 'locked_feature');
+      await o.askPro(clips.length);
       return;
     }
     if (clips.length < 2) {

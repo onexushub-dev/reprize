@@ -18,7 +18,8 @@ import { GlassDialogHost } from '../components/GlassDialog';
 import { startFocusQueue } from '../focus/appFocusQueue';
 import { useLocaleSync } from '../i18n/useT';
 import { startPartner } from '../partner';
-import { payments } from '../payments';
+import { payments, paymentsClient } from '../payments';
+import { startPrices } from '../payments/priceStore';
 import { RemoteStartListener } from '../session/RemoteStartListener';
 import { SessionProvider } from '../session/SessionContext';
 import { clearExportsFolder } from '../share/exportCache';
@@ -53,6 +54,9 @@ export default function RootLayout() {
     payments.start();
     void startPartner();
   }, []);
+
+  // The prices and the free trial shown on the buttons that lead to a paywall.
+  useEffect(() => startPrices(paymentsClient, payments), []);
 
   // Metrics: the session ends when the app leaves the front; coming back starts a new one (the cold start's was begun
   // by initAnalytics).

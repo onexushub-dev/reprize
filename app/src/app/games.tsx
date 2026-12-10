@@ -19,7 +19,7 @@ import { removeReceivedFiles } from '../cloud/receivedPaths';
 import { confirmShare } from '../cloud/shareConfirm';
 import { type PickRefusal, shareablePick } from '../cloud/sharePick';
 import { track } from '../analytics';
-import { openPaywall } from '../payments/feedback';
+import { useProFeatureGate } from '../components/useProFeatureGate';
 import { canShare } from '../payments/limits';
 import { useProActive } from '../share/entitlement';
 import { colors, fonts, footer } from '../theme/tokens';
@@ -161,12 +161,12 @@ export default function Games() {
           : refusal === 'empty'
             ? t('games.shareEmpty')
             : undefined;
+  const featureGate = useProFeatureGate();
   async function shareRecordings() {
     if (!pick.ok) return;
     if (!shareAllowed) {
       track('pro_feature_blocked', { feature: 'share' });
-      const outcome = await openPaywall(t, 'locked_feature');
-      if (outcome !== 'purchased' && outcome !== 'restored') return;
+      if (!(await featureGate.ask('share'))) return;
     }
     const ids = pickedGames.map((g) => g.session.id);
     const clips = pickedGames.reduce((total, g) => total + g.clips, 0);
@@ -300,6 +300,7 @@ export default function Games() {
           );
         }}
       />
+      {featureGate.sheet}
       {/* A calendar (2026-11-21): any past day, month or year, the days with recordings lit. */}
       <DateFilterSheet
         visible={pickingDay}

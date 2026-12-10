@@ -2,6 +2,8 @@
 
 São dois paywalls com o mesmo visual: o da assinatura, na oferta `default` (PRO, só Anual e Mensal), e o do Passe Avulso, na oferta `pass`. Valores da paleta Placar (guia de marca do Reprize, `docs/marca/reprize/`) e de `app/src/theme/tokens.ts`. Regras de cobrança: `docs/produto/modelo-de-negocio-e-pagamentos.md`.
 
+> **Revisão de 10/12/2026, ainda não publicada no painel.** Mensal em cima e pré-selecionado, Anual embaixo (continua com o selo e o preço por mês); o botão passa a dizer o teste grátis; "Compartilhar" entra no lugar de "Sem marca d’água", porque a marca vai em todos os planos desde 25/11/2026. Antes de publicar, anotar no RevenueCat a divisão atual entre mensal e anual, para medir o efeito.
+
 O app abre a oferta `default` pelos cadeados PRO (preparação, compilar, Apple Watch) e pelo "Liberar tudo com o PRO" do painel da exportação, e a oferta `pass` pelo "Liberar só esta gravação" do mesmo painel.
 
 ## O que muda em relação à versão publicada
@@ -72,11 +74,11 @@ Em pt-BR. Termos do app: "gravação" é a sessão, "clipe" é o vídeo salvo e 
 |---|---|
 | Título | SEUS LANCES (branco) / COM QUALIDADE PRO (Âmbar) |
 | Subtítulo | Todos os recursos para gravar, editar e compartilhar. |
-| Grade | Gravação em Full HD ou 4K (linha inteira) · Clipe com som · Modo Foco · Sem marca d’água · Clipes de até 60s · Compilar clipes · Apple Watch |
-| Anual (em cima, pré-selecionado) | Anual + selo ECONOMIZE N% · Melhor custo-benefício · preço/ano, com o preço/mês embaixo |
-| Mensal | Mensal · O mais escolhido · preço/mês |
-| Botão | Assinar o PRO (nos dois planos; o teste aparece só na linha embaixo do botão) |
-| Linha 1 embaixo do botão | Com direito ao teste (anual ou mensal): Grátis por 7 dias, depois PREÇO/ano (ou /mês). · Sem direito: PREÇO/ano (ou /mês), renovação automática. |
+| Grade | Gravação em Full HD ou 4K (linha inteira) · Clipe com som · Modo Foco · Compartilhar · Clipes de até 60s · Compilar clipes · Apple Watch |
+| Mensal (em cima, pré-selecionado) | Mensal · O mais escolhido · preço/mês |
+| Anual | Anual + selo ECONOMIZE N% · Melhor custo-benefício · preço/ano, com o preço/mês embaixo |
+| Botão | Com direito ao teste: Começar 7 dias grátis · Sem direito: Assinar o PRO |
+| Linha 1 embaixo do botão | Com direito ao teste (mensal ou anual): Depois PREÇO/mês (ou /ano), com renovação automática. · Sem direito: PREÇO/ano (ou /mês), renovação automática. |
 | Linha 2 | Cancele quando quiser. |
 | Rodapé | Restaurar · Termos · Privacidade |
 
@@ -123,15 +125,15 @@ LAYOUT, TOP TO BOTTOM
 5. Benefit grid, 7 tiles, each with an amber line icon and a bold white label on one line, no descriptions. All icons share one size and style: 20 × 20 px box, 1.75 px stroke, same left padding and the same gap to the label.
    - First row, spanning both columns: "Gravação em Full HD ou 4K" (video camera icon)
    - "Clipe com som" (speaker with sound waves) | "Modo Foco" (four corner brackets with a dot in the center)
-   - "Sem marca d’água" (eye with a slash) | "Clipes de até 60s" (stopwatch)
+   - "Compartilhar" (three connected dots) | "Clipes de até 60s" (stopwatch)
    - "Compilar clipes" (two stacked video frames with a play triangle) | "Apple Watch" (smartwatch outline with straps, not a pulse line; same 20 × 20 px size and stroke as the other icons; it must not look smaller or thinner)
 6. Two full-width plan rows stacked vertically, name and second line on the left, price on the right:
-   - Top, Annual, PRESELECTED, 2 px amber border: "Anual" followed by an amber pill badge "ECONOMIZE {{ product.relative_discount }}"; second line "Melhor custo-benefício"; on the right "{{ product.price_per_period_abbreviated }}" in bold and, under it in small #B3B3B3, "{{ product.price_per_month }}/mês".
-   - Bottom, Monthly, 1 px #2E2E2E border: "Mensal"; second line "O mais escolhido"; on the right "{{ product.price_per_period_abbreviated }}".
-7. Primary button, amber with #0A0A0A text, one line: always "Assinar o PRO", for both packages. The free trial is told only in the text under the button.
+   - Top, Monthly, PRESELECTED, 2 px amber border: "Mensal"; second line "O mais escolhido"; on the right "{{ product.price_per_period_abbreviated }}".
+   - Bottom, Annual, 1 px #2E2E2E border: "Anual" followed by an amber pill badge "ECONOMIZE {{ product.relative_discount }}"; second line "Melhor custo-benefício"; on the right "{{ product.price_per_period_abbreviated }}" in bold and, under it in small #B3B3B3, "{{ product.price_per_month }}/mês".
+7. Primary button, amber with #0A0A0A text, one line, for both packages: "Assinar o PRO". Override with the condition "eligible for introductory offer": "Começar 7 dias grátis".
 8. Text under the button: one text component of two lines, centered, #B3B3B3, 13 px, never blank. It reads the selected package.
    - Default text (always shown): "{{ product.price_per_period_abbreviated }}, renovação automática." / "Cancele quando quiser."
-   - Override with the condition "eligible for introductory offer" (any selected package, Annual or Monthly, when the user is eligible): "Grátis por 7 dias, depois {{ product.price_per_period_abbreviated }}." / "Cancele quando quiser."
+   - Override with the condition "eligible for introductory offer" (any selected package, Annual or Monthly, when the user is eligible): "Depois {{ product.price_per_period_abbreviated }}, com renovação automática." / "Cancele quando quiser."
 9. Footer: "Restaurar · Termos · Privacidade", #B3B3B3, 13 px. Respect the bottom safe area and add 16 px of bottom padding so it sits above the home indicator, with 12 px between it and the text above.
 
 RULES

@@ -60,7 +60,7 @@ test('several clips: the card shows the batch progress, and Cancelar stops every
   camera.exportClip.mockImplementation(
     (o: { exportId: string }) => new Promise((_resolve, reject) => pending.push({ id: o.exportId, reject })),
   );
-  const { result } = await renderHook(() => useBatchActions({ plan: 'paid', labelOf: (c) => c.id }));
+  const { result } = await renderHook(() => useBatchActions({ plan: 'paid', labelOf: (c) => c.id, askPro: async () => false }));
   let saving: Promise<void> = Promise.resolve();
   await act(async () => {
     saving = result.current.save([clipOf('a'), clipOf('b')]);
@@ -84,7 +84,7 @@ test('Cancelar while a mark is still being drawn: that clip is never exported (r
   let drawn: (path: string) => void = () => {};
   mockCapture.mockImplementationOnce(() => new Promise((r) => (drawn = r)));
   camera.exportClip.mockImplementation(() => new Promise(() => {}));
-  const { result } = await renderHook(() => useBatchActions({ plan: 'paid', labelOf: (c) => c.id }));
+  const { result } = await renderHook(() => useBatchActions({ plan: 'paid', labelOf: (c) => c.id, askPro: async () => false }));
   await act(async () => {
     void result.current.save([clipOf('a')]);
   });

@@ -244,3 +244,39 @@ describe('partner attribution', () => {
   });
 });
 
+
+describe('prices', () => {
+  const intro = { price: 0, priceString: '0', cycles: 1, period: 'P1W', periodUnit: 'WEEK', periodNumberOfUnits: 1 };
+  const current = { monthly: { product: { identifier: 'm', priceString: 'R$ 14,90', introPrice: intro } }, annual: { product: { identifier: 'y', priceString: 'R$ 119,90', introPrice: intro } } };
+  const make = () => {
+    Platform.OS = 'ios';
+    setKeys({ test: 'test_x' });
+    const c = createRevenueCatClient();
+    c.configure();
+    (Purchases.getOfferings as jest.Mock).mockResolvedValueOnce({ current, all: {} });
+    return c;
+  };
+
+  it('promises the trial only to who the App Store says can have it', async () => {
+    const ask = Purchases.checkTrialOrIntroductoryPriceEligibility as jest.Mock;
+    ask.mockResolvedValueOnce({ m: { status: 2 }, y: { status: 2 } });
+    expect(await make().prices()).toEqual({ pro: { monthly: 'R$ 14,90', annual: 'R$ 119,90', trialDays: 7 }, tiers: {} });
+    expect(ask).toHaveBeenCalledWith(['m', 'y']);
+    for (const status of [0, 1, 3]) {
+      ask.mockResolvedValueOnce({ m: { status }, y: { status } });
+      expect((await make().prices())?.pro).toEqual({ monthly: 'R$ 14,90', annual: 'R$ 119,90' });
+    }
+    ask.mockRejectedValueOnce(new Error('offline'));
+    expect((await make().prices())?.pro).toEqual({ monthly: 'R$ 14,90', annual: 'R$ 119,90' });
+  });
+
+  it('null without a key or when the offerings cannot be read', async () => {
+    setKeys({});
+    expect(await createRevenueCatClient().prices()).toBeNull();
+    setKeys({ test: 'test_x' });
+    const c = createRevenueCatClient();
+    c.configure();
+    (Purchases.getOfferings as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+    expect(await c.prices()).toBeNull();
+  });
+});

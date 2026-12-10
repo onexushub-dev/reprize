@@ -59,11 +59,20 @@ O jogador vê o que é PRO antes de exportar, em quatro lugares:
     - **GRÁTIS:** a mesma imagem (sem escurecer), selo HD, som cortado e marca d'água; lista "Sem som", "Sem Modo Foco", "HD".
     - **PRO:** borda âmbar, selo Full HD, som e o quadro do Modo Foco quando o clipe usa; lista "Com som", "Com Modo Foco", "Full HD". As duas prévias mostram a marca d'água.
     - O que o clipe usa vem primeiro nas duas listas e, no grátis, em laranja com "X" (cor de aviso; o vermelho é só de "gravando"). "Sem Modo Foco" fica sempre assim, mesmo quando o clipe não usa o Modo Foco, porque o grátis nunca o leva.
-    - Ações: **Assinar o PRO** (botão principal, Âmbar com coroa e a linha "Todas as gravações · mensal ou anual"; planos e teste ficam no paywall) · **Só para esta gravação** (só contorno, discreto), com a linha "Pagamento único · todos os clipes inclusos" (o Passe; abre "Só para esta gravação") · **Continuar no plano grátis** (link) · **X** para cancelar.
+    - Ações: **Assinar o PRO** (botão principal, Âmbar com coroa; desde 10/12/2026 diz "Testar grátis por 7 dias" e "Depois PREÇO/mês ou PREÇO/ano", ver "Preços antes do paywall") · **Só para esta gravação** (só contorno, discreto), com a linha "Pagamento único · todos os clipes inclusos" (o Passe; abre "Só para esta gravação") · **Continuar no plano grátis** (link) · **X** para cancelar.
   - **Exportações seguintes da mesma gravação:** seguem direto, sem nenhum aviso.
   - Exemplo: 5 gravações numa manhã de basquete. O primeiro clipe exportado de cada uma das 5 mostra o painel destacado; do segundo clipe em diante, nenhuma mostra aviso. Uma exportação em lote conta como uma exportação daquela gravação.
 
-Compilar no grátis abre o paywall direto.
+Compilar e Compartilhar no grátis abrem um painel com o que o PRO inclui, o teste e os preços; dele se vai para o paywall.
+
+## Preços antes do paywall
+
+Decisão de 10/12/2026: todo botão que leva ao paywall mostra o teste grátis e os preços, com o **mensal antes do anual**.
+
+- Valores sempre da loja (`payments/prices.ts`, `payments/priceStore.ts`). Sem conexão, o botão fica "Assinar o PRO", sem valor.
+- O teste só é prometido a quem a loja confirma que pode ter, nos dois planos. Quem já usou vê só os preços.
+- O Passe mostra o preço e quantos clipes a gravação tem.
+- O cartão PRO dentro da gravação tem um botão de fechar: some de todas as gravações até o app ser aberto de novo.
 
 ## Compartilhamento
 
