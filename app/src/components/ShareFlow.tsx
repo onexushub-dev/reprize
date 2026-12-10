@@ -11,6 +11,7 @@ import { ensureCover } from '../cloud/shareCover';
 import { acceptNotice, noticeAccepted, type ShareRefusal } from '../cloud/shares';
 import { diag } from '../diag/diagLog';
 import { useT } from '../i18n/useT';
+import { ProButton } from './ProButton';
 import { openPaywall } from '../payments/feedback';
 import { useOverlayCapturer } from '../share/OverlayCapturer';
 import { colors, fonts } from '../theme/tokens';
@@ -224,7 +225,7 @@ export function ShareFlow<T>({ target }: { target: ShareTarget<T> }) {
             <Text style={styles.body}>
               {step.reason === 'not_pro' ? t('sharing.notPro') : step.reason === 'too_many' ? t('sharing.tooMany') : t('sharing.failed')}
             </Text>
-            {step.reason === 'not_pro' ? <Button label={t('sharing.subscribe')} onPress={() => void subscribe()} /> : null}
+            {step.reason === 'not_pro' ? <ProButton onPress={() => void subscribe()} /> : null}
             {step.reason === 'failed' ? <Button label={t('common.tryAgain')} onPress={() => void create()} /> : null}
           </>
         ) : null}

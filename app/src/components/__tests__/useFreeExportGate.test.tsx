@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { track } from '../../analytics';
 import { useClipThumbnail } from '../useClipThumbnail';
 import { useFreeExportGate } from '../useFreeExportGate';
+import { setPricesForTest } from '../../payments/priceStore';
 
 const mockSessions: Record<string, { freeNoticeShown?: boolean }> = {};
 const mockMarked: string[] = [];
@@ -61,7 +62,7 @@ test('the first export of a recording opens the full sheet: the clip as free and
   expect(screen.getByRole('button', { name: 'Assinar o PRO' })).toBeTruthy();
   expect(screen.getByText('Todas as gravações · mensal ou anual')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Só para esta gravação' })).toBeTruthy();
-  expect(screen.getByText('Pagamento único · todos os clipes inclusos')).toBeTruthy();
+  expect(screen.getByText('Pagamento único · libera os 8 clipes')).toBeTruthy();
   for (const gone of ['Plano anual com 7 dias grátis', 'Este clipe usa']) expect(screen.queryByText(gone)).toBeNull();
   expect(screen.queryByText(/ sai /)).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
@@ -156,7 +157,7 @@ test('PRO comes first and there is no line naming what the clip has (2026-12-02)
     'PRO: Com Modo Foco, Com som, 4K/Full HD',
     'GRÁTIS: Sem Modo Foco, Sem som, HD',
   ]);
-  expect(screen.getByText('Pagamento único · todos os clipes inclusos')).toBeTruthy();
+  expect(screen.getByText('Pagamento único · libera o clipe')).toBeTruthy();
 });
 
 test('a later Send of a recording that already showed the sheet goes on with nothing on screen', async () => {
@@ -238,4 +239,23 @@ test('the choice on the sheet is reported with where the sheet came from', async
   await act(async () => void gate.offer('s1', { focus: true, sound: true }));
   await fireEvent.press(screen.getByRole('button', { name: 'Assinar o PRO' }));
   expect(track).toHaveBeenCalledWith('free_export_choice', { choice: 'pro', kind: 'unlock' });
+});
+
+test('with the store prices: the free trial, the monthly price first, and the price of the Single Pass (2026-12-10)', async () => {
+  const pro = { monthly: 'R$ 14,90', annual: 'R$ 119,90' };
+  try {
+    setPricesForTest({ pro: { ...pro, trialDays: 7 }, pass: 'R$ 4,90', tiers: {} });
+    await render(<Harness />);
+    await act(async () => void gate.ask('s1', { focus: false, sound: true }, 'save'));
+    expect(screen.getByRole('button', { name: 'Testar grátis por 7 dias' })).toBeTruthy();
+    expect(screen.getByText('Depois R$ 14,90/mês ou R$ 119,90/ano')).toBeTruthy();
+    expect(screen.getByText('R$ 4,90')).toBeTruthy();
+    // Someone who already used the trial is never promised it.
+    await act(async () => setPricesForTest({ pro, pass: 'R$ 4,90', tiers: {} }));
+    expect(screen.getByRole('button', { name: 'Assinar o PRO' })).toBeTruthy();
+    expect(screen.getByText('R$ 14,90/mês ou R$ 119,90/ano')).toBeTruthy();
+    expect(screen.queryByText(/grátis por/)).toBeNull();
+  } finally {
+    await act(async () => setPricesForTest({ tiers: {} }));
+  }
 });

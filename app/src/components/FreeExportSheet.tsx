@@ -41,6 +41,8 @@ type Props = {
   losses: FreeLosses;
   /** A frame of the clip for the two previews; without one they show a plain frame. */
   preview?: { path: string; atMs: number } | null;
+  /** How many clips the recording has: what the Single Pass unlocks. */
+  clips: number;
   onChoose: (choice: FreeExportChoice) => void;
   /** The sheet is fully gone (iOS only: Android has no such event). */
   onDismissed?: () => void;
@@ -159,6 +161,7 @@ export function FreeExportSheet({
   kind,
   losses,
   preview,
+  clips,
   onChoose,
   onDismissed,
 }: Props) {
@@ -177,7 +180,7 @@ export function FreeExportSheet({
   ];
   // What this clip uses first: that is what the player cares about.
   const items = [...all.filter((i) => i.used), ...all.filter((i) => !i.used)];
-  const passScope = t("freeExport.passScope");
+  const passScope = t("freeExport.passScope", { count: clips });
   return (
     <Modal
       transparent
@@ -242,7 +245,7 @@ export function FreeExportSheet({
           <View style={styles.actions}>
             {/* The subscription leads (amber, the crown); the Single Pass is the quiet outline under it. */}
             <PlanButtons
-              pro={{ title: t("freeExport.pro"), scope: t("freeExport.proScope") }}
+              proScope={t("freeExport.proScope")}
               pass={{ title: t("freeExport.pass"), scope: passScope }}
               onChoose={onChoose}
             />

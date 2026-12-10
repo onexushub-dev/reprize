@@ -87,6 +87,7 @@ import { diagSetupCamera, useSetupDiag } from "../diag/useSetupDiag"; // TEMP(di
 import { UpdateCard } from "../components/UpdateCard";
 import { dismissUpdateNotice, openUpdateInStore, useUpdateNotice } from "../update/updateNotice";
 import { partnerOfferDue, subscribePartnerOffer } from "../partner";
+import { ProButton } from "../components/ProButton";
 import { openPaywall } from "../payments/feedback";
 import {
   FREE_MAX_SECONDS,
@@ -919,6 +920,7 @@ export default function Setup() {
               {/* The paid lengths together under one outline and one "Pro" mark (2026-11-22). */}
               {showPro ? <ProGroup label={t("setup.proBadge")}>{proSeconds.map(renderClipOption)}</ProGroup> : null}
             </View>
+            {paidAccess ? null : <ProButton onPress={() => lockedFeature("clip_length")} />}
           </PanelGroup>
           <PanelInfo text={t("setup.clipInfo")} />
         </SetupPanel>
@@ -939,6 +941,7 @@ export default function Setup() {
               />
               {showPro ? <ProGroup label={t("setup.proBadge")} flex={1}>{renderFourK(fourKLocked)}</ProGroup> : renderFourK(fourKLocked)}
             </View>
+            {fourKLocked ? <ProButton onPress={() => lockedFeature("quality_4k")} /> : null}
           </PanelGroup>
           <PanelInfo text={t(is4k ? "setup.quality4kInfo" : "setup.qualityFullHdInfo")} />
         </SetupPanel>
@@ -974,6 +977,7 @@ export default function Setup() {
                 />
               ) : null}
             </View>
+            {watchLocked ? <ProButton onPress={() => lockedFeature("watch")} /> : null}
           </PanelGroup>
           <PanelGroup label={t("setup.othersShort")} style={landscape ? { ...styles.wideGroup, flex: moreCount } : undefined}>
             <View testID="more-triggers" style={styles.circleRow}>

@@ -167,9 +167,9 @@ export function CourtesySheet({ visible, shareId, clips, onChoose, onDismissed }
       return (
         <>
           <Ticket used />
-          <Text style={styles.text}>{t('courtesy.usedBody')}</Text>
+          <Text style={styles.text}>{t('courtesy.usedBody', { count: clips })}</Text>
           <PlanButtons
-            pro={{ title: t('courtesy.pro'), scope: t('courtesy.proScope') }}
+            proScope={t('courtesy.proScope')}
             pass={{ title: t('courtesy.pass'), scope: t('courtesy.passScope', { count: clips }) }}
             onChoose={onChoose}
           />

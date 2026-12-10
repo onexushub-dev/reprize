@@ -53,11 +53,13 @@ import { removeFile, repo } from "../../data/mmkv";
 import { MAX_GAME_NAME, type Clip } from "../../data/schema";
 import { accessPlan } from "../../payments/rules";
 import { canShare } from "../../payments/limits";
-import { openPaywall } from "../../payments/feedback";
+import { usePrices } from "../../payments/priceStore";
 import { track } from "../../analytics";
 import { SHARING_ENABLED } from "../../account/flags";
 import { useCourtesyGate } from "../../components/useCourtesyGate";
 import { useFreeExportGate } from "../../components/useFreeExportGate";
+import { useProFeatureGate } from "../../components/useProFeatureGate";
+import { setUpgradeCardClosed, useUpgradeCardClosed } from "../../components/upgradeCardClosed";
 import {
   exportTierOf,
   useProActive,
@@ -104,11 +106,14 @@ export default function SessionSummary() {
     const timer = setInterval(() => setShareNow(Date.now()), 60 * 1000);
     return () => clearInterval(timer);
   }, []);
+  // Compilar and Compartilhar on the free plan: what PRO gives and costs, before the paywall.
+  const featureGate = useProFeatureGate();
+  const upgradeClosed = useUpgradeCardClosed();
+  const prices = usePrices();
   async function startShare() {
     if (!shareAllowed) {
       track("pro_feature_blocked", { feature: "share" });
-      const outcome = await openPaywall(t, "locked_feature");
-      if (outcome !== "purchased" && outcome !== "restored") return;
+      if (!(await featureGate.ask("share"))) return;
     }
     // Asked first (2026-11-22): what goes in the link and for how long; a link that exists opens straight away.
     if (!session) return;
@@ -119,8 +124,7 @@ export default function SessionSummary() {
   async function sharePicked() {
     if (!shareAllowed) {
       track("pro_feature_blocked", { feature: "share" });
-      const outcome = await openPaywall(t, "locked_feature");
-      if (outcome !== "purchased" && outcome !== "restored") return;
+      if (!(await featureGate.ask("share"))) return;
     }
     if (!session || pickedClips.length === 0) return;
     const ids = pickedClips.map((c) => c.id).join(",");
@@ -207,6 +211,7 @@ export default function SessionSummary() {
   );
   const batch = useBatchActions({
     plan,
+    askPro: (count) => featureGate.ask("compile", count),
     tier: exportTierOf(plan, access),
     labelOf: (c) =>
       c.name
@@ -415,6 +420,13 @@ export default function SessionSummary() {
   const tiles: Tile[] = session && session.received ? receivedTiles() : ownTiles();
 
   const received = session !== undefined && session.received !== undefined;
+  // The card's price line: both prices, or nothing (never half of the choice).
+  const upgradeOffer =
+    prices.pro === undefined || prices.pass === undefined
+      ? undefined
+      : prices.pro.trialDays !== undefined
+        ? t("offer.cardTrial", { count: prices.pro.trialDays, pass: prices.pass })
+        : t("offer.cardPrice", { monthly: prices.pro.monthly, pass: prices.pass });
   // What the clips add up to (2026-12-02, Victor), on a received recording too: the clips it holds, not the sender's whole recording.
   const clipsMs = stats.clipsMs;
   const underMinute = clipsMs < 60_000;
@@ -621,9 +633,12 @@ export default function SessionSummary() {
 
         {/* The summary only exists after the recording ends, so this card never shows mid-recording. */}
         {/* A received recording gets the free unlock instead (sharing design §4), not this card. */}
-        {plan === "free" && !received ? (
+        {plan === "free" && !received && !upgradeClosed && clips.length > 0 ? (
           <UpgradeCard
-            title={t("summary.freeTitle")}
+            title={t("summary.freeTitle", { count: clips.length })}
+            offer={upgradeOffer}
+            closeLabel={t("summary.closeUpgrade")}
+            onClose={() => setUpgradeCardClosed(true)}
             message={t(
               isFocusSupported() ? "summary.freeNote" : "summary.freeNoteNoFocus",
             )}
@@ -726,6 +741,7 @@ export default function SessionSummary() {
       ) : null}
       {freeGate.sheet}
       {courtesyGate.sheet}
+      {featureGate.sheet}
       <ReportSheet
         code={reporting && session && session.received ? session.received.code : null}
         onClose={() => setReporting(false)}

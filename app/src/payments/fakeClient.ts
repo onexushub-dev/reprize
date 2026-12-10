@@ -1,5 +1,6 @@
 import type { PartnerDirectory } from '../partner/directory';
 import type { PaymentsClient, PaywallOutcome } from './client';
+import { NO_PRICES, type Prices } from './prices';
 import { EMPTY_SNAPSHOT, type Offering, type PartnerOffering, type Snapshot } from './types';
 
 export function createFakeClient() {
@@ -36,6 +37,11 @@ export function createFakeClient() {
     async restore(): Promise<Snapshot> {
       if (fake.failRestore || fake.failSnapshot) throw new Error('snapshot unavailable');
       return fake.snapshot;
+    },
+    /** What `prices()` answers; null = could not be read. */
+    storePrices: NO_PRICES as Prices | null,
+    async prices(): Promise<Prices | null> {
+      return fake.storePrices;
     },
     async appUserId(): Promise<string | null> {
       return fake.identified ?? 'anonymous';

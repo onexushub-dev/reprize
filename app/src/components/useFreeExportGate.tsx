@@ -12,7 +12,7 @@ import { FreeExportSheet, type FreeExportChoice, type FreeExportKind } from './F
 
 const NONE: FreeLosses = { focus: false, sound: false };
 
-type Notice = { losses: FreeLosses; kind: FreeExportKind; preview: ExportPreview | null };
+type Notice = { losses: FreeLosses; kind: FreeExportKind; preview: ExportPreview | null; clips: number };
 
 /** What the sheet shows of the clips: a frame for its previews. */
 export type FreeExportExtras = { preview?: ExportPreview };
@@ -68,7 +68,7 @@ export function useFreeExportGate(): {
         }
         track('free_export_limit_hit');
         request.current = { sessionId, resolve, source: 'export_limit' };
-        setOpen({ losses, kind, preview: extras.preview ?? null });
+        setOpen({ losses, kind, preview: extras.preview ?? null, clips: repo.listClips(sessionId).length });
       }),
     [],
   );
@@ -79,7 +79,7 @@ export function useFreeExportGate(): {
    */
   const offer = useCallback((sessionId: string, losses: FreeLosses, extras: FreeExportExtras = {}) => {
     request.current = { sessionId, resolve: () => {}, source: 'upgrade_card' };
-    setOpen({ losses, kind: 'unlock', preview: extras.preview ?? null });
+    setOpen({ losses, kind: 'unlock', preview: extras.preview ?? null, clips: repo.listClips(sessionId).length });
   }, []);
 
   const choose = useCallback(
@@ -114,6 +114,7 @@ export function useFreeExportGate(): {
         kind={open !== null ? open.kind : 'save'}
         losses={open !== null ? open.losses : NONE}
         preview={open !== null ? open.preview : null}
+        clips={open !== null ? open.clips : 0}
         onChoose={choose}
         onDismissed={onDismissed}
       />

@@ -1316,6 +1316,16 @@ test("on the free tier clip lengths above 15s are locked and open the paywall", 
   );
 });
 
+test("the clip length panel offers PRO with what it costs, on the free plan only (2026-12-10)", async () => {
+  freeTier();
+  session({});
+  await render(<Setup />);
+  await openClip();
+  await fireEvent.press(screen.getByRole("button", { name: "Assinar o PRO" }));
+  expect(openPaywall).toHaveBeenCalledTimes(1);
+  expect(openPaywall.mock.calls[0][1]).toBe("locked_feature");
+});
+
 test("on the free tier picking 15s is free and saves it", async () => {
   freeTier();
   session({});

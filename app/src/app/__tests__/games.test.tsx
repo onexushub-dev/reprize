@@ -6,6 +6,7 @@ import Games from '../games';
 jest.mock('../../cloud/receive', () => ({ receiveQueue: { pending: jest.fn(() => []), refresh: jest.fn(() => ({ checking: [], done: Promise.resolve() })) } }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), dismissTo: jest.fn() }, useLocalSearchParams: jest.fn(() => ({})) }));
 jest.mock('../../session/SessionContext', () => ({ useSession: jest.fn() }));
+jest.mock('../../../modules/replay-camera', () => ({ isFocusSupported: () => true }));
 jest.mock('../../components/useClipThumbnail', () => ({ useClipThumbnail: () => undefined }));
 jest.mock('../../payments', () => ({
   payments: { subscribe: () => () => {}, version: () => 0, restore: jest.fn(), showPaywall: jest.fn(), unlockOption: jest.fn(() => ({ kind: 'none' })) },

@@ -5,6 +5,7 @@ import RevenueCatUI from 'react-native-purchases-ui';
 
 import { type PartnerDirectory, parsePartnerOfferings } from '../partner/directory';
 import type { PaymentsClient, PaywallOutcome } from './client';
+import { type Prices, readPrices, trialProducts } from './prices';
 import { toSnapshot } from './snapshot';
 import { EMPTY_SNAPSHOT } from './types';
 
@@ -125,6 +126,25 @@ export function createRevenueCatClient(): PaymentsClient {
       try {
         const offerings = await Purchases.getOfferings();
         return parsePartnerOfferings(offerings.all);
+      } catch {
+        return null;
+      }
+    },
+
+    async prices(): Promise<Prices | null> {
+      if (!configured) return null;
+      try {
+        const offerings = await Purchases.getOfferings();
+        let eligible = new Set<string>();
+        if (Platform.OS === 'ios') {
+          const answers = await Purchases.checkTrialOrIntroductoryPriceEligibility(trialProducts(offerings)).catch(() => ({}));
+          eligible = new Set(
+            Object.entries(answers)
+              .filter(([, a]) => a.status === Purchases.INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE)
+              .map(([id]) => id),
+          );
+        }
+        return readPrices(offerings, Platform.OS, eligible);
       } catch {
         return null;
       }

@@ -30,6 +30,7 @@ import { repo } from '../data/mmkv';
 import { restartCameraTour } from '../onboarding/cameraTour';
 import type { Session, SessionShare } from '../data/schema';
 import { useT } from '../i18n/useT';
+import { ProButton } from '../components/ProButton';
 import { openPaywall } from '../payments/feedback';
 import { useProActive } from '../share/entitlement';
 import { colors, fonts, radius } from '../theme/tokens';
@@ -135,7 +136,7 @@ export default function SettingsScreen() {
               <View style={styles.padded}>
                 <Text style={styles.rowLabel}>{t('account.planFree')}</Text>
                 <Text style={styles.small}>{t('account.planFreeBody')}</Text>
-                <Button label={t('sharing.subscribe')} onPress={() => void openPaywall(t, 'settings')} />
+                <ProButton onPress={() => void openPaywall(t, 'settings')} />
               </View>
               {/* The referral code entry (partner codes, 2026-11-24): only before PRO, since a code never changes a paid plan. */}
               <Separator />

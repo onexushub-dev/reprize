@@ -1,3 +1,5 @@
+import { setUpgradeCardClosed } from '../../components/upgradeCardClosed';
+import { setPricesForTest } from '../../payments/priceStore';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { sessionSummary, track } from '../../analytics';
@@ -280,9 +282,9 @@ describe('free recording', () => {
   test('the free plan shows a short card; tapping it opens the PRO sheet, with no "continue" since nothing is exported', async () => {
     setup('free');
     await render(<SessionSummary />);
-    expect(screen.getByText('Seus clipes com qualidade PRO')).toBeTruthy();
+    expect(screen.getByText('Seus 2 clipes com qualidade PRO')).toBeTruthy();
     expect(screen.getByText('4K/Full HD, som e Modo Foco.')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: /^Seus clipes com qualidade PRO/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Seus 2 clipes com qualidade PRO/ }));
     expect(screen.getByText('Libere a qualidade PRO nesta gravação')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Assinar o PRO' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Só para esta gravação' })).toBeTruthy();
@@ -293,7 +295,7 @@ describe('free recording', () => {
   test('from the card, "Assinar o PRO" opens the PRO paywall (monthly and annual)', async () => {
     setup('free');
     await render(<SessionSummary />);
-    await fireEvent.press(screen.getByRole('button', { name: /^Seus clipes com qualidade PRO/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Seus 2 clipes com qualidade PRO/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Assinar o PRO' }));
     await afterSheet();
     expect(payments.showPaywall).toHaveBeenCalledWith('default');
@@ -303,25 +305,45 @@ describe('free recording', () => {
   test('from the card, "Só para esta gravação" opens the Single Pass paywall', async () => {
     setup('free');
     await render(<SessionSummary />);
-    await fireEvent.press(screen.getByRole('button', { name: /^Seus clipes com qualidade PRO/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Seus 2 clipes com qualidade PRO/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Só para esta gravação' }));
     await afterSheet();
     expect(payments.showPaywall).toHaveBeenCalledWith('pass');
     expect(track).toHaveBeenCalledWith('paywall_viewed', { source: 'upgrade_card', offering: 'pass' });
   });
 
+  test('the card says the trial and the Single Pass once the prices are known, and the ✕ closes it until the app opens again (2026-12-10)', async () => {
+    setup('free');
+    setPricesForTest({ pro: { monthly: 'R$ 14,90', annual: 'R$ 119,90', trialDays: 7 }, pass: 'R$ 4,90', tiers: {} });
+    try {
+      const view = await render(<SessionSummary />);
+      expect(screen.getByText('7 dias grátis no PRO, ou R$ 4,90 para todos os clipes desta gravação.')).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: 'Fechar o aviso do PRO' }));
+      expect(screen.queryByText('Seus 2 clipes com qualidade PRO')).toBeNull();
+      expect(screen.queryByText('Libere a qualidade PRO nesta gravação')).toBeNull(); // the ✕ is not a tap on the card
+      await act(async () => view.unmount());
+      await render(<SessionSummary />);
+      expect(screen.queryByText('Seus 2 clipes com qualidade PRO')).toBeNull();
+    } finally {
+      await act(async () => {
+        setUpgradeCardClosed(false);
+        setPricesForTest({ tiers: {} });
+      });
+    }
+  });
+
   test('with Pro active a recording made on the free plan has no card: Pro unlocks it', async () => {
     setup('free');
     payments.unlockOption.mockReturnValue({ kind: 'pro' });
     await render(<SessionSummary />);
-    expect(screen.queryByText('Seus clipes com qualidade PRO')).toBeNull();
+    expect(screen.queryByText('Seus 2 clipes com qualidade PRO')).toBeNull();
     payments.unlockOption.mockReturnValue({ kind: 'none' });
   });
 
   test.each(['pass', 'pro'])('on the %s plan there is no card', async (tier) => {
     setup(tier);
     await render(<SessionSummary />);
-    expect(screen.queryByText('Seus clipes com qualidade PRO')).toBeNull();
+    expect(screen.queryByText('Seus 2 clipes com qualidade PRO')).toBeNull();
     expect(screen.queryByText('Liberar')).toBeNull();
   });
 
@@ -589,6 +611,11 @@ describe('batch: save, send or compile the picked clips', () => {
     await render(<SessionSummary />);
     await pick(1, 2);
     await press('Compilar');
+    // First what it does and costs (2026-12-10), then the paywall.
+    expect(screen.getByText('Junte os 2 clipes escolhidos em um único vídeo. O PRO também inclui:')).toBeTruthy();
+    expect(payments.showPaywall).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Assinar o PRO' }));
+    await act(async () => void (await new Promise((r) => setTimeout(r, 900))));
     expect(payments.showPaywall).toHaveBeenCalled();
     expect(track).toHaveBeenCalledWith('pro_feature_blocked', { feature: 'compile' });
     expect(track).toHaveBeenCalledWith('paywall_viewed', { source: 'locked_feature', offering: 'default' });
