@@ -86,31 +86,31 @@ final class BallParityBeachTennisTests: XCTestCase {
     XCTAssertEqual(BallSport.of("basquete"), BallSport.basketball)
     XCTAssertEqual(BallSport.of("beachTennis"), BallSport.beachTennis)
     XCTAssertNil(BallSport.of("futevolei"))
-    // basketball keeps the values it had before beach tennis
-    XCTAssertEqual(BallSport.basketball.path, BallPathParams.basketball)
-    XCTAssertEqual(BallSport.basketball.zoom, BallZoomParams())
-    XCTAssertEqual(BallSport.basketball.modelId, "ball_tiny_gym")
-    XCTAssertEqual(BallSport.basketball.minRun, 0)
-    XCTAssertFalse(BallSport.basketball.screens)
-    XCTAssertNil(BallSport.basketball.verdict)
-    XCTAssertEqual(BallSport.basketball.camera, BallCameraParams.basketball)
-    XCTAssertEqual(BallSport.basketball.camera.smoothA, 1)
-    XCTAssertEqual(BallSport.basketball.camera.smoothB, 100)
-    XCTAssertEqual(BallSport.basketball.rules, "ball-t50")
-    XCTAssertEqual(BallSport.basketball.path.personRatio, 0.3)
+    // the gym's basketball keeps the values it had before beach tennis
+    XCTAssertEqual(BallSport.basketballGym.path, BallPathParams.basketball)
+    XCTAssertEqual(BallSport.basketballGym.zoom, BallZoomParams())
+    XCTAssertEqual(BallSport.basketballGym.modelId, "ball_tiny_gym")
+    XCTAssertEqual(BallSport.basketballGym.minRun, 0)
+    XCTAssertFalse(BallSport.basketballGym.screens)
+    XCTAssertNil(BallSport.basketballGym.verdict)
+    XCTAssertEqual(BallSport.basketballGym.camera, BallCameraParams.basketball)
+    XCTAssertEqual(BallSport.basketballGym.camera.smoothA, 1)
+    XCTAssertEqual(BallSport.basketballGym.camera.smoothB, 100)
+    XCTAssertEqual(BallSport.basketballGym.rules, "ball-t50")
+    XCTAssertEqual(BallSport.basketballGym.path.personRatio, 0.3)
     XCTAssertEqual(BallSport.beachTennis.path.personRatio, 0)
-    XCTAssertNil(BallSport.basketball.follow)
+    XCTAssertNil(BallSport.basketballGym.follow)
     XCTAssertEqual(BallSport.beachTennis.camera.smoothA, 0.3)
     XCTAssertEqual(BallSport.beachTennis.camera.smoothB, 30)
     XCTAssertEqual(BallSport.beachTennis.rules, "ball-bt-t62")
     XCTAssertEqual(BallSport.beachTennis.runJump, 0.35)
-    XCTAssertEqual(BallSport.basketball.runJump, 0)
+    XCTAssertEqual(BallSport.basketballGym.runJump, 0)
     XCTAssertTrue(BallSport.beachTennis.camera.deadTime)
-    XCTAssertFalse(BallSport.basketball.camera.deadTime)
+    XCTAssertFalse(BallSport.basketballGym.camera.deadTime)
     XCTAssertEqual(BallSport.beachTennis.path.flat, 8)
-    XCTAssertEqual(BallSport.basketball.path.flat, 0)
+    XCTAssertEqual(BallSport.basketballGym.path.flat, 0)
     XCTAssertEqual(BallSport.beachTennis.path.headTop, 0.15)
-    XCTAssertEqual(BallSport.basketball.path.headTop, 0)
+    XCTAssertEqual(BallSport.basketballGym.path.headTop, 0)
     XCTAssertEqual(BallSport.beachTennis.follow,
                    BallFollowParams(mainShare: 0.6, courtMargin: 0.2, blend: 0.4, near: 0.25, ballCourtMargin: 0.25,
                                     keepPair: true, pairPad: 0, exitTop: 0.05, exitBack: 0.2, exitDx: 0.25,
@@ -118,6 +118,23 @@ final class BallParityBeachTennisTests: XCTestCase {
                                     hitBox: 2, hitHorizon: 10, hitPad: 0.02, nearGap: 10,
                                     playSpeed: 0.007, playOnPerson: 0.6))
     XCTAssertEqual(BallSport.beachTennis.verdict?.playMin, 2.0)
+    // basketball since 2026-12-10: the new detector and the lab's package (BallChoice), the gym's path underneath
+    let bb = BallSport.basketball
+    XCTAssertEqual(bb.modelId, "ball_tiny_bb-own4soup")
+    XCTAssertEqual(bb.rules, "ball-bb-r1")
+    XCTAssertEqual(bb.path, BallSport.basketballGym.path)
+    XCTAssertEqual(bb.choice, BallChoiceParams.basketball)
+    XCTAssertNil(BallSport.basketballGym.choice)
+    XCTAssertNil(BallSport.beachTennis.choice)
+    XCTAssertEqual(bb.camera.deadZone, 0.2)
+    XCTAssertEqual(bb.camera.smoothA, 2)
+    XCTAssertEqual(bb.camera.smoothB, 400)
+    XCTAssertEqual(bb.zoom.fixedLandscape, 1.0)
+    XCTAssertEqual(bb.zoom.maxUpscalePortrait, 0)
+    let c = BallChoiceParams.basketball
+    XCTAssertEqual([c.colorDist, c.colorSeconds, c.colorWeight, c.twoScore, c.twoFrac, c.twoWeight, c.firm, c.hold,
+                    c.holdWeak, c.holdFixed, c.leadShare], [25, 3, 0.3, 0.6, 0.2, 0.3, 0.4, 0.7, 0.3, 0.7, 0.2])
+    XCTAssertEqual(c.lead, 3)
   }
 
   func testPathMatchesLab() throws {

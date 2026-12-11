@@ -52,7 +52,7 @@ class BallAnalyzerPlanTest {
   @Test fun cachedDetectionsAreNotAnalysedAgain() {
     val cached = (0 until 25).map { BallFraming.Detection(it * 200.0 + 16.7, emptyList()) }
     val det = BallFraming.detectionsJSON(cached, 1920, 1080, "ball_tiny_gym", emptyList())
-    val p = BallAnalyzer.plan(focusFile(120, true), JSONObject(det.toString()), null, 1920, 1080, 0.0, 10000.0, BallSport.basketball,
+    val p = BallAnalyzer.plan(focusFile(120, true), JSONObject(det.toString()), null, 1920, 1080, 0.0, 10000.0, BallSport.basketballGym,
       1920, players, "/x.focus.json")
     assertEquals("ball_tiny_gym", p.detModel)
     assertEquals(50, p.total)

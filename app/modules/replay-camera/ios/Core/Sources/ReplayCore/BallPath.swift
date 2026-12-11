@@ -3,6 +3,9 @@ import Foundation
 /// One detector candidate in an analysed frame: centre and size 0..1 of the upright video, and the detector's score.
 public struct BallCandidate: Equatable {
   public var cx: Double, cy: Double, width: Double, height: Double, score: Double
+  /// Basketball's ball colour rule (`BallChoice.color`): the Lab a, b of the candidate's middle (half its box), measured
+  /// with the verifier's picture; nil = not measured.
+  public var ab: [Double]? = nil
   public init(cx: Double, cy: Double, width: Double, height: Double, score: Double) {
     self.cx = cx; self.cy = cy; self.width = width; self.height = height; self.score = score
   }

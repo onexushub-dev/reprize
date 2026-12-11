@@ -145,7 +145,7 @@ class BallParityTest {
       val today = rows(c.getJSONArray("todayPortrait"))
       val z = BallZoom.zoom(tr, today, rows(c.getJSONArray("todayNative")), v[0], v[1]).zoom
       assertEquals(clip, e.getDouble("zoom"), z, 1e-9)
-      val rects = BallCamera.rects(tr, today, v[0], v[1], z, BallSport.basketball.camera)
+      val rects = BallCamera.rects(tr, today, v[0], v[1], z, BallSport.basketballGym.camera)
       val want = rows(e.getJSONArray("rects"))
       var worst = 0.0
       for (i in 0 until minOf(want.size, rects.size)) for (j in 0 until 4) worst = maxOf(worst, Math.abs(rects[i][j] - want[i][j]))

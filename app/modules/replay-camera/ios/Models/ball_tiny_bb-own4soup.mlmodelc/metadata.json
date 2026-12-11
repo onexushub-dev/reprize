@@ -1,7 +1,7 @@
 [
   {
     "metadataOutputVersion" : "3.0",
-    "shortDescription" : "ball_tiny_gym: YOLOX-Tiny (Megvii, Apache-2.0) one class 'basketball', fine-tuned in the Modo Foco lab, 416x416 BGR, raw output [1, N, 6]",
+    "shortDescription" : "ball_tiny_bb-own4soup: YOLOX-Tiny (Megvii, Apache-2.0) one class 'ball', fine-tuned in the Modo Foco lab, 416x416 BGR, raw output [1, N, 6]",
     "outputSchema" : [
       {
         "hasShapeFlexibility" : "0",
@@ -63,12 +63,12 @@
       }
     ],
     "userDefinedMetadata" : {
-      "com.github.apple.coremltools.conversion_date" : "2026-11-08",
-      "com.github.apple.coremltools.source" : "torch==2.15.0+cu132",
+      "com.github.apple.coremltools.conversion_date" : "2026-12-10",
+      "com.github.apple.coremltools.source" : "torch==2.15.0",
       "com.github.apple.coremltools.version" : "9.0",
       "com.github.apple.coremltools.source_dialect" : "TorchScript"
     },
-    "generatedClassName" : "ball_tiny_gym",
+    "generatedClassName" : "ball_tiny_bb_own4soup",
     "method" : "predict"
   }
 ]

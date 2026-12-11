@@ -128,6 +128,10 @@ public enum BallFraming {
       return tennis(grid: grid, width: W, height: H, today: today, native: native, sport: sport, tennis: T,
                     people: people, stale: stale, playersGrid: playersGrid)
     }
+    if let C = sport.choice {
+      return choice(grid: grid, width: W, height: H, today: today, native: native, sport: sport, choice: C,
+                    people: people, stale: stale)
+    }
     let path = BallPath.track(frames: grid, width: W, height: H, step: step, params: sport.path,
                               screens: sport.screens ? screens : [],
                               people: sport.path.personRatio > 0 || sport.path.headTop > 0 || sport.path.flat > 0 ? people : [],
@@ -190,6 +194,66 @@ public enum BallFraming {
       }
     }
     return r
+  }
+
+  /// Basketball's chosen package (`BallChoice`, 2026-12-10), the lab's order: colour → two balls → path → trusted +
+  /// firm pieces → main play + floor → held ball; then the same once more on the grid without the candidates the rules
+  /// dropped (retrack), and the camera on the lead target. `grid`: the verifier's scores (and colours).
+  /// Tests only: when set, `choice` keeps its steps here (path, trusted, followed per pass).
+  nonisolated(unsafe) static var debug: [String: Any]?
+
+  static func choice(grid: [[BallCandidate]?], width W: Double, height H: Double, today: [[Double]],
+                     native: [[Double]], sport: BallSport, choice C: BallChoiceParams, people: [[[Double]]],
+                     stale: [[BallCandidate]?]) -> Result {
+    let n = grid.count
+    let centre = BallChoice.centre(people)
+    let pathPeople = sport.path.personRatio > 0 || sport.path.headTop > 0 || sport.path.flat > 0 ? people : []
+    func pass(_ g: [[BallCandidate]?]) -> (path: [BallPoint?], trusted: [BallXY?], followed: [BallXY?]) {
+      let w = BallChoice.twoBalls(BallChoice.color(g, params: C), people: people, params: C)
+      let path = BallPath.track(frames: w, width: W, height: H, step: step, params: sport.path, people: pathPeople,
+                                stale: stale)
+      let trusted = BallChoice.firm(BallTrust.trusted(path, width: W, height: H), path: path, centre: centre,
+                                    width: W, height: H, params: C)
+      var followed = BallRuns.keep(trusted, minRun: sport.minRun, gap: sport.runGap, jump: sport.runJump, aspect: W / H)
+      if C.mainPlay || C.floor {
+        let tr = followed.map { $0.map { [$0.x, $0.y] } }
+        var dropped = C.mainPlay ? BallPlay.drop(tr, people: people) : [[Double]?](repeating: nil, count: n)
+        if C.floor {
+          let left = tr.indices.map { dropped[$0] == nil ? tr[$0] : nil }
+          let more = BallPlay.dropFloor(left, people: people, grid: g)
+          for k in more.indices where more[k] != nil { dropped[k] = more[k] }
+        }
+        for k in dropped.indices where dropped[k] != nil { followed[k] = nil }
+      }
+      followed = BallChoice.hold(followed, path: path, frames: g, centre: centre, width: W, height: H, params: C)
+      return (path, trusted, followed)
+    }
+    var g = grid
+    var r = pass(g)
+    func keep(_ tag: String) {
+      guard debug != nil else { return }
+      let xy = { (v: [BallXY?]) -> [Any] in v.map { $0.map { [$0.x, $0.y] as Any } ?? NSNull() } }
+      debug?[tag + "path"] = r.path.map { $0.map { [$0.cx, $0.cy, $0.score] as Any } ?? NSNull() }
+      debug?[tag + "tr"] = xy(r.trusted)
+      debug?[tag + "fol"] = xy(r.followed)
+    }
+    keep("p0")
+    if C.retrack {
+      let g2 = BallChoice.withoutDropped(g, trusted: r.trusted, followed: r.followed, width: W, height: H)
+      if g2 != g { g = g2; r = pass(g) }
+    }
+    keep("")
+    let todayRows = aligned(today, count: n, width: W, height: H)
+    let nativeRows = native.isEmpty ? [[0, 0, 1, 1]] : native
+    let zoom = BallZoom.zoom(ball: r.trusted, today: todayRows, native: nativeRows, width: W, height: H,
+                             params: sport.zoom)
+    let playEnd = BallCamera.playEnd(ball: r.followed, grid: g, width: W, height: H, step: step, params: sport.camera)
+    let dead = BallCamera.deadSegments(ball: r.followed, grid: g, width: W, height: H, step: step, params: sport.camera)
+    let rects = n == 0 ? [] : BallCamera.rects(ball: BallChoice.lead(r.followed, params: C), today: todayRows, width: W,
+                                               height: H, zoom: zoom.zoom, params: sport.camera, playEnd: playEnd,
+                                               dead: dead)
+    return Result(rects: rects, zoom: zoom, ballFrames: r.path.filter { $0 != nil }.count,
+                  trustedFrames: r.trusted.filter { $0 != nil }.count)
   }
 
   /// Tennis (`BallTennis`): Bola from `grid` (with the far band's second look), Jogadores from `playersGrid` (the

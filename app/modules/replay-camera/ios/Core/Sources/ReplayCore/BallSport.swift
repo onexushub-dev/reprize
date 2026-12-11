@@ -31,22 +31,42 @@ public struct BallSport: Equatable {
   /// Tennis (2026-11-30): the far band searched again enlarged (Bola), the main court's corridor, and the Jogadores
   /// framing made from the ball too (the câmera de tênis); nil = not tennis.
   public var tennis: BallTennisParams?
+  /// Basketball's chosen package (2026-12-10, `BallChoice`): the verifier, colour, two balls, firm pieces, main play
+  /// and floor with the path made again, held ball and lead; nil = the path as before (the gym's rules).
+  public var choice: BallChoiceParams?
 
   public init(id: String, modelId: String, rules: String, path: BallPathParams, minRun: Int, runGap: Int,
               zoom: BallZoomParams, screens: Bool, verdict: BallVerdictParams?,
               camera: BallCameraParams = BallCameraParams(), follow: BallFollowParams? = nil,
-              tennis: BallTennisParams? = nil, runJump: Double = 0) {
+              tennis: BallTennisParams? = nil, runJump: Double = 0, choice: BallChoiceParams? = nil) {
     self.id = id; self.modelId = modelId; self.rules = rules; self.path = path; self.minRun = minRun
     self.runGap = runGap; self.runJump = runJump; self.zoom = zoom; self.screens = screens; self.verdict = verdict
-    self.camera = camera; self.follow = follow; self.tennis = tennis
+    self.camera = camera; self.follow = follow; self.tennis = tennis; self.choice = choice
   }
 
   /// Basketball (tests 28–42): `ball_tiny_gym`, still filter 0.5, every trusted point, test 31's zoom; test 50: shirts
   /// (tall, inside a person, over 0.3 of their height) score × 0.3 in the path, and the beach tennis camera speed (a 1,
   /// b 100), so a long pass and its receiver stay in the picture.
-  public static let basketball = BallSport(
+  public static let basketballGym = BallSport(
     id: "basquete", modelId: "ball_tiny_gym", rules: "ball-t50", path: .basketball, minRun: 0, runGap: 4,
     zoom: BallZoomParams(), screens: false, verdict: nil, camera: .basketball)
+
+  /// Basketball since 2026-12-10 (Victor chose the lab's "novo + mão + duas bolas" with firm, colour and lead;
+  /// docs/modelos/bola-basquete/porte-app.md): the detector `ball_tiny_bb-own4soup` (the average of three trainings
+  /// with the lab's reviewed crops), the ball verifier and `BallChoice`, a calmer camera (dead zone 20% of the crop,
+  /// smoothing a 2, b 400) and always the largest 9:16 crop (1.0x). The gym's profile stays as `basketballGym`: going
+  /// back is pointing `basketball` at it.
+  public static let basketball: BallSport = {
+    var cam = BallCameraParams.basketball
+    cam.deadZone = 0.2
+    cam.smoothA = 2
+    cam.smoothB = 400
+    var zoom = BallZoomParams()
+    zoom.fixedLandscape = 1.0
+    zoom.maxUpscalePortrait = 0
+    return BallSport(id: "basquete", modelId: "ball_tiny_bb-own4soup", rules: "ball-bb-r1", path: .basketball,
+                     minRun: 0, runGap: 4, zoom: zoom, screens: false, verdict: nil, camera: cam, choice: .basketball)
+  }()
 
   /// Beach tennis (tests 45–49): its own detector (public sets + both of Victor's arenas, every ball marked), the
   /// still filter at 0.6% of the long side, runs of 1 s, 1.0x horizontal / test 31's rule up to x1.5 vertical, screens
