@@ -9,10 +9,12 @@ fun fixture(name: String): JSONObject =
 
 fun JSONArray.doubles(): List<Double> = (0 until length()).map { getDouble(it) }
 
-/** A fixture case's frames: one entry per 100 ms frame, null where it was not analysed; candidates cx, cy, w, h, score. */
+/** A fixture case's frames: one entry per 100 ms frame, null where it was not analysed; candidates cx, cy, w, h, score (and colour a, b). */
 fun candidateFrames(a: JSONArray): List<List<BallCandidate>?> = (0 until a.length()).map { i ->
   if (a.isNull(i)) null else a.getJSONArray(i).let { f ->
-    (0 until f.length()).map { j -> f.getJSONArray(j).doubles().let { BallCandidate(it[0], it[1], it[2], it[3], it[4]) } }
+    (0 until f.length()).map { j ->
+      f.getJSONArray(j).doubles().let { BallCandidate(it[0], it[1], it[2], it[3], it[4], if (it.size == 7) listOf(it[5], it[6]) else null) }
+    }
   }
 }
 

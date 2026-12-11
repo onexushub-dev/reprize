@@ -239,13 +239,19 @@ object BallAnalyzer {
       focus = if (file.first) "ready" else "none"
     }
     val playersH = playersHeight(focusPath)
+    // basketball's package (2026-12-10): the ball verifier's scores and each candidate's colour, kept next to the
+    // detections (`<clip>.balldet.ver.json`); the detections file itself stays the detector's cache
+    val ch = sport.choice
+    if (ch != null && ch.verifier && dets.isNotEmpty() && detPath.isNotEmpty()) {
+      dets = BallVerify.apply(context, video, dets, detPath.removeSuffix(".json") + ".ver.json")
+    }
     val (own, _) = BallFraming.grids(startMs, endMs, p.phase, dets)
     // tennis: Bola reads the pictures with their far band, Jogadores their own candidates
     val grid = if (zoomed) BallFraming.zoomedGrid(startMs, endMs, p.phase, dets, p.ballWidth, p.ballHeight) else own
     val landscape = w >= h
     val today = todayRows(focusPath, startMs, grid.size, landscape)
     // the players (sports with `follow`), the shirt rule of the path and tennis' near player read today's person boxes
-    val people = if (sport.follow == null && sport.path.personRatio <= 0 && sport.tennis == null) emptyList()
+    val people = if (sport.follow == null && sport.path.personRatio <= 0 && sport.tennis == null && sport.choice == null) emptyList()
       else peopleRows(focusPath, startMs, grid.size)
     val r = BallFraming.compute(grid, w.toDouble(), h.toDouble(), today.first, today.second, sport, screens, playersH, people,
       playersGrid = if (zoomed) own else null)

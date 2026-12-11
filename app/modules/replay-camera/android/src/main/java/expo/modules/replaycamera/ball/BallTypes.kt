@@ -1,7 +1,11 @@
 package expo.modules.replaycamera.ball
 
-/** One detector candidate in an analysed frame: centre and size 0..1 of the upright video, and the detector's score. */
-data class BallCandidate(val cx: Double, val cy: Double, val width: Double, val height: Double, val score: Double)
+/**
+ * One detector candidate in an analysed frame: centre and size 0..1 of the upright video, and the detector's score.
+ * `ab`: basketball's ball colour rule (`BallChoice.color`), the Lab a, b of the candidate's middle; null = not measured.
+ */
+data class BallCandidate(val cx: Double, val cy: Double, val width: Double, val height: Double, val score: Double,
+                         val ab: List<Double>? = null)
 
 /**
  * The ball on one 100 ms frame of the path: centre and size 0..1, the ellipse's area (0..1 of the frame), the share of

@@ -2,7 +2,8 @@ import AVFoundation
 import CoreImage
 import CoreML
 
-/// Seguir a Bola analysis (spec 2026-11-09 §4.3–4.6): the sport's detector (`BallSport`: basketball `ball_tiny_gym`,
+/// Seguir a Bola analysis (spec 2026-11-09 §4.3–4.6): the sport's detector (`BallSport`: basketball `ball_tiny_bb-own4soup`
+/// since 2026-12-10, with the ball verifier and `BallChoice`; `ball_tiny_gym` before,
 /// beach tennis `ball_tiny_btpl`, YOLOX-Tiny 416) on the cut at 5 fps — the whole frame and every 416 px tile, all of a frame's regions in ONE Core ML call (test 42) —
 /// then `BallFraming` (path, trusted points, zoom, camera C) into `<clip>.ball.json`, the Modo Foco file's format with
 /// the 9:16 track under "portrait". The detections are kept in `<clip>.balldet.json`, so a changed cut, a cancel or a
@@ -278,6 +279,12 @@ enum BallAnalyzer {
       focus = file.ready ? "ready" : "none"
     }
     let players = playersHeight(focusPath: focusPath)
+    // basketball's package (2026-12-10): the ball verifier's scores and each candidate's colour, on the detections
+    // (kept next to them, `<clip>.balldet.ver.json`); the detections file itself stays the detector's cache
+    if let C = sport.choice, C.verifier, !dets.isEmpty {
+      let verPath = (detPath as NSString).deletingPathExtension + ".ver.json"
+      dets = try BallVerify.apply(video: video, detections: dets, cachePath: verPath)
+    }
     let grids = BallFraming.grids(startMs: startMs, endMs: endMs, phase: phase, detections: dets)
     // tennis: Bola reads the pictures with their far band, Jogadores their own candidates
     let grid = zoomed ? BallFraming.zoomedGrid(startMs: startMs, endMs: endMs, phase: phase, detections: dets,
@@ -285,7 +292,7 @@ enum BallAnalyzer {
     let today = todayRows(focusPath: focusPath, startMs: startMs, count: grid.count, landscape: W >= H)
     // the players (test 49, sports with `follow`) and the shirt rule of the path (test 50) read today's person boxes
     // (tennis: the near player)
-    let people = sport.follow == nil && sport.path.personRatio <= 0 && sport.tennis == nil
+    let people = sport.follow == nil && sport.path.personRatio <= 0 && sport.tennis == nil && sport.choice == nil
       ? [] : peopleRows(focusPath: focusPath, startMs: startMs, count: grid.count)
     let r = BallFraming.compute(grid: grid, width: Double(W), height: Double(H), today: today.portrait,
                                 native: today.native, sport: sport, screens: screens, players: players, people: people,

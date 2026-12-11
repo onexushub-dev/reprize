@@ -24,10 +24,20 @@ data class BallSport(
   val tennis: BallTennisParams? = null,
   /** 2026-12-03: a jump of `runJump` of the height or more starts a new piece of a run; a short piece between two jumps is dropped (`BallRuns.dropDetours`). 0 = off. */
   val runJump: Double = 0.0,
+  /** Basketball's chosen package (2026-12-10, `BallChoice`); null = the path as before (the gym's rules). */
+  val choice: BallChoiceParams? = null,
 ) {
   companion object {
-    val basketball = BallSport("basquete", "ball_tiny_gym", "ball-t50", BallPathParams.basketball, 0, 4, BallZoomParams(),
+    val basketballGym = BallSport("basquete", "ball_tiny_gym", "ball-t50", BallPathParams.basketball, 0, 4, BallZoomParams(),
       false, null, BallCameraParams.basketball)
+
+    /**
+     * Basketball since 2026-12-10 (see `BallSport.basketball` in Swift): `ball_tiny_bb-own4soup`, the ball verifier and
+     * `BallChoice`, a calmer camera and always the largest 9:16 crop. Going back = pointing this at `basketballGym`.
+     */
+    val basketball = BallSport("basquete", "ball_tiny_bb-own4soup", "ball-bb-r1", BallPathParams.basketball, 0, 4,
+      BallZoomParams().apply { fixedLandscape = 1.0; maxUpscalePortrait = 0.0 }, false, null,
+      BallCameraParams.basketball.apply { deadZone = 0.2; smoothA = 2.0; smoothB = 400.0 }, choice = BallChoiceParams.basketball)
 
     val beachTennis = BallSport("beachTennis", "ball_tiny_btpl", "ball-bt-t62", BallPathParams.beachTennis, 10, 4,
       BallZoomParams.beachTennis, true, BallVerdictParams.beachTennis, BallCameraParams.beachTennis, BallFollowParams.beachTennis,

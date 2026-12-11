@@ -78,14 +78,14 @@ class BallFramingTest {
       val c = cases.getJSONObject(i)
       val v = c.getJSONArray("videoSize").doubles()
       val r = BallFraming.compute(candidateFrames(c.getJSONArray("frames")), v[0], v[1], rows(c.getJSONArray("todayPortrait")),
-        rows(c.getJSONArray("todayNative")), people = boxRows(c.optJSONArray("people")))
+        rows(c.getJSONArray("todayNative")), BallSport.basketballGym, people = boxRows(c.optJSONArray("people")))
       val e = c.getJSONObject("expect")
       assertEquals(e.getDouble("zoom"), r.zoom.zoom, 1e-9)
       val want = rows(e.getJSONArray("rects"))
       var worst = 0.0
       for (k in 0 until minOf(want.size, r.rects.size)) for (j in 0 until 4) worst = maxOf(worst, Math.abs(r.rects[k][j] - want[k][j]))
       assertTrue(worst < 1e-5)
-      val file = BallFraming.framingJSON(r, 0.0, v[0], v[1], BallSport.basketball.rules)
+      val file = BallFraming.framingJSON(r, 0.0, v[0], v[1], BallSport.basketballGym.rules)
       assertEquals(want.size, file.getJSONArray("portrait").length())
       assertEquals("ball-t50", file.getString("rules"))
       assertEquals(1, file.getInt("v"))

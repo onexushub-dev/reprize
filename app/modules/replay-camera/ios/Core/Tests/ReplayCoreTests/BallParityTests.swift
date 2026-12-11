@@ -74,7 +74,7 @@ final class BallParityTests: XCTestCase {
       let z = BallZoom.zoom(ball: ball, today: c.todayPortrait, native: c.todayNative, width: W, height: H)
       XCTAssertEqual(z.zoom, c.expect.zoom, accuracy: 1e-9, c.clip)
       let rects = BallCamera.rects(ball: ball, today: c.todayPortrait, width: W, height: H, zoom: c.expect.zoom,
-                                   params: BallSport.basketball.camera)
+                                   params: BallSport.basketballGym.camera)
       XCTAssertEqual(rects.count, c.expect.rects.count, c.clip)
       var worst = 0.0
       for (g, e) in zip(rects, c.expect.rects) {
@@ -92,7 +92,7 @@ final class BallParityTests: XCTestCase {
       let z = BallZoom.zoom(ball: tr, today: c.todayPortrait, native: c.todayNative, width: W, height: H).zoom
       XCTAssertEqual(z, c.expect.zoom, accuracy: 1e-9, c.clip)
       let rects = BallCamera.rects(ball: tr, today: c.todayPortrait, width: W, height: H, zoom: z,
-                                   params: BallSport.basketball.camera)
+                                   params: BallSport.basketballGym.camera)
       let worst = zip(rects, c.expect.rects).map { g, e in (0..<4).map { abs(g[$0] - e[$0]) }.max()! }.max() ?? 0
       XCTAssertLessThan(worst, 1e-5, "\(c.clip) rect max diff \(worst)")
     }

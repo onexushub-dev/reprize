@@ -188,8 +188,8 @@ def cmd_train(a):
     import cv2
     import torch
     torch.set_num_threads(a.threads)
-    torch.manual_seed(0)
-    rng = random.Random(0)
+    torch.manual_seed(a.seed)
+    rng = random.Random(a.seed)
     own = []
     if a.fold:
         folds, always = FOLD_SETS[a.folds]
@@ -354,6 +354,7 @@ def main():
             p.add_argument("--extra-weight", type=float, default=1.0, help="sampling weight of the --extra pool")
             p.add_argument("--own", type=float, default=1.0, help="sampling weight of the lab's crops vs one set")
             p.add_argument("--iters", type=int, default=3000)
+            p.add_argument("--seed", type=int, default=0, help="semente do treino (medir o ruído entre treinos iguais)")
             p.add_argument("--batch", type=int, default=16)
             p.add_argument("--lr", type=float, default=0.002)
             p.add_argument("--pos", type=float, default=0.6)

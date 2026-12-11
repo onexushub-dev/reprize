@@ -171,6 +171,8 @@ object BallFraming {
     val n = grid.size
     val tn = sport.tennis
     if (tn != null) return tennis(grid, w, h, today, native, sport, tn, people, stale, playersGrid)
+    val ch = sport.choice
+    if (ch != null) return choice(grid, w, h, today, native, sport, ch, people, stale)
     val sp = sport.path
     val path = BallPath.track(grid, w, h, step, sp, if (sport.screens) screens else emptyList(),
       if (sp.personRatio > 0 || sp.headTop > 0 || sp.flat > 0) people else emptyList(), stale)
@@ -219,6 +221,48 @@ object BallFraming {
       else BallVerdicts.after(followed, path, rects, w, h, players, v)
     }
     return Result(rects, zoom, path.count { it != null }, trusted.count { it != null }, verdict)
+  }
+
+  /** Basketball's package (see `BallFraming.choice` in Swift); `grid` carries the verifier's scores and colours. */
+  private fun choice(grid: List<List<BallCandidate>?>, w: Double, h: Double, today: List<List<Double>>,
+                     native: List<List<Double>>, sport: BallSport, c: BallChoiceParams, people: List<List<List<Double>>>,
+                     stale: List<List<BallCandidate>?>): Result {
+    val n = grid.size
+    val centre = BallChoice.centre(people)
+    val sp = sport.path
+    val pathPeople = if (sp.personRatio > 0 || sp.headTop > 0 || sp.flat > 0) people else emptyList()
+    data class Pass(val path: List<BallPoint?>, val trusted: List<BallXY?>, val followed: List<BallXY?>)
+    fun pass(g: List<List<BallCandidate>?>): Pass {
+      val wg = BallChoice.twoBalls(BallChoice.color(g, c), people, c)
+      val path = BallPath.track(wg, w, h, step, sp, emptyList(), pathPeople, stale)
+      val trusted = BallChoice.firm(BallTrust.trusted(path, w, h), path, centre, w, h, c)
+      val followed = BallRuns.keep(trusted, sport.minRun, sport.runGap, sport.runJump, w / h).toMutableList()
+      if (c.mainPlay || c.floor) {
+        val tr = followed.map { it?.let { p -> listOf(p.x, p.y) } }
+        val dropped = (if (c.mainPlay) BallPlay.drop(tr, people) else List(n) { null }).toMutableList()
+        if (c.floor) {
+          val left = tr.indices.map { if (dropped[it] == null) tr[it] else null }
+          val more = BallPlay.dropFloor(left, people, g)
+          for (k in more.indices) if (more[k] != null) dropped[k] = more[k]
+        }
+        for (k in dropped.indices) if (dropped[k] != null) followed[k] = null
+      }
+      return Pass(path, trusted, BallChoice.hold(followed, path, g, centre, w, h, c))
+    }
+    var g = grid
+    var r = pass(g)
+    if (c.retrack) {
+      val g2 = BallChoice.withoutDropped(g, r.trusted, r.followed, w, h)
+      if (g2 != g) { g = g2; r = pass(g) }
+    }
+    val todayRows = aligned(today, n, w, h)
+    val nativeRows = if (native.isEmpty()) listOf(listOf(0.0, 0.0, 1.0, 1.0)) else native
+    val zoom = BallZoom.zoom(r.trusted, todayRows, nativeRows, w, h, sport.zoom)
+    val playEnd = BallCamera.playEnd(r.followed, g, w, h, step, sport.camera)
+    val dead = BallCamera.deadSegments(r.followed, g, w, h, step, sport.camera)
+    val rects = if (n == 0) emptyList() else BallCamera.rects(BallChoice.lead(r.followed, c), todayRows, w, h, zoom.zoom,
+      sport.camera, null, playEnd = playEnd, dead = dead)
+    return Result(rects, zoom, r.path.count { it != null }, r.trusted.count { it != null })
   }
 
   /** Tennis (see `BallFraming.tennis` in Swift): Bola from `grid`, Jogadores (câmera de tênis) from `playersGrid`. */
