@@ -83,6 +83,15 @@ begin
   assert (select count(*) from public.event_app_links(ev)) = 1, 'kept report must not hide';
   delete from public.reports where id = rp;
 
+  -- a report on a camera's share of the group hides the link too
+  insert into public.reports (share_id, reason, state) values ((select v from t where k = 'cam_share'), 'check', 'open') returning id into rp;
+  assert (select count(*) from public.event_app_links(ev)) = 0, 'open report on a camera must hide';
+  update public.reports set state = 'removed' where id = rp;
+  assert (select count(*) from public.event_app_links(ev)) = 0, 'removed report on a camera must hide';
+  update public.reports set state = 'kept' where id = rp;
+  assert (select count(*) from public.event_app_links(ev)) = 1, 'kept report on a camera must not hide';
+  delete from public.reports where id = rp;
+
   assert (select count(*) from public.event_app_links(ev)) = 1, 'back to one row';
 end $$;
 

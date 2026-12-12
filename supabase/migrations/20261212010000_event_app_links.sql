@@ -29,7 +29,9 @@ language sql stable security definer set search_path = '' as $$
     and g.joined_to is null
     and s.state = 'active'
     and s.expires_at > now()
-    and not exists (select 1 from public.reports r where r.share_id = s.id and r.state in ('open', 'removed'))
+    -- a report on the code's share, or on any camera's share of its group
+    and not exists (select 1 from public.reports r join public.shares rs on rs.id = r.share_id
+                    where (rs.id = s.id or rs.group_id = s.id) and r.state in ('open', 'removed'))
   order by g.position, g.id;
 $$;
 revoke all on function public.event_app_links(uuid) from public;
