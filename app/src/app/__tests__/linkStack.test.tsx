@@ -131,4 +131,12 @@ describe('a recording kept from the install', () => {
     expect(await screen.findByText('Try again')).toBeTruthy();
     expect(takePendingShare()).toBe(CODE);
   });
+
+  test('a direct link opened while a code is kept drops the kept code', async () => {
+    keepPendingShare(CODE);
+    await open('/v/zyxwvutsrqponmlkjihgfe');
+    await act(async () => {});
+    expect(receiveShare).toHaveBeenCalledWith('zyxwvutsrqponmlkjihgfe');
+    expect(takePendingShare()).toBeNull();
+  });
 });
