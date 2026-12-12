@@ -13,6 +13,7 @@ import { repo } from '../../data/mmkv';
 import { Button } from '../../components/Button';
 import { ClockIcon } from '../../components/icons';
 import { useT } from '../../i18n/useT';
+import { dropPendingShare, keepPendingShare } from '../../install/shareReferrer';
 import { goHome } from '../../navigation/goHome';
 import { colors, fonts } from '../../theme/tokens';
 
@@ -60,6 +61,8 @@ function Receive({ code }: { code: string }) {
 
   useEffect(() => {
     let alive = true;
+    // A link opened directly wins over a recording kept from the install; a failed try puts the code back below.
+    dropPendingShare();
     receiveShare(code).then((result) => {
       if (!alive) return;
       if (result.ok && result.kind === 'group') {
@@ -67,7 +70,11 @@ function Receive({ code }: { code: string }) {
         openReceivedList(result.count, result.from);
       }
       else if (result.ok) openRecording(result.sessionId);
-      else setFailure(result.state);
+      else {
+        // Offline or the server down: the next start tries again.
+        if (result.state === 'error') keepPendingShare(code);
+        setFailure(result.state);
+      }
     });
     return () => {
       alive = false;

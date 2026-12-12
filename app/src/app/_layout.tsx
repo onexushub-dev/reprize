@@ -1,7 +1,7 @@
 import { BarlowCondensed_700Bold, BarlowCondensed_800ExtraBold } from '@expo-google-fonts/barlow-condensed';
 import { Manrope_400Regular, Manrope_600SemiBold, Manrope_700Bold } from '@expo-google-fonts/manrope';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, useRootNavigationState } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -17,6 +17,7 @@ import { startReceiveQueue } from '../cloud/receive';
 import { GlassDialogHost } from '../components/GlassDialog';
 import { startFocusQueue } from '../focus/appFocusQueue';
 import { useLocaleSync } from '../i18n/useT';
+import { openKeptShare } from '../install/openKeptShare';
 import { startPartner } from '../partner';
 import { payments, paymentsClient } from '../payments';
 import { startPrices } from '../payments/priceStore';
@@ -54,6 +55,13 @@ export default function RootLayout() {
     payments.start();
     void startPartner();
   }, []);
+
+  // A recording kept from the Android install opens once the root navigator is ready; the read runs in the background,
+  // never ahead of the first render.
+  const navigatorReady = useRootNavigationState()?.key !== undefined;
+  useEffect(() => {
+    if (navigatorReady) void openKeptShare();
+  }, [navigatorReady]);
 
   // The prices and the free trial shown on the buttons that lead to a paywall.
   useEffect(() => startPrices(paymentsClient, payments), []);
