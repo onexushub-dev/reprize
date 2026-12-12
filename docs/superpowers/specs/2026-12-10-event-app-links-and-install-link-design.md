@@ -34,7 +34,8 @@ paid attribution tools, changes to reports (a report still takes the link down a
 ## 3. Database (one migration)
 
 - `events.app_links boolean not null default false`.
-- `event_games.app_code text`: the code of the recording's link. **No grant** to `anon` or `authenticated`.
+- `event_games.app_code text`: the code of the recording's link, and `event_games.app_code_at timestamptz`, when it was
+  saved. **No grant** to `anon` or `authenticated` on either.
 - `event_app_links(p_event uuid)`, security definer, granted to `anon`, `authenticated` and `service_role`. It answers
   `game_id, code` only when all of these hold:
   - the event is public (`event_is_public`) and has `app_links`;
@@ -104,12 +105,17 @@ shared it, which is when the team imports it today.
 
 ### 7.1 Android: the code from the install
 
-- The Play referrer is read once per install by `src/partner/index.ts`. That read moves to a shared module
-  (`src/install/referrer.ts`) that keeps its retries and gives the text to both readers: `partner=` and `share=`.
-- Installs that already read the referrer are not read again (an update reaching an old install reads nothing new).
+- **The first open after an install runs the code the store build carries** (1.1.3's), and the update arrives for a
+  later open. So the `share=` reader cannot rely on the partner reader's "already read" mark, which the old code sets
+  at the first open. It is its own reader (`src/install/shareReferrer.ts`) with its own mark
+  (`install.shareReferrerChecked`), and acts only on an install less than 24 hours old
+  (`Application.getInstallationTimeAsync`), so an update reaching an old install never opens anything.
+- With 1.1.3 from the stores, the recording opens at the **second** open after the install (the first downloads the
+  update). The next store build, which carries this code, opens it at the first.
 - A valid `share=` code is kept until it opens, then goes to the existing `/v/<code>` route, which builds the stack
   with the onboarding under the recording. Offline: the route's "Tentar de novo", and the code is kept.
 - A link tapped directly always wins over a kept code, and drops it.
+- The partner reader (`src/partner/index.ts`) stays as it is.
 
 ### 7.2 The courtesy as a choice
 
@@ -142,6 +148,9 @@ Each production step waits for its own ok.
 3. Studio. Turn the switch on for one test event.
 4. App: EAS Update on the `testflight` channel, then on `production` for 1.1.3 (it arrives within two opens of the
    app). Before the update, Android installs from the site still work: the person taps the link again.
+   - iPhone test: TestFlight build 23 (1.1.3, channel `testflight`) already exists.
+   - Android test: there is no build on the `testflight` channel. One build with the `testflight` profile goes to the
+     Play internal test (production keeps 29). It is also the only way to test the Play referrer for real.
 
 ## 9. Tests
 
