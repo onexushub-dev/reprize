@@ -15,6 +15,7 @@
 // R2_EVENTS_PUBLIC_BUCKET. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY come with every Edge Function.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+import { appCodeProblem, appLinkUntil } from './appLinks.ts';
 import { deleteKey, env, json, listKeys, objectSize, presignIn } from '../_shared/r2.ts';
 
 const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
@@ -89,6 +90,30 @@ const check = <T>(r: { data: T; error: { message: string } | null }): T => {
   return r.data;
 };
 
+// App links -----------------------------------------------------------------------------------------------------------
+
+/** A game row as the Studio gets it: the app code stays here (only whether there is one goes out). */
+function gameOut<T extends Record<string, unknown>>(row: T): Omit<T, 'app_code' | 'app_code_at'> & { appLinked: boolean } {
+  const { app_code, app_code_at: _at, ...rest } = row;
+  return { ...rest, appLinked: typeof app_code === 'string' && app_code !== '' };
+}
+
+async function releaseAppLink(code: string): Promise<void> {
+  check(await db.rpc('set_app_link_expiry', { p_code: code, p_until: null }));
+}
+
+/** Moves the expiry of every app code of the event to what its switch, publication and dates say (appLinkUntil). */
+async function syncAppLinks(eventId: string): Promise<void> {
+  const event = check(await db.from('events').select('app_links, sales_end_at, files_deleted_at').eq('id', eventId).maybeSingle());
+  if (event === null) return;
+  const games = check(
+    await db.from('event_games').select('published, app_code, app_code_at').eq('event_id', eventId).not('app_code', 'is', null),
+  ) as { published: boolean; app_code: string; app_code_at: string | null }[];
+  for (const g of games) {
+    check(await db.rpc('set_app_link_expiry', { p_code: g.app_code, p_until: appLinkUntil(event, g) }));
+  }
+}
+
 // Championships ------------------------------------------------------------------------------------------------------
 
 async function eventsList() {
@@ -106,7 +131,8 @@ async function eventGet(a: Record<string, unknown>) {
   const eventId = id(a.id, 'id');
   const event = check(await db.from('events').select('*').eq('id', eventId).maybeSingle());
   if (event === null) throw new Bad('not_found', 404);
-  const games = check(await db.from('event_games').select('*').eq('event_id', eventId).order('position'));
+  const games = (check(await db.from('event_games').select('*').eq('event_id', eventId).order('position')) as Record<string, unknown>[])
+    .map(gameOut);
   const clips = check(await db.from('event_clips').select('*').eq('event_id', eventId).order('position'));
   const athletes = check(await db.from('event_athletes').select('*').eq('event_id', eventId).order('name'));
   const athleteIds = (athletes as { id: string }[]).map((x) => x.id);
@@ -177,6 +203,10 @@ async function eventSave(a: Record<string, unknown>) {
     athlete_pack_pct: e.athletePackPct === undefined || e.athletePackPct === null ? 20 : pct(e.athletePackPct),
     available_days: availableDays(e.availableDays),
   };
+  if (e.appLinks !== undefined) {
+    if (typeof e.appLinks !== 'boolean') throw new Bad('bad_app_links');
+    row.app_links = e.appLinks;
+  }
   if (row.uf !== null && !UFS.includes(row.uf as string)) throw new Bad('bad_uf');
   if (!slug.test(row.slug as string)) throw new Bad('bad_slug');
   if (!['basquete', 'beachTennis', 'tenis'].includes(row.sport as string)) throw new Bad('bad_sport');
@@ -194,6 +224,7 @@ async function eventSave(a: Record<string, unknown>) {
     if (typeof logo === 'string') row.organizer = { ...(row.organizer as Record<string, string>), logo };
     const saved = check(await db.from('events').update(row).eq('id', eventId).select('*').maybeSingle());
     if (saved === null) throw new Bad('not_found', 404);
+    await syncAppLinks(eventId);
     return { event: saved };
   }
   return { event: check(await db.from('events').insert(row).select('*').single()) };
@@ -208,12 +239,12 @@ async function eventPublish(a: Record<string, unknown>) {
   );
   if (current === null) throw new Bad('not_found', 404);
   if (current.state === 'closed') throw new Bad('closed', 409);
+  let event;
   if (a.publish === false) {
-    return { event: check(await db.from('events').update({ state: 'draft' }).eq('id', eventId).select('*').single()) };
-  }
-  const publishedAt = current.published_at ?? new Date().toISOString();
-  return {
-    event: check(
+    event = check(await db.from('events').update({ state: 'draft' }).eq('id', eventId).select('*').single());
+  } else {
+    const publishedAt = current.published_at ?? new Date().toISOString();
+    event = check(
       await db
         .from('events')
         .update({ state: 'published', published_at: publishedAt,
@@ -221,8 +252,10 @@ async function eventPublish(a: Record<string, unknown>) {
         .eq('id', eventId)
         .select('*')
         .single(),
-    ),
-  };
+    );
+  }
+  await syncAppLinks(eventId);
+  return { event };
 }
 
 // Games and clips ------------------------------------------------------------------------------------------------------
@@ -265,12 +298,60 @@ async function gameSave(a: Record<string, unknown>) {
       row.formats = main.formats;
     }
   }
-  if (g.id !== undefined) {
-    const saved = check(await db.from('event_games').update(row).eq('id', id(g.id, 'id')).select('*').maybeSingle());
-    if (saved === null) throw new Bad('not_found', 404);
-    return { game: saved };
+  // The row's link in the Reprize app (spec 2026-12-10-event-app-links-and-install-link-design.md §4). Absent leaves it;
+  // null clears it; a code that cannot be used is not an error: the row saves as it is and the answer says why.
+  const gameId = g.id === undefined ? null : id(g.id, 'id');
+  const old = gameId === null
+    ? null
+    : check(await db.from('event_games').select('app_code').eq('id', gameId).maybeSingle())?.app_code as string | null | undefined ?? null;
+  let appCodeError: string | undefined;
+  if (g.appCode === null) {
+    row.app_code = null;
+    row.app_code_at = null;
+  } else if (g.appCode !== undefined) {
+    if (typeof g.appCode !== 'string' || !SHARE_CODE.test(g.appCode)) throw new Bad('bad_app_code');
+    if (g.appCode === old) {
+      // the same code again: nothing changes, not even the day it was saved
+    } else {
+      appCodeError = await appCodeCheck(g.appCode, row.source_share_id as string | null);
+      if (appCodeError === undefined) {
+        row.app_code = g.appCode;
+        row.app_code_at = new Date().toISOString();
+      }
+    }
   }
-  return { game: check(await db.from('event_games').insert(row).select('*').single()) };
+  let saved;
+  if (gameId !== null) {
+    saved = check(await db.from('event_games').update(row).eq('id', gameId).select('*').maybeSingle());
+    if (saved === null) throw new Bad('not_found', 404);
+  } else {
+    saved = check(await db.from('event_games').insert(row).select('*').single());
+  }
+  // A changed or cleared code lets the old link go before the new one is held.
+  if (old && saved.app_code !== old) await releaseAppLink(old);
+  await syncAppLinks(row.event_id as string);
+  return { game: gameOut(saved), ...(appCodeError ? { appCodeError } : {}) };
+}
+
+/** Why `code` cannot be the app link of a row whose own recording is `sourceShareId` (appCodeProblem), or undefined. */
+async function appCodeCheck(code: string, sourceShareId: string | null): Promise<string | undefined> {
+  const share = check(
+    await db.from('shares').select('id, kind, state, expires_at, joined').eq('token_hash', `\\x${await hex(code)}`).maybeSingle(),
+  );
+  let holds = false;
+  let reported = false;
+  if (share !== null) {
+    const ids = [share.id as string];
+    if (share.kind === 'group') {
+      const kids = check(await db.from('shares').select('id').eq('group_id', share.id)) as { id: string }[];
+      ids.push(...kids.map((k) => k.id));
+      holds = sourceShareId !== null && kids.some((k) => k.id === sourceShareId);
+    }
+    const r = await db.from('reports').select('id', { count: 'exact', head: true }).in('share_id', ids).in('state', ['open', 'removed']);
+    if (r.error) throw new Bad('server', 500);
+    reported = (r.count ?? 0) > 0;
+  }
+  return appCodeProblem(share, sourceShareId, holds, reported, Date.now()) ?? undefined;
 }
 
 /**
@@ -283,10 +364,10 @@ async function gameFormats(a: Record<string, unknown>) {
   if (a.formats !== 'both' && a.formats !== 'original' && a.formats !== 'focus') throw new Bad('bad_formats');
   const saved = check(
     await db.from('event_games').update({ formats: a.formats }).or(`id.eq.${gameId},joined_to.eq.${gameId}`).select('*'),
-  ) as { id: string }[];
+  ) as ({ id: string } & Record<string, unknown>)[];
   const game = saved.find((g) => g.id === gameId);
   if (!game) throw new Bad('not_found', 404);
-  return { game };
+  return { game: gameOut(game) };
 }
 
 /**
@@ -486,6 +567,11 @@ async function eventDelete(a: Record<string, unknown>) {
   const clips = check(await db.from('event_clips').select('original_key').eq('event_id', eventId)) as {
     original_key: string | null;
   }[];
+  // The recordings' links go back to a normal 24 hours (nothing holds them once the event is gone).
+  const coded = check(await db.from('event_games').select('app_code').eq('event_id', eventId).not('app_code', 'is', null)) as {
+    app_code: string;
+  }[];
+  for (const g of coded) await releaseAppLink(g.app_code);
   const kept = await listKeys(`events-private/${eventId}/`, privateBucket);
   for (const key of kept) await deleteKey(key, privateBucket);
   for (const c of clips) if (c.original_key && !kept.includes(c.original_key)) await deleteKey(c.original_key, privateBucket);
