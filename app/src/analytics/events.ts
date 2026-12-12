@@ -110,6 +110,8 @@ export type AnalyticsEvents = {
   share_failed: { reason: 'sign_in' | 'not_pro' | 'notice' | 'too_many' | 'failed' };
   /** The liability notice was accepted (once per account and notice version). */
   share_notice_accepted: undefined;
+  /** A recording code arrived with the Android install (Play referrer); never the code. */
+  share_install_link: { source: 'install_referrer'; outcome: 'opened' | 'none' | 'invalid' | 'failed' };
   /** The owner turned a link off (Desligar link). */
   share_turned_off: undefined;
   /** A received recording was kept out of a screenshot or a screen recording (capture protection, §8.2). */

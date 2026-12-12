@@ -1,6 +1,7 @@
 // Deletes the R2 files of shares that were turned off or are past their 24 hours, then marks them cleaned
 // (docs/superpowers/specs/2026-11-16-recording-sharing-design.md §5.5). Called every 10 minutes by pg_cron (see the
-// sharing migration). The bucket's lifecycle rule (2 days) is the safety net if this stops running.
+// sharing migration). The bucket's lifecycle rule is the safety net if this stops running; it must outlast the longest kept-alive link
+// (sales end + 7 days, up to MAX_SALES_DAYS 365 + 7), so not the original 2 days once the event app links are on.
 //
 // Secrets: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, CRON_KEY. SUPABASE_URL and
 // SUPABASE_SERVICE_ROLE_KEY come with every Edge Function.

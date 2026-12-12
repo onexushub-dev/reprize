@@ -34,7 +34,7 @@ in a chat. Development (`reprize-dev`, ref `wkscydgikynfpfltpmht`) stays as it i
 ## 2. Cloudflare R2
 
 1. Bucket `reprize-shares` (production), location near Brazil if offered.
-2. Lifecycle rule: delete objects 2 days after upload (the safety net if `expire-shares` stops).
+2. Lifecycle rule: delete objects after a delay (the safety net if `expire-shares` stops). It must outlast the longest kept-alive link (event recordings: sales end + 7 days, up to 372 days; use 400), not the original 2 days.
 3. CORS: allow `GET` and `HEAD` from `https://reprizeapp.com` and `https://www.reprizeapp.com` (the link page's cover).
 4. An API token with Object Read & Write on this bucket only.
 

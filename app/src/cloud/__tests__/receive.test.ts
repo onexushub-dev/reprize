@@ -41,6 +41,13 @@ jest.mock('../../data/mmkv', () => {
       setReceivedDownload: jest.fn((id: string, download: SessionReceived['download']) => {
         sessions = sessions.map((s) => (s.id === id && s.received ? { ...s, received: { ...s.received, download } } : s));
       }),
+      renewReceived: jest.fn((id: string, expiresAt: number) => {
+        sessions = sessions.map((s) => {
+          if (s.id !== id || !s.received) return s;
+          const { ended, ...rest } = s.received;
+          return { ...s, received: { ...rest, expiresAt, ...(ended !== undefined && ended !== 'expired' ? { ended } : {}) } };
+        });
+      }),
       addReceivedClip: jest.fn(),
       deleteClip: jest.fn(),
       setBallSport: jest.fn(),
@@ -103,4 +110,18 @@ test("each recording takes the sender's sport, so Jogadores and Bola work on it 
   await receiveShare('abc');
   expect(repo.setBallSport).toHaveBeenCalledTimes(1);
   expect(repo.setBallSport).toHaveBeenCalledWith('s1', { v: 1, verdict: 'allow', sport: 'beachTennis' });
+});
+
+test('a link kept alive past its first 24 h: the saved recording gets the server expiry and is no longer expired', async () => {
+  const later = '2026-12-20T20:00:00.000Z';
+  const old = Date.parse('2026-11-23T20:00:00.000Z');
+  mockInvoke.mockResolvedValue({
+    data: { state: 'active', kind: 'recording', shareId: 'r9', from: 'Ana', title: 'Jogo', sport: null, expiresAt: later, total: 3, recordedMs: null, clips: [] },
+    error: null,
+  });
+  repo.startReceivedSession({ sport: 'quadra', now: 1, received: { shareId: 'r9', code: 'abc', receivedAt: 1, expiresAt: old, total: 3, ended: 'expired' } });
+  await receiveShare('abc');
+  const received = repo.receivedSession('r9').received;
+  expect(received.expiresAt).toBe(Date.parse(later));
+  expect(received.ended).toBeUndefined();
 });

@@ -4,12 +4,27 @@ import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
 import { setLocale } from '../../i18n';
+import { receiveShare } from '../../cloud/receive';
+import { openKeptShare } from '../../install/openKeptShare';
+import { keepPendingShare, takePendingShare } from '../../install/shareReferrer';
+import * as Linking from 'expo-linking';
 import { applyPartnerCode } from '../../partner';
 import Index from '../index';
 import PartnerCode from '../p/[code]';
+import SharedLink from '../v/[code]';
 
 const mockPrefs = { onboardingDone: true };
-jest.mock('../../data/mmkv', () => ({ repo: { getPrefs: () => mockPrefs } }));
+const mockKv = new Map<string, string>();
+jest.mock('../../data/mmkv', () => ({
+  repo: { getPrefs: () => mockPrefs },
+  kv: { getString: (k: string) => mockKv.get(k), set: (k: string, v: string) => mockKv.set(k, v), delete: (k: string) => mockKv.delete(k) },
+}));
+jest.mock('../../cloud/receive', () => ({ receiveShare: jest.fn() }));
+jest.mock('../../install/shareReferrer', () => ({
+  ...jest.requireActual('../../install/shareReferrer'),
+  readShareReferrer: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('../../analytics', () => ({ track: jest.fn() }));
 jest.mock('../../partner', () => ({ applyPartnerCode: jest.fn(), partner: { current: jest.fn(() => null) } }));
 jest.mock('../../partner/activate', () => ({ activatePartnerDiscount: jest.fn() }));
 
@@ -26,6 +41,8 @@ async function open(initialUrl: string) {
       games: () => <Text>games</Text>,
       onboarding: () => <Text>onboarding</Text>,
       'p/[code]': PartnerCode,
+      'v/[code]': SharedLink,
+      'session/[id]': () => <Text>recording</Text>,
     },
     { initialUrl }
   );
@@ -39,6 +56,10 @@ const close = async () => {
 beforeEach(() => {
   setLocale('en');
   mockPrefs.onboardingDone = true;
+  mockKv.clear();
+  jest.restoreAllMocks();
+  (receiveShare as jest.Mock).mockClear();
+  (receiveShare as jest.Mock).mockResolvedValue({ ok: true, kind: 'recording', sessionId: 's1' });
   (applyPartnerCode as jest.Mock).mockResolvedValue('invalid');
 });
 
@@ -70,4 +91,52 @@ test('a link before the onboarding: closing shows the onboarding', async () => {
   await open('/p/NOPE');
   await close();
   expect(stack()).toEqual(['onboarding']);
+});
+
+const CODE = 'abcdefghijklmnopqrstuv';
+
+describe('a recording kept from the install', () => {
+  test('opens /v/<code> with the onboarding under it', async () => {
+    mockPrefs.onboardingDone = false;
+    keepPendingShare(CODE);
+    await open('/');
+    jest.spyOn(Linking, 'getInitialURL').mockResolvedValue(null);
+    await act(async () => {
+      await openKeptShare();
+    });
+    expect(receiveShare).toHaveBeenCalledWith(CODE);
+    expect(stack()).toEqual(['onboarding', 'session/[id]']);
+    expect(takePendingShare()).toBeNull();
+  });
+
+  test('a link that opened the app wins: the kept code is dropped and not opened', async () => {
+    keepPendingShare(CODE);
+    await open('/setup');
+    jest.spyOn(Linking, 'getInitialURL').mockResolvedValue('https://reprizeapp.com/v/other');
+    await act(async () => {
+      await openKeptShare();
+    });
+    expect(receiveShare).not.toHaveBeenCalled();
+    expect(takePendingShare()).toBeNull();
+  });
+
+  test('offline: the code is still kept for the next start', async () => {
+    (receiveShare as jest.Mock).mockResolvedValue({ ok: false, state: 'error' });
+    keepPendingShare(CODE);
+    await open('/setup');
+    jest.spyOn(Linking, 'getInitialURL').mockResolvedValue(null);
+    await act(async () => {
+      await openKeptShare();
+    });
+    expect(await screen.findByText('Try again')).toBeTruthy();
+    expect(takePendingShare()).toBe(CODE);
+  });
+
+  test('a direct link opened while a code is kept drops the kept code', async () => {
+    keepPendingShare(CODE);
+    await open('/v/zyxwvutsrqponmlkjihgfe');
+    await act(async () => {});
+    expect(receiveShare).toHaveBeenCalledWith('zyxwvutsrqponmlkjihgfe');
+    expect(takePendingShare()).toBeNull();
+  });
 });
