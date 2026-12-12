@@ -174,6 +174,13 @@ Each production step waits for its own ok.
   allows trying it at one event and comparing sales.
 - **More than the site shows:** the app holds every clip of the phone's recording, including those left out of the
   site, unless the team uses "Atualizar gravação compartilhada" in the Studio. The Studio's note says so.
-- **Storage:** the phone's files stay in R2 up to 37 days instead of 1, beside the event's own copies.
+- **Storage:** the phone's files stay in R2 until the event's sales end + 7 days instead of 1 day. Sales can be set up
+  to `MAX_SALES_DAYS` (365, `studio/index.ts`), so up to 372 days, beside the event's own copies.
+- **R2 lifecycle rule:** the shares bucket deletes objects 2 days after upload (production-setup plan §2.2, cited in
+  `expire-shares/index.ts`). It must be changed on DEVL and PROD (by the user, in Cloudflare) to longer than the longest
+  possible extension (above 372 days, e.g. 400) before the switch is turned on for a real event; otherwise the
+  files vanish at 2 days while the link says active.
+- **Presigned URLs:** R2 refuses presigned URLs over 7 days. `open-share` signs for at most 6 days
+  (`_shared/presignWindow.ts`); the app asks for fresh addresses each time it looks at a recording.
 - **iPhone return:** a person who closes Safari before going back has to scan the QR code again. Measure how many open
   from the site before deciding on the native return in 1.1.4.

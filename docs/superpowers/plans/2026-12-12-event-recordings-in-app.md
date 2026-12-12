@@ -319,10 +319,22 @@ Use a git worktree per repository (superpowers:using-git-worktrees). Never touch
 - [ ] Site on `pnpm dev` against DEVL: band, buttons, a row without clips, the group link without a button.
 - [ ] iPhone with the dev build pointing to DEVL: "Ver no app" opens the recording; the courtesy shows the new copy.
 - [ ] Wait past 24 h from the share's creation (or set `created_at` back on DEVL): the link still opens and downloads.
+- [ ] **R2 lifecycle rule (user, in Cloudflare):** the shares bucket deletes objects 2 days after upload
+  (`2026-11-19-sharing-production-setup.md` §2.2). Change it on DEVL to longer than the longest possible extension
+  (`MAX_SALES_DAYS` 365 + 7 days; e.g. 400 days), then check a real file older than 48 h on a kept-alive share: it
+  still downloads.
+- [ ] An extended share opened from the app downloads and streams a clip, and again after 8 days (presigned URLs are
+  capped at 6 days and must be fresh).
+- [ ] A phone that received the link earlier taps "Ver no app" more than 24 h later: the recording works (saved expiry
+  renewed, no "expired").
+- [ ] Vercel Analytics shows no share codes: `/v/<code>` pageviews appear as `/v/[code]`.
 
 ### Task 12: Production, one ok per step
 
 Ask the user before each line; report what changed and why after each.
+
+- [ ] **R2 lifecycle rule on PROD (user, in Cloudflare):** change the shares bucket's 2-day rule to longer than the
+  longest possible extension (above 372 days) BEFORE turning the switch on for a real event.
 
 - [ ] Migration and `studio` function on PROD (`npx supabase db push`, `functions deploy studio`), then the Task 1 check
   script on PROD.
