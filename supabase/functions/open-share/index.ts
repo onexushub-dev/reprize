@@ -28,6 +28,7 @@
 import { caller, db } from '../_shared/auth.ts';
 import { json, objectSize, presign } from '../_shared/r2.ts';
 import { joinClips } from '../_shared/joinedClips.ts';
+import { presignSeconds } from '../_shared/presignWindow.ts';
 import { CODE, firstName, sha256Hex } from '../_shared/shares.ts';
 
 const DEVICE = /^[0-9A-Za-z-]{8,64}$/;
@@ -224,7 +225,7 @@ async function clipsOf(share: ShareRow, expiresAt: string): Promise<OutClip[] | 
   // Clips taken out in the Studio (studio function, shares.edit) are not offered.
   clips.data = (clips.data || []).filter((clip) => (clip.edit as Record<string, unknown> | null)?.studioRemoved !== true);
 
-  const seconds = Math.max(60, Math.floor((Date.parse(expiresAt) - Date.now()) / 1000));
+  const seconds = presignSeconds(expiresAt, Date.now());
   const prefix = `shares/${share.id}/clips`;
   // A clip whose video is in R2 with its full size counts as uploaded even if the sender's phone has not confirmed it
   // yet (it confirms with the sender's session, which may be signed out or offline right then): marked here.

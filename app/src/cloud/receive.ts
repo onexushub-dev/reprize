@@ -196,6 +196,9 @@ export async function receiveShare(code: string): Promise<ReceiveResult> {
     const sport = senderSport(opened.sport);
     if (sport !== undefined) repo.setBallSport(session.id, sport);
     diag(`recebidas: link aberto (${opened.total} clipes)`);
+  } else {
+    // A link kept alive (event recordings) outlives the 24 h saved the first time: follow the server's expiry.
+    repo.renewReceived(session.id, Date.parse(opened.expiresAt));
   }
   void receiveQueue.run(session.id);
   return { ok: true, kind: 'recording', sessionId: session.id };
@@ -237,6 +240,8 @@ function receiveGroup(code: string, opened: GroupOpened): ReceiveResult {
       });
       const sport = senderSport(recording.sport);
       if (sport !== undefined) repo.setBallSport(session.id, sport);
+    } else {
+      repo.renewReceived(session.id, Date.parse(opened.expiresAt));
     }
     void receiveQueue.run(session.id);
   });

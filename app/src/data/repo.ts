@@ -262,6 +262,20 @@ export function createRepo(kv: KV, files: FileProbe, newId: () => string) {
       changed();
     },
 
+    /**
+     * The server answered the link of this received recording as active with this expiry (a link kept alive lives
+     * longer than the 24 h saved when it was first opened): the expiry is updated and an `expired` end is cleared.
+     */
+    renewReceived(id: string, expiresAt: number): void {
+      const session = getSession(id);
+      if (!session || !session.received || !Number.isFinite(expiresAt)) return;
+      const { ended, ...rest } = session.received;
+      const keep = ended !== undefined && ended !== 'expired';
+      if (session.received.expiresAt === expiresAt && (ended === undefined || keep)) return;
+      write(key.session(id), { ...session, received: { ...rest, expiresAt, ...(keep ? { ended } : {}) } });
+      changed();
+    },
+
     /** The link this recording was shared with; undefined forgets it. */
     setShared(id: string, shared: SessionShare | undefined): void {
       const session = getSession(id);
