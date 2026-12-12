@@ -1,6 +1,6 @@
 import { assertEquals } from 'jsr:@std/assert@1';
 
-import { appCodeProblem, appLinkUntil } from './appLinks.ts';
+import { appCodeProblem, appLinkPlan, appLinkUntil } from './appLinks.ts';
 
 const event = { app_links: true, sales_end_at: '2026-12-20T12:00:00.000Z', files_deleted_at: null };
 const game = { published: true, app_code: 'A'.repeat(22), app_code_at: '2026-12-01T09:00:00.000Z' };
@@ -48,4 +48,14 @@ Deno.test('off, expired, reported and missing links', () => {
   assertEquals(appCodeProblem({ ...live, expires_at: '2026-12-09T00:00:00.000Z' }, 's1', false, false, now), 'share_expired');
   assertEquals(appCodeProblem(live, 's1', false, true, now), 'share_removed');
   assertEquals(appCodeProblem(null, 's1', false, false, now), 'not_found');
+});
+
+Deno.test('appLinkPlan: one entry per code, the latest date wins, null only when nobody wants it', () => {
+  const a = '2026-12-27T12:00:00.000Z', b = '2027-01-07T09:00:00.000Z';
+  assertEquals(appLinkPlan([{ code: 'X', until: null }, { code: 'X', until: a }]), [{ code: 'X', until: a }]);
+  assertEquals(appLinkPlan([{ code: 'X', until: a }, { code: 'X', until: null }]), [{ code: 'X', until: a }]);
+  assertEquals(appLinkPlan([{ code: 'X', until: a }, { code: 'X', until: b }]), [{ code: 'X', until: b }]);
+  assertEquals(appLinkPlan([{ code: 'X', until: b }, { code: 'X', until: a }]), [{ code: 'X', until: b }]);
+  assertEquals(appLinkPlan([{ code: 'X', until: null }, { code: 'X', until: null }]), [{ code: 'X', until: null }]);
+  assertEquals(appLinkPlan([{ code: 'X', until: a }, { code: 'Y', until: null }]), [{ code: 'X', until: a }, { code: 'Y', until: null }]);
 });

@@ -15,7 +15,7 @@
 // R2_EVENTS_PUBLIC_BUCKET. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY come with every Edge Function.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-import { appCodeProblem, appLinkUntil } from './appLinks.ts';
+import { appCodeProblem, appLinkPlan, appLinkUntil } from './appLinks.ts';
 import { deleteKey, env, json, listKeys, objectSize, presignIn } from '../_shared/r2.ts';
 
 const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
@@ -109,8 +109,8 @@ async function syncAppLinks(eventId: string): Promise<void> {
   const games = check(
     await db.from('event_games').select('published, app_code, app_code_at').eq('event_id', eventId).not('app_code', 'is', null),
   ) as { published: boolean; app_code: string; app_code_at: string | null }[];
-  for (const g of games) {
-    check(await db.rpc('set_app_link_expiry', { p_code: g.app_code, p_until: appLinkUntil(event, g) }));
+  for (const { code, until } of appLinkPlan(games.map((g) => ({ code: g.app_code, until: appLinkUntil(event, g) })))) {
+    check(await db.rpc('set_app_link_expiry', { p_code: code, p_until: until }));
   }
 }
 
@@ -430,7 +430,16 @@ async function remove(table: 'event_games' | 'event_clips' | 'event_athletes', a
     ) as { event_id: string; id: string; original_key: string | null }[];
     for (const clip of clips) await deleteClipFiles(clip.event_id, clip.id, clip.original_key);
   }
+  // A deleted recording's link goes back to normal, unless a sibling row holds the same code (the sync below keeps it).
+  const coded = table === 'event_games'
+    ? check(await db.from('event_games').select('event_id, app_code').in('id', ids).not('app_code', 'is', null)) as {
+      event_id: string;
+      app_code: string;
+    }[]
+    : [];
   check(await db.from(table).delete().in('id', ids));
+  for (const code of new Set(coded.map((c) => c.app_code))) await releaseAppLink(code);
+  for (const eventId of new Set(coded.map((c) => c.event_id))) await syncAppLinks(eventId);
   return { deleted: ids.length };
 }
 

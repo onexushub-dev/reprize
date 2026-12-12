@@ -37,3 +37,16 @@ export function appCodeProblem(
   if (own || (share.kind === 'group' && share.joined && groupHoldsSource)) return null;
   return 'not_this_recording';
 }
+
+/**
+ * One expiry per code: rows that hold the same code must not undo each other. The latest wanted date wins; a code is
+ * released (until null) only when no row holding it wants it kept.
+ */
+export function appLinkPlan(rows: { code: string; until: string | null }[]): { code: string; until: string | null }[] {
+  const by = new Map<string, string | null>();
+  for (const { code, until } of rows) {
+    const had = by.get(code) ?? null;
+    by.set(code, until !== null && (had === null || Date.parse(until) > Date.parse(had)) ? until : had);
+  }
+  return [...by].map(([code, until]) => ({ code, until }));
+}
