@@ -142,6 +142,13 @@ export function CourtesySheet({ visible, shareId, clips, onChoose, onDismissed }
     else setStep({ kind: 'error', message: 'failed' });
   }
 
+  /** On the offer the close keeps the courtesy for another recording; it spends nothing either way. */
+  function closeLabel() {
+    if (step.kind === 'error') return t('common.cancel');
+    if (account !== null && step.kind === 'offer') return t('courtesy.keep');
+    return t('courtesy.notNow');
+  }
+
   function body() {
     if (!ready) return <ActivityIndicator color={colors.accent} />;
     if (account === null) {
@@ -218,7 +225,7 @@ export function CourtesySheet({ visible, shareId, clips, onChoose, onDismissed }
           <View style={styles.grabber} />
           {body()}
           <Pressable accessibilityRole="button" hitSlop={8} onPress={() => onChoose('cancel')} style={styles.cancel}>
-            <Text style={styles.cancelText}>{step.kind === 'error' ? t('common.cancel') : t('courtesy.notNow')}</Text>
+            <Text style={styles.cancelText}>{closeLabel()}</Text>
           </Pressable>
         </SafeAreaView>
       </View>
